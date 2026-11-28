@@ -2,12 +2,16 @@
 // Personal API keys, including MCP keys for agents. Ported from legacy/src/components/settings/api-keys-settings.tsx.
 import { useEventListener } from '@vueuse/core'
 import type { ApiKeyScope } from '#lib/api/scopes'
+import { ClientRequestError } from '#lib/http/client-error'
 import { formatUserDate } from '#lib/time/utils'
 import type { ManagedApiKey, McpKeyScope } from '~/types/settings/account'
+import { useSecurityStatus } from '~/utils/settings/account/security-status'
 import { createManagedApiKey, keyPermissions, loadManagedApiKeys, MCP_KEY_SCOPES, revokeManagedApiKey, scopesNeedMailbox, STANDARD_KEY_SCOPES } from '~/utils/settings/account/api-keys'
 
 const { t } = useLanguage()
 const { mailboxes, selectedMailbox } = useSelectedMailbox()
+const { status: security } = useSecurityStatus()
+const confirming = ref(false)
 
 const busy = ref(false)
 // The page puts the New API key button in its header and opens the dialog through this model.
@@ -72,16 +76,26 @@ function toggleScope(value: string, on: boolean) {
   else standardScopes.value = toggle(standardScopes.value, value as ApiKeyScope, on)
 }
 
-async function create() {
+// A jmap key signs in like an app password, so it needs the same fresh confirmation first.
+const needsStepUp = computed(() => !mcpAllowed.value && standardScopes.value.includes('jmap'))
+
+function submit() {
+  if (needsStepUp.value) confirming.value = true
+  else void create()
+}
+
+async function create(stepUpToken?: string) {
   busy.value = true
   error.value = null
   try {
-    const secret = await createManagedApiKey({ name: name.value.trim(), mcpAllowed: mcpAllowed.value, scopes: mcpAllowed.value ? mcpScopes.value : standardScopes.value, mailboxIds: mailboxIds.value })
+    const secret = await createManagedApiKey({ name: name.value.trim(), mcpAllowed: mcpAllowed.value, scopes: mcpAllowed.value ? mcpScopes.value : standardScopes.value, mailboxIds: mailboxIds.value }, stepUpToken)
     newKey.value = secret
     createdMcpAllowed.value = mcpAllowed.value
     name.value = ''
     keys.value = await loadManagedApiKeys()
   } catch (cause) {
+    // A refused confirmation is the dialog's to explain; anything else belongs on the form.
+    if (stepUpToken && cause instanceof ClientRequestError && cause.code) throw cause
     error.value = cause instanceof Error ? cause.message : t('apiKeys.createFailed')
   } finally {
     busy.value = false
@@ -163,7 +177,7 @@ const revokeOpen = computed({ get: () => confirmRevoke.value !== null, set: (v) 
       :ui="{ content: 'max-h-[calc(100dvh-4rem)]' }"
     >
       <template #body>
-        <form v-if="!newKey" class="space-y-4" @submit.prevent="create">
+        <form v-if="!newKey" class="space-y-4" @submit.prevent="submit">
           <UFormField :label="t('apiKeys.keyName')" name="managed-key-name">
             <UInput id="managed-key-name" v-model="name" :maxlength="100" :placeholder="t('apiKeys.namePlaceholder')" />
           </UFormField>
@@ -228,5 +242,17 @@ const revokeOpen = computed({ get: () => confirmRevoke.value !== null, set: (v) 
         <UButton color="error" :label="t('common.revoke')" @click="confirmRevoke && revoke(confirmRevoke)" />
       </template>
     </UModal>
+
+    <SettingsAccountStepUpDialog
+      v-model:open="confirming"
+      :has-password="security?.passwordSet ?? false"
+      :has-passkey="(security?.passkeys.length ?? 0) > 0"
+      :require-second-factor="security?.requireSecondFactor ?? false"
+      :totp-enabled="security?.totpEnabled ?? false"
+      action="app_password.create"
+      :title="t('appPasswords.stepUpTitle')"
+      :description="t('appPasswords.stepUpDescription')"
+      :on-authorized="create"
+    />
   </div>
 </template>

@@ -34,6 +34,11 @@ export function getMessageQueryParams(
     params.set('direction', 'inbound')
     params.set('status', 'received')
   }
+  if (folder === 'promotions') {
+    params.set('direction', 'inbound')
+    params.set('status', 'received')
+    params.set('category', 'promotions')
+  }
   if (folder === 'starred') params.set('starred', 'true')
   if (folder === 'snoozed') params.set('snoozed', 'true')
   if (folder === 'sent') {
@@ -183,7 +188,7 @@ export async function fetchMessageList(params: URLSearchParams, force = false): 
 export async function preloadMailboxPage(href: string, mailboxId?: string, options: { query?: string, grouped?: boolean } = {}) {
   const customFolderMatch = href.match(/^\/folders\/([^/]+)$/)
   const folder = (customFolderMatch ? 'inbox' : href.slice(1)) as MessageFolder
-  const supportedFolders: MessageFolder[] = ['inbox', 'starred', 'snoozed', 'sent', 'scheduled', 'drafts', 'archived', 'spam', 'trash']
+  const supportedFolders: MessageFolder[] = ['inbox', 'promotions', 'starred', 'snoozed', 'sent', 'scheduled', 'drafts', 'archived', 'spam', 'trash']
   if (!supportedFolders.includes(folder)) return
   const params = getMessageQueryParams(
     folder,

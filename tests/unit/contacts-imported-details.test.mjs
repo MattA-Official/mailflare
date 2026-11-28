@@ -1,40 +1,35 @@
+// Ported from upstream's tests/contacts-imported-details.test.mjs against app/components/contacts/ImportedDetails.vue,
+// compiled with vue/compiler-sfc and rendered to HTML with Vue's server renderer.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
 import { afterAll as after, test } from "vitest";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "./helpers/esbuild.mjs";
+import { bundleAppModule, installVueAutoImports, vuePlugin } from "./helpers/app-module.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const outDir = mkdtempSync(join(tmpdir(), "mailflare-contact-details-ui-"));
-after(() => rmSync(outDir, { recursive: true, force: true }));
-
-await build({
-	stdin: {
-		contents: `
-			import { createElement } from "react";
-			import { renderToStaticMarkup } from "react-dom/server";
-			import { ContactImportedDetails } from "./src/components/contacts/contact-imported-details";
-			export const render = (details, address = "jane@example.com") => renderToStaticMarkup(createElement(ContactImportedDetails, { details, address }));
-		`,
-		resolveDir: root,
-		loader: "tsx",
-	},
-	outfile: join(outDir, "entry.mjs"),
-	bundle: true, platform: "node", format: "esm", target: "node22", logLevel: "silent",
-	banner: { js: 'import { createRequire } from "node:module"; const require = createRequire(import.meta.url);' },
+const url = await bundleAppModule({
+	name: "contact-imported-details",
+	contents: `
+		export { default as ImportedDetails } from "./app/components/contacts/ImportedDetails.vue";
+		export * as vue from "vue";
+		export { renderToString } from "vue/server-renderer";
+		export { defaultTranslator } from "#lib/i18n/utils";
+	`,
+	plugins: [vuePlugin],
 });
-const { render } = await import(pathToFileURL(join(outDir, "entry.mjs")).href);
+const { ImportedDetails, vue, renderToString, defaultTranslator } = await import(url);
+const removeAutoImports = installVueAutoImports(vue);
+globalThis.useLanguage = () => ({ t: defaultTranslator, locale: vue.ref("en") });
+after(() => { removeAutoImports(); delete globalThis.useLanguage; });
 
-test("nothing imported renders nothing", () => {
-	assert.equal(render(undefined), "");
-	assert.equal(render({}), "");
-	assert.equal(render({ emails: ["jane@example.com"] }), "");
+// Vue marks fragments and v-if branches with comments; drop them so the markup reads like upstream's.
+const render = async (details, address = "jane@example.com") => (await renderToString(vue.createSSRApp(ImportedDetails, { details, address }))).replace(/<!--[\s\S]*?-->/g, "");
+
+test("nothing imported renders nothing", async () => {
+	assert.equal(await render(undefined), "");
+	assert.equal(await render({}), "");
+	assert.equal(await render({ emails: ["jane@example.com"] }), "");
 });
 
-test("imported details render as labelled plain-text rows", () => {
-	const html = render({
+test("imported details render as labelled plain-text rows", async () => {
+	const html = await render({
 		emails: ["jane@example.com", "j@work.co"], organization: "Acme", title: "CEO", birthday: "--05-01",
 		phones: [{ type: "cell", value: "+1 555 0100" }], addresses: [{ type: "home", formatted: "1 Main St" }], note: "line one\nline two",
 	});
@@ -43,8 +38,8 @@ test("imported details render as labelled plain-text rows", () => {
 	assert.ok(!html.includes("<a "), "no links are made from imported text");
 });
 
-test("imported text is escaped, never markup", () => {
-	const html = render({ organization: "<img src=x onerror=alert(1)>", note: "<script>alert(1)</script>", phones: [{ type: "<b>", value: "javascript:alert(1)" }] });
+test("imported text is escaped, never markup", async () => {
+	const html = await render({ organization: "<img src=x onerror=alert(1)>", note: "<script>alert(1)</script>", phones: [{ type: "<b>", value: "javascript:alert(1)" }] });
 	assert.ok(!html.includes("<img"));
 	assert.ok(!html.includes("<script"));
 	assert.ok(!html.includes("<b>"));
@@ -52,8 +47,8 @@ test("imported text is escaped, never markup", () => {
 	assert.ok(!html.includes("href"));
 });
 
-test("the list is valid: every group inside <dl> is a div holding only dt and dd, including the wide note row", () => {
-	const html = render({ organization: "Acme", phones: [{ type: "", value: "1" }], note: "n" });
+test("the list is valid: every group inside <dl> is a div holding only dt and dd, including the wide note row", async () => {
+	const html = await render({ organization: "Acme", phones: [{ type: "", value: "1" }], note: "n" });
 	assert.ok(!/<div[^>]*><div/.test(html), "no div directly inside a div");
 	assert.equal((html.match(/<dt/g) ?? []).length, 3);
 	assert.equal((html.match(/<div/g) ?? []).length, 3);

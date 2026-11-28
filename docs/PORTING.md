@@ -573,11 +573,51 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - (upstream be81a41..dd5df0d) Dropped with the Node runtime, Resend/SES, B2/S3, relay and the licence gate:
   44c8750, 174e66b, b960a5b, d195d13, 8e500d9, 2307005, fa2175a, 257d955, 69a9c7c, and their tests. The
   reauth UI tests read the Vue pages and `api()` utils instead of upstream's React files.
+- (upstream dd5df0d..74de052) Dropped as non-Cloudflare: Vercel deployment (82843c0: `api/internal/*`,
+  `api/queues`, `api/uploads`, `api/inbound/upload`, direct-to-storage uploads, `isVercelRuntime` branches,
+  the realtime poll fallback), Coolify (74de052), the Resend and SES deliverability feeds and
+  `api/provider-events/*` (44d7a14), and the auto update job. `#lib/uploads/direct` is a stub that
+  always posts to the Worker. App passwords count as sent over a secure transport when the request is
+  HTTPS or loopback (no `x-forwarded-proto` trust needed on Workers). The Deliverability settings
+  answer reports `feeds: { resend: false, ses: null }`.
+- (upstream dd5df0d..74de052) `server/worker.ts` runs the MTA-STS host guard first, then CalDAV/CardDAV
+  (`/.well-known/caldav`, `/dav/*`, rate limited by the new `DAV_RATE_LIMIT` binding), before Nitro.
+  The email handler passes all headers to routing and does not forward DMARC/TLS reports. The queue
+  gives each batch one report-parsing budget. Cron runs the frequent jobs every 5 minutes and the
+  daily jobs plus the OIDC grant purge at 02:00 UTC.
+- (upstream a45ce50) `EmailClientsSettings.vue` is gone; Settings > App passwords is
+  `AppPasswordsSettings.vue` (protocols, mailboxes, step-up, QR for JMAP). API keys with the `jmap`
+  scope ask for the same step-up.
+- (upstream 5a1466a) Imported contact details show in the contact popover and the Contacts page
+  slideover (`ContactsImportedDetails`). The slideover treats an imported contact as saved.
+- (upstream 8e606ef) The Promotions link to the Subscriptions page is left out of
+  `PromotionsSettings.vue` until that page is ported.
+- Tests from this range that rendered React components were rewritten against the Vue code:
+  `contacts-imported-details` (Vue server renderer), `mailbox-options-owner` (the composable module),
+  `promotions-rtl-classes` (the Vue files that exist). `drive-import-routes` allows five queries per
+  request (the fork's session lookup adds one).
+
+### UI backlog from upstream dd5df0d..74de052
+
+The server side of every commit in this range is ported; these screens are not yet, and their
+endpoints work without them. Util modules already ported are listed so the screen can use them.
+
+- Admin > Deliverability page (44d7a14, a1271d4, dd11cbe): suppression list and mode, DMARC tab
+  (chart, sources, reporters, record preview), TLS-RPT tab, MTA-STS tab and dialog; plus the domains
+  page changes from dd11cbe. Utils: `app/utils/admin/email/deliverability-{dmarc,mta-sts}.ts`, types
+  in `app/types/admin/email/deliverability.ts`.
+- Settings > Import, Google Takeout cards for Calendar, Contacts and Drive (a8f6cab, 5a1466a,
+  546c8ae) and the shared `takeout-data-import`. Utils: `app/utils/settings/mail/takeout-*-card.ts`,
+  types in `app/types/settings/takeout-cards.ts`; `uploadDriveSource` in `app/utils/drive/drive-upload.ts`.
+- Promotions (8e606ef): the Subscriptions page, "move to Promotions/Inbox" in the message actions and
+  row actions with its toast (`promotion-toast`). The folder, its counts, the chip and settings are done.
+- Message list and details revamp with folder editing (06ffa4a): list pages, skeleton, windowed list,
+  details panel, empty pane, reading header button, folder editing in the nav.
 
 ## Following upstream
 
-Last ported upstream commit: `dd5df0d` fix(messages): keep list lookups under D1's 100 bound parameters (#375) (2026-11-21)
-<!-- upstream-ported: dd5df0d148b90f8a46995ca5d8ef98a3a49c04b1 -->
+Last ported upstream commit: `74de052` remove coolify (2026-11-28)
+<!-- upstream-ported: 74de052505803560b471f7abc6c9e2a4b8b96260 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with

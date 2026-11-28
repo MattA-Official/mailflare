@@ -37,6 +37,9 @@ const { t } = useLanguage()
       <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.spamProtection')" :description="t('settingsPage.inbox.spamProtectionDescription')">
         <SettingsMailSpamFilterSettings />
       </SettingsMailSettingsSubsection>
+      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.promotions')" :description="t('settingsPage.inbox.promotionsDescription')">
+        <SettingsMailPromotionsSettings />
+      </SettingsMailSettingsSubsection>
       <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.remoteContent')" :description="t('settingsPage.inbox.remoteContentDescription')">
         <SettingsMailRemoteContentSettings />
       </SettingsMailSettingsSubsection>

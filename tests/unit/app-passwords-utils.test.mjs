@@ -4,9 +4,9 @@ import { loadFixture } from "./helpers/fixtures.mjs";
 
 const fixture = await loadFixture({
 	name: "app-passwords-utils",
-	entryPoint: "src/components/settings/app-passwords-utils.ts",
+	entryPoint: "app/utils/settings/account/app-passwords.ts",
 	mocks: {
-		"#lib/auth/client": "export async function authFetch(url, init){globalThis.appPwUtils.calls.push({url, init}); return globalThis.appPwUtils.respond(url, init)}",
+		"~/utils/auth-client": "export async function authFetch(url, init){globalThis.appPwUtils.calls.push({url, init}); return globalThis.appPwUtils.respond(url, init)}",
 	},
 });
 const { appPasswordProtocolName, createAppPassword, groupAppPassword, loadAppPasswords, revokeAppPassword } = await fixture.import();

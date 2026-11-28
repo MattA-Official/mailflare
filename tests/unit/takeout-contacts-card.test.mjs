@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const dir = mkdtempSync(join(tmpdir(), "mailflare-contacts-card-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
-	entryPoints: { c: join(root, "src/components/settings/takeout-contacts-card-utils.ts") },
+	entryPoints: { c: join(root, "app/utils/settings/mail/takeout-contacts-card.ts") },
 	outdir: dir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", logLevel: "silent",
 });
 const { contactsTone, isAddressBookOwner } = await import(pathToFileURL(join(dir, "c.mjs")).href);

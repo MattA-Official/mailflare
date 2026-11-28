@@ -1,6 +1,6 @@
 // Ported from legacy/src/components/settings/domain-routing/types.d.ts and (admin)/routing/types.d.ts.
 export type DomainRuleAction = 'store' | 'forward' | 'reject'
-export type DomainRuleField = 'recipient' | 'sender' | 'title' | 'content'
+export type DomainRuleField = 'recipient' | 'sender' | 'title' | 'content' | 'mail_type'
 export type DomainRuleOperator = 'contains' | 'exact' | 'starts_with' | 'ends_with' | 'regex'
 
 export interface DomainRule {

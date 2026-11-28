@@ -12,6 +12,17 @@ export const inboxFolderConfig: MessageFolderConfig = {
 	showRowBadge: false,
 };
 
+export const promotionsFolderConfig: MessageFolderConfig = {
+	folder: "promotions",
+	title: "Promotions",
+	titleKey: "navigation.promotions",
+	emptyTextKey: "folder.empty.promotions",
+	emptyText: "No promotions",
+	hrefPrefix: "/promotions",
+	icon: "i-lucide-tag",
+	badgeVariant: "outline",
+};
+
 export const starredFolderConfig: MessageFolderConfig = {
 	folder: "starred",
 	title: "Starred",

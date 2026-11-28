@@ -8,7 +8,7 @@ import { build } from "./helpers/esbuild.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outDir = mkdtempSync(join(root, "tests", ".tmp-dmarc-ui-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
-await build({ entryPoints: { utils: join(root, "src/app/(admin)/deliverability/dmarc-utils.ts") }, outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22", tsconfig: join(root, "tsconfig.json"), logLevel: "silent" });
+await build({ entryPoints: { utils: join(root, "app/utils/admin/email/deliverability-dmarc.ts") }, outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22", tsconfig: join(root, "tsconfig.json"), logLevel: "silent" });
 const { percent, dayTotal, chartMax, reportStatusKey, errorKey, segmentPercents } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 
 test("percent rounds, and is 0 for an empty total", () => {

@@ -10,7 +10,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const dir = mkdtempSync(join(tmpdir(), "mailflare-drive-card-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 await build({
-	entryPoints: { c: join(root, "src/components/settings/takeout-drive-card-utils.ts") },
+	entryPoints: { c: join(root, "app/utils/settings/mail/takeout-drive-card.ts") },
 	outdir: dir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", logLevel: "silent",
 });
 const { canStartDrive, defaultDriveRoot, driveTone, folderOptions, freeStorage, isLargeImport, LARGE_IMPORT_FILES, newFolderName, topFolders } = await import(pathToFileURL(join(dir, "c.mjs")).href);

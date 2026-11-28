@@ -9,18 +9,24 @@ const toast = useToast()
 useHead({ title: () => t('general.title') })
 
 const maxMb = ref(25)
+const ceilingMb = ref(25)
 const unlimited = ref(true)
 const limitGb = ref(10)
 const saving = ref(false)
 const status = ref('')
 const driveSaving = ref(false)
 const driveStatus = ref('')
+const davEnabled = ref(false)
+const davSaving = ref(false)
+const davStatus = ref('')
 
 const { data: settings, error: loadError } = useAsyncData('admin-general-settings', loadGeneralSettings)
 const loaded = computed(() => Boolean(settings.value))
 watch(settings, (value) => {
   if (!value) return
   maxMb.value = value.outboundAttachmentMaxMb
+  ceilingMb.value = value.outboundAttachmentCeilingMb ?? 25
+  davEnabled.value = value.davEnabled === true
   unlimited.value = value.driveStorageLimitGb === null
   if (value.driveStorageLimitGb !== null) limitGb.value = value.driveStorageLimitGb
 }, { immediate: true })
@@ -28,7 +34,7 @@ watch(loadError, (error) => {
   if (error) status.value = error.message || t('general.loadFailed')
 })
 
-const maxMbValid = computed(() => Number.isInteger(maxMb.value) && maxMb.value >= 1 && maxMb.value <= 25)
+const maxMbValid = computed(() => Number.isInteger(maxMb.value) && maxMb.value >= 1 && maxMb.value <= ceilingMb.value)
 
 async function save() {
   saving.value = true
@@ -41,6 +47,20 @@ async function save() {
     status.value = error instanceof Error ? error.message : t('general.saveFailed')
   } finally {
     saving.value = false
+  }
+}
+
+async function saveDav() {
+  davSaving.value = true
+  davStatus.value = ''
+  try {
+    const settings = await saveGeneralSettings({ davEnabled: davEnabled.value })
+    davEnabled.value = settings.davEnabled === true
+    toast.add({ title: t('general.davSaved'), color: 'success' })
+  } catch (error) {
+    davStatus.value = error instanceof Error ? error.message : t('general.saveFailed')
+  } finally {
+    davSaving.value = false
   }
 }
 
@@ -69,8 +89,8 @@ async function saveDrive() {
         </h2>
       </template>
       <form class="space-y-4" @submit.prevent="save">
-        <UFormField :label="t('general.maxAttachments')" :help="t('general.appliesTo')">
-          <UInputNumber v-model="maxMb" :min="1" :max="25" :step="1" :disabled="!loaded || saving" class="max-w-40" />
+        <UFormField :label="t('general.maxAttachments')" :help="t('general.appliesToMax', { max: ceilingMb })">
+          <UInputNumber v-model="maxMb" :min="1" :max="ceilingMb" :step="1" :disabled="!loaded || saving" class="max-w-40" />
         </UFormField>
         <div class="space-y-2 rounded-lg bg-elevated/50 p-4 text-sm text-toned">
           <p>{{ t('general.cloudflareLimit') }}</p>
@@ -96,6 +116,21 @@ async function saveDrive() {
         </p>
         <UAlert v-if="driveStatus" role="alert" color="error" variant="subtle" :title="driveStatus" />
         <UButton type="submit" :loading="driveSaving" :disabled="!loaded || (!unlimited && !(limitGb > 0))" :label="driveSaving ? t('common.saving') : t('general.save')" />
+      </form>
+    </UCard>
+    <UCard>
+      <template #header>
+        <h2 class="font-semibold text-highlighted">
+          {{ t('general.dav') }}
+        </h2>
+      </template>
+      <form class="space-y-4" @submit.prevent="saveDav">
+        <USwitch v-model="davEnabled" :label="t('general.davEnabled')" :disabled="!loaded || davSaving" />
+        <p class="text-sm text-muted">
+          {{ t('general.davHint') }}
+        </p>
+        <UAlert v-if="davStatus" role="alert" color="error" variant="subtle" :title="davStatus" />
+        <UButton type="submit" :loading="davSaving" :disabled="!loaded" :label="davSaving ? t('common.saving') : t('general.save')" />
       </form>
     </UCard>
   </AdminSystemPage>

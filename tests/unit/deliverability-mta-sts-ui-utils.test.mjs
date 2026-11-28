@@ -8,7 +8,7 @@ import { build } from "./helpers/esbuild.mjs";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const outDir = mkdtempSync(join(root, "tests", ".tmp-mta-sts-ui-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
-await build({ entryPoints: { utils: join(root, "src/app/(admin)/deliverability/mta-sts-utils.ts") }, outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22", tsconfig: join(root, "tsconfig.json"), logLevel: "silent" });
+await build({ entryPoints: { utils: join(root, "app/utils/admin/email/deliverability-mta-sts.ts") }, outdir: outDir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", target: "node22", tsconfig: join(root, "tsconfig.json"), logLevel: "silent" });
 const { policyMatches, tlsErrorKey, mtaStsErrorKey, MAX_AGE_OPTIONS, retiringDays, policyKey, mxDiffers } = await import(pathToFileURL(join(outDir, "utils.mjs")).href);
 
 const POLICY = "version: STSv1\r\nmode: testing\r\nmx: mx.example.net\r\nmax_age: 604800\r\n";

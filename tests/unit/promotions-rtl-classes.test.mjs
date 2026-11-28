@@ -7,16 +7,16 @@ const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "
 const PHYSICAL = /(?:^|[\s"'`:])(?:-?(?:ml|mr|pl|pr|left|right)-[\d\[]|text-(?:left|right)|float-(?:left|right)|rounded-(?:l|r|tl|tr|bl|br)(?:-|\b)|border-(?:l|r)(?:-|\b))/;
 
 test("the Promotions and Subscriptions components use logical start/end classes", () => {
+	// Fork: the Subscriptions page and the move toast are not ported yet (docs/PORTING.md, UI backlog).
 	for (const path of [
-		"src/components/subscriptions/subscriptions-page.tsx",
-		"src/components/subscriptions/subscription-parts.tsx",
-		"src/components/settings/promotions-settings.tsx",
-		"src/components/messages/promotion-toast.tsx",
+		"app/components/settings/mail/PromotionsSettings.vue",
+		"app/pages/promotions.vue",
+		"app/pages/promotions/index.vue",
 	]) assert.doesNotMatch(read(path), PHYSICAL, path);
 });
 
 test("the Promotion chip in the message list uses a logical margin", () => {
-	const chip = read("src/components/messages/message-folder-page.tsx").split("\n").find((line) => line.includes('t("promotions.chip")'));
+	const chip = read("app/components/messages/ListRow.vue").split("\n").find((line) => line.includes("t('promotions.chip')"));
 	assert.ok(chip);
 	assert.doesNotMatch(chip, PHYSICAL);
 });

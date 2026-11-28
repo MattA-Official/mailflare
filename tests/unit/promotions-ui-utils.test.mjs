@@ -12,10 +12,10 @@ await build({
 	stdin: {
 		contents: `
 			export * from "./server/lib/promotions/ui-utils.ts";
-			export { promotionsFolderConfig } from "./src/components/messages/message-folder-configs.ts";
-			export { getMessageQueryParams } from "./src/hooks/utils.ts";
-			export { applyCountsDelta } from "./src/hooks/counts-delta-utils.ts";
-			export { countsDeltaForNewMessage, parseNewMessageEvent } from "./src/hooks/message-realtime-utils.ts";
+			export { promotionsFolderConfig } from "./app/utils/messages/folder-configs.ts";
+			export { getMessageQueryParams } from "./app/utils/messages/list-cache.ts";
+			export { applyCountsDelta } from "./app/utils/messages/counts-delta.ts";
+			export { countsDeltaForNewMessage, parseNewMessageEvent } from "./app/utils/realtime/client.ts";
 		`,
 		resolveDir: root,
 		sourcefile: "entry.ts",

@@ -1,31 +1,30 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { afterAll as after, test } from "vitest";
-import { fileURLToPath, pathToFileURL } from "node:url";
-import { build } from "./helpers/esbuild.mjs";
+import { afterAll as after, beforeAll as before, test } from "vitest";
+import { importAppModule, installDom, installVueAutoImports } from "./helpers/app-module.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-const dir = mkdtempSync(join(tmpdir(), "mailflare-mailbox-owner-"));
-after(() => rmSync(dir, { recursive: true, force: true }));
-await build({
-	stdin: {
-		contents: `
-			export { fetchMailboxOptions, clearMailboxesCache } from "./src/components/mailbox-provider-utils.ts";
-			export { isAddressBookOwner } from "./src/components/settings/takeout-contacts-card-utils.ts";
-		`,
-		resolveDir: root,
-		sourcefile: "mailbox-owner-entry.ts",
-	},
-	outfile: join(dir, "entry.mjs"), bundle: true, platform: "node", format: "esm", logLevel: "silent",
-	alias: { "#lib/auth/client": join(dir, "auth-client.mjs"), },
-	plugins: [{ name: "stub", setup: (b) => b.onResolve({ filter: /^#lib\/auth\/client$/ }, () => ({ path: "stub:auth", namespace: "stub" })) },
-		{ name: "stub-load", setup: (b) => b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({ contents: `export const getClientSessionToken = () => "t"; export const authFetch = (...args) => globalThis.__mailboxTestFetch(...args);`, loader: "js" })) }],
+// Upstream bundled the React mailbox provider's utils; here the composable's module is bundled with the
+// Nuxt auto-imports it uses provided on globalThis.
+let fetchMailboxOptions, clearMailboxesCache, isAddressBookOwner, teardown;
+before(async () => {
+	const { cleanup } = await installDom();
+	const vue = await import("vue");
+	const removeAutoImports = installVueAutoImports(vue);
+	Object.assign(globalThis, {
+		AUTH_SESSION_CHANGED_EVENT: "test-auth-changed",
+		getClientSessionToken: () => "t",
+		authFetch: (...args) => globalThis.__mailboxTestFetch(...args),
+	});
+	({ fetchMailboxOptions, clearMailboxesCache } = await importAppModule({ entry: "app/composables/useSelectedMailbox.ts", name: "mailbox-owner" }));
+	({ isAddressBookOwner } = await importAppModule({ entry: "app/utils/settings/mail/takeout-contacts-card.ts", name: "mailbox-owner-takeout" }));
+	teardown = () => {
+		removeAutoImports();
+		for (const name of ["AUTH_SESSION_CHANGED_EVENT", "getClientSessionToken", "authFetch", "__mailboxTestFetch"]) delete globalThis[name];
+		cleanup();
+	};
 });
-const { fetchMailboxOptions, clearMailboxesCache, isAddressBookOwner } = await import(pathToFileURL(join(dir, "entry.mjs")).href);
+after(() => teardown?.());
 
-const listing = (mailboxes) => { globalThis.__mailboxTestFetch = async () => ({ json: async () => ({ mailboxes }) }); clearMailboxesCache(); };
+const listing = (mailboxes) => { globalThis.__mailboxTestFetch = async () => Response.json({ mailboxes }); clearMailboxesCache(); };
 const row = (id, userId, extra = {}) => ({ id, userId, domainId: "d", localPart: id, hostname: "x.test", type: "personal", permission: "full_access", ...extra });
 
 test("the mailbox options keep who owns each mailbox", async () => {

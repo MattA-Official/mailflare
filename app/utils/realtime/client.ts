@@ -3,6 +3,7 @@
 // legacy/src/hooks/use-message-polling.ts and message-realtime-utils.ts.
 import { hasActivePushSubscription } from '~/utils/push/client'
 import { formatSenderLabel } from '#lib/email/sender-label'
+import type { MessageCountsDelta } from '~/types/messages'
 
 export interface NewMessageEvent {
   from: string
@@ -11,6 +12,8 @@ export interface NewMessageEvent {
   messageId: string
   subject: string | null
   type: 'new_message'
+  /** Set when the message was sorted into Promotions. */
+  category?: 'promotions'
 }
 
 export type RealtimeChannelMessage =
@@ -55,10 +58,16 @@ export function parseNewMessageEvent(value: string): NewMessageEvent | null {
       from: payload.from,
       fromName: typeof payload.fromName === 'string' ? payload.fromName : null,
       subject: typeof payload.subject === 'string' ? payload.subject : null,
+      ...(payload.category === 'promotions' ? { category: 'promotions' as const } : {}),
     }
   } catch {
     return null
   }
+}
+
+/** A promotion raises the Promotions unread count and nothing else; other mail keeps relying on the counts refetch the event triggers. */
+export function countsDeltaForNewMessage(event: NewMessageEvent): MessageCountsDelta | null {
+  return event.category === 'promotions' ? { promotionsUnreadDelta: 1 } : null
 }
 
 export async function showBrowserNewMessageNotification(event: NewMessageEvent): Promise<void> {
@@ -150,6 +159,8 @@ export function startRealtime(onNewMessage: (event: NewMessageEvent) => void, on
     }
     const event = parseNewMessageEvent(payload)
     if (!event) return
+    const countsDelta = countsDeltaForNewMessage(event)
+    if (countsDelta) window.dispatchEvent(new CustomEvent('mailflare:message-counts-delta', { detail: countsDelta }))
     dispatchMessagesChanged()
     onNewMessage(event)
     if (fromSocket) {

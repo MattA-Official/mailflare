@@ -11,20 +11,13 @@ const dir = mkdtempSync(join(tmpdir(), "mailflare-drive-upload-"));
 after(() => rmSync(dir, { recursive: true, force: true }));
 
 // The upload code talks to the server through authFetch and XMLHttpRequest; both are replaced by fakes.
-const stubAuthClient = {
-	name: "stub-auth-client",
-	setup(b) {
-		b.onResolve({ filter: /^#lib\/auth\/client$/ }, () => ({ path: "stub", namespace: "stub" }));
-		b.onLoad({ filter: /.*/, namespace: "stub" }, () => ({
-			contents: "export const authFetch = (...args) => globalThis.__authFetch(...args); export const getAuthHeaders = (h) => new Headers(h);",
-			loader: "js",
-		}));
-	},
-};
+// In the app they are Nuxt auto-imports, so the bundle leaves them as globals.
+globalThis.authFetch = (...args) => globalThis.__authFetch(...args);
+globalThis.getAuthHeaders = (h) => new Headers(h);
+after(() => { delete globalThis.authFetch; delete globalThis.getAuthHeaders; });
 await build({
-	entryPoints: { u: join(root, "src/app/(drive)/drive-upload.ts") },
+	entryPoints: { u: join(root, "app/utils/drive/drive-upload.ts") },
 	outdir: dir, outExtension: { ".js": ".mjs" }, bundle: true, platform: "node", format: "esm", logLevel: "silent",
-	alias: { }, plugins: [stubAuthClient],
 });
 const { uploadDriveFile, uploadDriveSource, DriveUploadError } = await import(pathToFileURL(join(dir, "u.mjs")).href);
 
