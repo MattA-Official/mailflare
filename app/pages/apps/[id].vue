@@ -10,7 +10,7 @@ const toast = useToast()
 const route = useRoute()
 const id = computed(() => String(route.params.id))
 const { data, error, refresh } = useAsyncData(() => `oidc-app-${id.value}`, () => fetchOidcApp(id.value))
-const { data: discovery } = useAsyncData('oidc-discovery', () => $fetch<{ issuer: string }>('/.well-known/openid-configuration'), { server: false })
+const { data: discovery } = useAsyncData<{ issuer: string }>('oidc-discovery', () => fetch('/.well-known/openid-configuration').then(response => response.json()), { server: false })
 useHead({ title: () => data.value?.app.name ?? t('oidc.apps.title') })
 
 const draft = ref<AppFormDraft | null>(null)

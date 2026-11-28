@@ -55,7 +55,7 @@ function migrationsWithout0094() {
 	const dir = join(directory, `without-${Math.random().toString(36).slice(2)}`);
 	mkdirSync(dir, { recursive: true });
 	for (const name of readdirSync(migrations)) {
-		if (!name.startsWith("0094")) cpSync(join(migrations, name), join(dir, name), { recursive: true });
+		if (name !== "0094_shared_drives") cpSync(join(migrations, name), join(dir, name), { recursive: true });
 	}
 	return dir;
 }

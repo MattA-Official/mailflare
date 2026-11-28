@@ -13,6 +13,10 @@ const rules = [
 	[/^import test from "node:test";$/m, 'import { test, onTestFinished } from "vitest";'],
 	[/^import \{ after, test \} from "node:test";$/m, 'import { afterAll as after, test } from "vitest";'],
 	[/\bt\.after\(/g, "onTestFinished("],
+	// node:test diagnostics have no vitest counterpart
+	[/\bt\.diagnostic\(/g, "console.debug("],
+	// upstream's tests/fixtures live in tests/unit/fixtures
+	[/(["'`])tests\/fixtures\//g, "$1tests/unit/fixtures/"],
 	// node:test's t.mock.method(object, "name", impl) -> vi.spyOn; vitest.config restores mocks between tests
 	[/\b(?:t|context)\.mock\.method\(([^,]+), (["'][^"']+["']), /g, "vi.spyOn($1, $2).mockImplementation("],
 	// esbuild through the helper that knows the #lib/#db/#handlers aliases

@@ -99,6 +99,7 @@ export default defineNuxtConfig({
         ratelimits: [
           { name: 'LOGIN_RATE_LIMIT', namespace_id: '1001', simple: { limit: 20, period: 60 } },
           { name: 'AGENT_RATE_LIMIT', namespace_id: '1002', simple: { limit: 120, period: 60 } },
+          { name: 'DAV_RATE_LIMIT', namespace_id: '1004', simple: { limit: 600, period: 60 } },
         ],
         durable_objects: { bindings: [{ name: 'REALTIME', class_name: 'RealtimeHub' }] },
         migrations: [{ tag: 'v1', new_sqlite_classes: ['RealtimeHub'] }],
@@ -142,6 +143,7 @@ export default defineNuxtConfig({
           ratelimits: [
             { name: 'LOGIN_RATE_LIMIT', namespace_id: '1001', simple: { limit: 20, period: 60 } },
             { name: 'AGENT_RATE_LIMIT', namespace_id: '1002', simple: { limit: 120, period: 60 } },
+            { name: 'DAV_RATE_LIMIT', namespace_id: '1004', simple: { limit: 600, period: 60 } },
           ],
         },
       },
@@ -179,6 +181,7 @@ export default defineNuxtConfig({
         ratelimits: [
           { name: 'LOGIN_RATE_LIMIT', namespace_id: '1001', simple: { limit: 20, period: 60 } },
           { name: 'AGENT_RATE_LIMIT', namespace_id: '1002', simple: { limit: 120, period: 60 } },
+          { name: 'DAV_RATE_LIMIT', namespace_id: '1004', simple: { limit: 600, period: 60 } },
         ],
       }, null, 2))
       config.cloudflare = { ...config.cloudflare, dev: { ...config.cloudflare?.dev, configPath: path } }

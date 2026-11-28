@@ -27,13 +27,15 @@ import {
 	withD1ReadSession,
 } from "./worker/utils";
 import { runWithD1Session } from "#lib/d1-session-context";
-import { sweepOrphanedRawMail } from "#lib/email/raw-sweeper";
-import { pruneExpiredMessageActionUndoClaims } from "#lib/messages/actions/claims";
-import { processImportJob, sweepImportJobs } from "#lib/import/jobs";
+import { processImportJob } from "#lib/import/jobs";
 import { processWebhookRetry, type WebhookRetryMessage } from "#lib/email/webhooks";
 import { resolveIncomingMail, forwardMessage } from "#lib/email/incoming";
+import { createBatchBudget } from "#lib/deliverability/ingest";
 import { getUserFromSession } from "#lib/auth/session";
 import { purgeExpiredOidcGrants } from "#lib/oidc/service";
+import { dailyJobs, frequentJobs, runScheduledJob } from "#lib/scheduled/jobs";
+import { handleDavRequest, isDavPath } from "#lib/dav/handler";
+import { guardMtaStsHost, isMtaStsHost } from "#lib/deliverability/mta-sts";
 import { getSessionTokenFromRequest } from "#lib/realtime/utils";
 import { inboundAttachmentLimitReasonFromRaw } from "#lib/email/inbound-attachments";
 import { hasValidSessionMutationOrigin } from "#lib/auth/origin";
@@ -42,16 +44,7 @@ import {
 	isForwardedMarkerValid,
 	MAILFLARE_FORWARDED_HEADER,
 } from "#lib/email/account-forwarding";
-import { runScheduledDatabaseBackup } from "#lib/backups/runner";
 import { processAgentDraftJob } from "#lib/agent/jobs/utils";
-import { runAgentMaintenance } from "#lib/agent/maintenance";
-import { runTrashRetention } from "#lib/email/trash-retention";
-import { runDriveTrashRetention } from "#lib/drive/retention";
-import { runAccountRetention } from "#lib/accounts/deletion";
-import { purgeExpiredAuthRows } from "#lib/auth/purge";
-import { runJmapChangeRetention } from "#lib/jmap/changes";
-import { runFollowUpReminders } from "#lib/follow-ups/service";
-import { runCalendarReminders } from "#lib/calendar/reminders";
 export { RealtimeHub } from "./realtime/hub";
 
 /** hub:db, hub:blob and hub:kv resolve bindings from globalThis.__env__ outside a request. */
@@ -62,11 +55,21 @@ function bindEnv(env: CloudflareEnv): CloudflareEnv {
 
 export default {
 	async fetch(request: Request, rawEnv: CloudflareEnv, ctx: ExecutionContext) {
+		// An mta-sts.<domain> host serves the policy file and nothing else of the app.
+		const requestUrl = new URL(request.url);
+		const blocked = guardMtaStsHost({ hostname: requestUrl.hostname, pathname: requestUrl.pathname, method: request.method });
+		if (blocked) return blocked;
+		// CalDAV/CardDAV use methods route handlers cannot express (PROPFIND, REPORT). They skip the D1 read
+		// session on purpose: a client that writes and then asks for changes must read its own writes.
+		if (isDavPath(requestUrl.pathname)) {
+			return (await handleDavRequest(request, bindEnv(rawEnv))) ?? new Response("Not found", { status: 404 });
+		}
 		// Reads go through a D1 session anchored at the client's bookmark cookie so D1 can serve
 		// them from read replicas; email/queue/scheduled below keep primary reads on purpose.
-		const d1Session = withD1ReadSession(rawEnv, request);
+		// The policy answer stays cookie free, so it opens no read session (which would add a bookmark cookie).
+		const d1Session = isMtaStsHost(requestUrl.hostname) ? null : withD1ReadSession(rawEnv, request);
 		const env = bindEnv(rawEnv);
-		const url = new URL(request.url);
+		const url = requestUrl;
 		if (url.pathname === "/api/realtime") {
 			if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
 				return new Response("Expected WebSocket upgrade", { status: 426 });
@@ -104,10 +107,12 @@ export default {
 			// Domain routing rules are resolved here rather than in the queue because reject and
 			// forward can only be actioned on the live ForwardableEmailMessage.
 			const alreadyForwarded = await isForwardedMarkerValid(env, message.headers.get(MAILFLARE_FORWARDED_HEADER));
+			const headerMap = Object.fromEntries(message.headers);
 			const decision = await resolveIncomingMail(env, message.from, message.to, {
 				subject: message.headers.get("subject"),
 				from: message.headers.get("from"),
 				alreadyForwarded,
+				all: headerMap,
 			});
 
 			if (decision?.action === "reject") {
@@ -128,7 +133,8 @@ export default {
 				if (forwarded && !decision.keepCopy) return;
 			}
 
-			if (!alreadyForwarded) {
+			// Report mail is never forwarded, by a rule or by the account's forwarding address.
+			if (!alreadyForwarded && decision?.action !== "report") {
 				const forwardingDestination = await getAccountForwardingDestination(env, message.to);
 				if (forwardingDestination) {
 					await forwardMessage(env, message, forwardingDestination);
@@ -139,7 +145,7 @@ export default {
 				from: message.from,
 				to: message.to,
 				rawR2Key,
-				headers: Object.fromEntries(message.headers),
+				headers: headerMap,
 			};
 			await env.INBOUND_QUEUE.send(payload);
 		} catch (err) {
@@ -151,10 +157,12 @@ export default {
 
 	async queue(batch: MessageBatch, rawEnv: CloudflareEnv): Promise<void> {
 		const env = bindEnv(rawEnv);
+		// One budget per batch, so the reverse lookups of every DMARC report in it stay within the invocation's subrequests.
+		const reportBudget = createBatchBudget();
 		for (const msg of batch.messages) {
 			try {
 				if (isInboundQueueMessage(msg.body)) {
-					await processInboundMessage(env, msg.body);
+					await processInboundMessage(env, msg.body, { reportBudget });
 				} else if (typeof msg.body === "object" && msg.body !== null && (msg.body as { kind?: unknown }).kind === "agent.draft" && typeof (msg.body as { jobId?: unknown }).jobId === "string") {
 					await processAgentDraftJob(env, (msg.body as { jobId: string }).jobId);
 				} else if (isWebhookRetryMessage(msg.body)) {
@@ -182,19 +190,14 @@ export default {
 
 	async scheduled(controller: ScheduledController, rawEnv: CloudflareEnv, ctx: ExecutionContext) {
 		const env = bindEnv(rawEnv);
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(runScheduledDatabaseBackup(env, new Date(controller.scheduledTime)));
-		ctx.waitUntil(runAgentMaintenance(env));
-		ctx.waitUntil(runTrashRetention(env, new Date(controller.scheduledTime)));
-		ctx.waitUntil(runFollowUpReminders(env, new Date(controller.scheduledTime)));
-		ctx.waitUntil(runCalendarReminders(env, new Date(controller.scheduledTime)));
-		ctx.waitUntil(sweepImportJobs(env, new Date(controller.scheduledTime)));
-		ctx.waitUntil(pruneExpiredMessageActionUndoClaims(env, new Date(controller.scheduledTime)));
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(runAccountRetention(env, new Date(controller.scheduledTime)));
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(purgeExpiredAuthRows(env, new Date(controller.scheduledTime)));
-		// Drive trash is emptied once a day, with the 02:00 UTC cron; the 5-minute cron is for queue-like upkeep.
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(runDriveTrashRetention(env, new Date(controller.scheduledTime)));
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(runJmapChangeRetention(env, new Date(controller.scheduledTime)));
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(purgeExpiredOidcGrants(env).catch((error) => console.error("OIDC grant purge failed", error)));
-		if (controller.cron === "0 2 * * *") ctx.waitUntil(sweepOrphanedRawMail(env, new Date(controller.scheduledTime)).catch((error) => console.error("Raw mail sweep failed", error)));
+		const now = new Date(controller.scheduledTime);
+		// Both crons run the frequent jobs; the daily ones belong to 02:00 UTC alone (#lib/scheduled/jobs).
+		// The OIDC grant purge is the fork's own daily job.
+		const jobs = [
+			...frequentJobs(env, now),
+			...(controller.cron === "0 2 * * *" ? dailyJobs(env, now) : []),
+			...(controller.cron === "0 2 * * *" ? [{ name: "OIDC grant purge", run: () => purgeExpiredOidcGrants(env) }] : []),
+		];
+		for (const job of jobs) ctx.waitUntil(runScheduledJob(job));
 	},
 } satisfies ExportedHandler<CloudflareEnv>;

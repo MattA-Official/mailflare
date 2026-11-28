@@ -1,6 +1,7 @@
 import { NextResponse } from "#lib/http/next-compat";
 import { hasAdminAccount } from "#lib/auth/setup";
 import { getEnv } from "#lib/cloudflare";
+import { hasCloudflareCredentials } from "#lib/cloudflare-api-utils";
 import { getPrimaryDomain } from "#lib/user";
 import { isMissingTableError } from "#lib/database-errors";
 
@@ -17,6 +18,7 @@ export async function GET() {
 		]);
 		return NextResponse.json({
 			hasAdminAccount: adminAccountExists,
+			managesDns: hasCloudflareCredentials(env),
 			hasPrimaryDomain: !!domain,
 			primaryDomain: domain
 				? { hostname: domain.hostname, sendingRequested: domain.sendingRequested }

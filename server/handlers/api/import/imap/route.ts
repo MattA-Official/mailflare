@@ -15,6 +15,7 @@ import { parseImapImportRequest } from "./utils";
 export async function POST(request: Request) {
 	const env = getEnv();
 	const user = await requireUser(env, request);
+	// IMAP needs Workers sockets, and the password would otherwise sit in the external queue.
 	let input: ReturnType<typeof parseImapImportRequest>;
 	try {
 		const body = await readJsonBody<ImapImportRequest>(request, 64 * 1024);

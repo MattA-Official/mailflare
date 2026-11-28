@@ -1,4 +1,5 @@
 import { NextResponse } from "#lib/http/next-compat";
+import { isReportAddressReserved } from "#lib/deliverability/report-address";
 import { and, eq } from "drizzle-orm";
 import { getEnv } from "#lib/cloudflare";
 import { getDb } from "#db";
@@ -72,6 +73,7 @@ export async function POST(request: Request) {
 	}
 
 	const localPart = parsed.data.localPart.toLowerCase();
+	if (await isReportAddressReserved(env, domain.id, localPart)) return NextResponse.json({ error: "This address is reserved for DMARC reports" }, { status: 409 });
 	// Inbound routing resolves normalized local parts, so a mailbox that only
 	// differs by dots or a +tag would shadow the existing address either way.
 	const [domainMailboxes, domainAliases] = await Promise.all([
@@ -108,6 +110,12 @@ export async function POST(request: Request) {
 
 	if (mailboxType === "shared") await grantCreatorFullAccess(db, id, user.id);
 	const address = `${localPart}@${domain.hostname}`;
+
+	// The primary mailbox shows the account's name, so a name given for it belongs to the account.
+	const displayName = parsed.data.displayName?.trim();
+	if (displayName && ownerUserId === user.id && address === user.email) {
+		await db.update(users).set({ name: displayName }).where(eq(users.id, user.id));
+	}
 
 	return NextResponse.json({
 		id,

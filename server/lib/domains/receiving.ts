@@ -10,6 +10,7 @@ import { adoptCloudflareZone } from "#lib/domains/adopt-zone";
 import { isManualZone } from "#lib/domains/provision";
 import { listDomainMx, MxConflictError } from "#lib/domains/receiving-dns";
 import { ensureMailboxDomainRouting } from "#lib/mailboxes/domain-addresses";
+import { assertMxChangeAllowed, republishMtaStsAfterMxChange } from "#lib/deliverability/mta-sts-guard";
 import type { CfDnsRecord } from "#lib/cloudflare-api.types";
 import type { DomainRow } from "#lib/domains/types";
 
@@ -75,7 +76,18 @@ async function removeCloudflareMx(env: CloudflareEnv, domain: DomainRow): Promis
 }
 
 export async function setupReceiving(env: CloudflareEnv, domain: DomainRow, options: { replaceMx: boolean }): Promise<void> {
-	return setupCloudflareReceiving(env, domain, options);
+	// Enforce refuses before anything is touched; a testing policy is republished with the new MX list afterwards.
+	await assertMxChangeAllowed(env, domain);
+	await setupCloudflareReceiving(env, domain, options);
+	await republishMtaStsAfterMxChange(env, domain);
+}
+
+/** Removes Cloudflare receiving (the one provider the fork has), with the MTA-STS guard around the MX change. */
+export async function removeReceiving(env: CloudflareEnv, domain: DomainRow): Promise<void> {
+	// Removing a provider's setup deletes its MX records.
+	await assertMxChangeAllowed(env, domain);
+	await removeCloudflareReceiving(env, domain);
+	await republishMtaStsAfterMxChange(env, domain);
 }
 
 /** Whether Cloudflare receiving is configured for this domain. */
