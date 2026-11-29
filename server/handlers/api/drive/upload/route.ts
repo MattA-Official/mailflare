@@ -1,12 +1,28 @@
 import { NextResponse } from "#lib/http/next-compat";
-import { and, eq, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { driveItems, driveUploadParts } from "#db/schema";
 import { newId } from "#lib/ids";
 import { authorizeDrive } from "#lib/drive/auth";
 import { getDriveItem, getDriveRole, toDriveItemDtos } from "#lib/drive/access";
 import { getDriveStorageLimitFor, getDriveStorageUsed } from "#lib/drive/storage";
-import { driveRoleForMember, getSharedDriveRole } from "#lib/drive/shared-drives";
 import { canEditDrive, DRIVE_MAX_FILE_BYTES, DRIVE_MAX_PARTS, DRIVE_PART_BYTES, DRIVE_UPLOAD_RESUME_MS, driveObjectKey, normalizeDriveName } from "#lib/drive/utils";
+import { driveRoleForMember, getSharedDriveRole } from "#lib/drive/shared-drives";
+
+/** Unfinished uploads that count against the signed-in user's storage, whoever started them. */
+export async function GET(request: Request) {
+	const auth = await authorizeDrive(request);
+	if (auth.error) return auth.error;
+	const { db, user } = auth;
+	const rows = await db.select().from(driveItems).where(and(eq(driveItems.ownerId, user.id), isNotNull(driveItems.uploadId))).orderBy(desc(driveItems.createdAt)).limit(100);
+	const uploads = await Promise.all(rows.map(async (row) => ({
+		id: row.id,
+		name: row.name,
+		size: row.size,
+		folder: row.parentId ? (await getDriveItem(db, row.parentId))?.name ?? null : null,
+		createdAt: row.createdAt.toISOString(),
+	})));
+	return NextResponse.json({ uploads });
+}
 
 /**
  * Starts an upload. The file itself is then sent as raw (non multipart/form-data) PUT requests, because the runtime

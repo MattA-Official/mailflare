@@ -17,7 +17,9 @@ after(() => rmSync(staging, { recursive: true, force: true }));
 test("existing drafts, and moved never-sent outbound mail, become private; sent mail does not", async (t) => {
 	// A database as it was before the migration: everything up to it, applied.
 	const source = join(root, "server/db/migrations/sqlite");
-	for (const name of readdirSync(source)) if (name !== "0090_security_hardening" && existsSync(join(source, name, "migration.sql"))) cpSync(join(source, name), join(staging, name), { recursive: true });
+	// 0103 reads the column 0090 adds, so it waits too.
+	const later = ["0090_security_hardening", "0103_private_templates"];
+	for (const name of readdirSync(source)) if (!later.includes(name) && existsSync(join(source, name, "migration.sql"))) cpSync(join(source, name), join(staging, name), { recursive: true });
 	const database = new app.SqliteDatabase(":memory:");
 	onTestFinished(() => database.db.close());
 	await app.applyMigrations(database, staging);
@@ -45,7 +47,7 @@ test("existing drafts, and moved never-sent outbound mail, become private; sent 
 	const before = await app.currentChangeScope(newCtx());
 	assert.ok(before.seq > 0);
 	assert.ok(!("type" in await app.emailChangesSince(newCtx(), { sinceState: before.state })), "valid before the migration");
-	assert.deepEqual(await app.applyMigrations(database, join(root, "server/db/migrations/sqlite")), ["0090_security_hardening.sql"]);
+	assert.deepEqual(await app.applyMigrations(database, join(root, "server/db/migrations/sqlite")), ["0090_security_hardening.sql", "0103_private_templates.sql"]);
 	// The migration raises the change floor past every state issued before it, so such clients resync.
 	const floor = database.db.prepare("SELECT seq FROM jmap_change_floor WHERE id = 1").get().seq;
 	assert.equal(floor, database.db.prepare("SELECT max(seq) AS seq FROM jmap_changes").get().seq);

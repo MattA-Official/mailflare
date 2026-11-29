@@ -82,8 +82,9 @@ export async function fetchTransferCandidates(): Promise<TransferCandidate[]> {
   }))
 }
 
-export function transferPrimaryAdmin(accountId: string) {
-  return api(`/api/accounts/${accountId}/transfer-primary`, { method: 'POST' })
+export function transferPrimaryAdmin(accountId: string, stepUpToken: string) {
+  // A 401 here means the confirmation was refused, not that the session ended.
+  return api(`/api/accounts/${accountId}/transfer-primary`, { method: 'POST', body: { stepUpToken }, redirectOnUnauthorized: false })
 }
 
 export async function uploadManagedAccountAvatar(accountId: string, file: File): Promise<void> {

@@ -6,7 +6,7 @@ import { getCurrentUser } from "#lib/auth/cookies";
 import { getEnv } from "#lib/cloudflare";
 import { getEmailAddress } from "#lib/email/address";
 import { isOthersDraft } from "#lib/email/draft-access";
-import { readCloudflareAuthentication, readSesAuthentication } from "#lib/email/provider-trace";
+import { readCloudflareAuthentication } from "#lib/email/provider-trace";
 import { getMailboxAccessLevel } from "#lib/mailboxes/access";
 import type { MessageAuthenticationResponse } from "#lib/email/authentication-types";
 import type { MessageAuthenticationRouteParams } from "./types";
@@ -54,9 +54,9 @@ export async function GET(request: Request, { params }: MessageAuthenticationRou
 	const raw = await object.arrayBuffer();
 	const fromAddress = getEmailAddress(message.fromAddr);
 	// Imported mail and self-hosted SMTP keep whatever headers the sender wrote.
+	// Fork: mail reaches this installation only through Cloudflare Email Routing, so an SES trace never counts.
 	const receivedByWorker = message.rawR2Key.startsWith("inbound/");
-	const authentication = readSesAuthentication(raw, fromAddress)
-		?? (receivedByWorker ? readCloudflareAuthentication(raw, fromAddress) : null);
+	const authentication = (receivedByWorker ? readCloudflareAuthentication(raw, fromAddress) : null);
 	if (!authentication) return unavailable("untrusted");
 
 	const response: MessageAuthenticationResponse = { available: true, ...authentication };

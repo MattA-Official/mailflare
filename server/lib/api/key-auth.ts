@@ -29,7 +29,7 @@ export async function authenticateApiKeyValue(env: CloudflareEnv, key: string, o
 	if (!candidate) return null;
 	if (options?.scope && !parseScopes(candidate.scopes).includes(options.scope)) return null;
 	const [user] = await db.select().from(users).where(eq(users.id, candidate.userId)).limit(1);
-	if (!user || user.disabled || !(await isPersonAccountId(db, user.id))) return null;
+	if (!user || user.disabled || user.deletedAt || !(await isPersonAccountId(db, user.id))) return null;
 
 	const stale = new Date(Date.now() - LAST_USED_WRITE_INTERVAL_MS);
 	await db

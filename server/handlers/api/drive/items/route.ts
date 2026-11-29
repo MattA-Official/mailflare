@@ -61,7 +61,8 @@ export async function GET(request: Request) {
 		// Fork: includes items shared with a group the user belongs to.
 		const rows = await listDriveItemsSharedWith(db, user.id, and(isNull(driveItems.trashedAt), isNull(driveItems.uploadId), typeFilter));
 		const roles = new Map(rows.map((row) => [row.item.id, row.role as DriveRole]));
-		return respond(await toDriveItemDtos(db, rows.map((row) => row.item), user.id, (row) => roles.get(row.id) ?? "view"), { role: "view" });
+		const visible = await withoutTrashedAncestors(db, rows.map((row) => row.item));
+		return respond(await toDriveItemDtos(db, visible, user.id, (row) => roles.get(row.id) ?? "view"), { role: "view" });
 	}
 
 	if (view === "trash") {

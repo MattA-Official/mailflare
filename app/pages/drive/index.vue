@@ -10,6 +10,7 @@ import { canEditDrive, DRIVE_MAX_FILE_BYTES, formatDriveSize } from '#lib/drive/
 import type { DriveListing, DriveUploadEntry } from '~/types/drive/drive'
 import { useDriveColumns } from '~/utils/drive/drive-columns'
 import { canDropDrive, driveDropHandlers, endDriveDrag, isDriveDraggable, startDriveDrag } from '~/utils/drive/drive-drag'
+import { authFetch } from '~/utils/auth-client'
 import { uploadDriveFile } from '~/utils/drive/drive-upload'
 import {
   clearDriveListings, DRIVE_FOLDERS_EVENT, DRIVE_NEW_FOLDER_EVENT, DRIVE_REFRESH_EVENT, DRIVE_SHARED_DRIVES_EVENT, DRIVE_STORAGE_EVENT, DRIVE_UPLOAD_EVENT,
@@ -192,6 +193,18 @@ function onDriveDeleted() {
   void router.push('/drive')
 }
 
+/** An email attachment that is flagged downloads only after a confirmation. */
+async function downloadAttachment(item: DriveItemDto) {
+  const url = driveFileUrl(item, true)
+  try {
+    const response = await authFetch(url, { method: 'HEAD' })
+    if (response.status === 409 && !await confirmDestructive(t('attachment.risk.blocked'))) return
+    window.location.assign(response.status === 409 ? `${url}&acknowledge=1` : url)
+  } catch {
+    window.location.assign(url)
+  }
+}
+
 function open(item: DriveItemDto) {
   if (item.trashedAt) return
   if (item.kind === 'folder') void router.push(folderHref(item.id))
@@ -281,7 +294,9 @@ function rowMenu(item: DriveItemDto): DropdownMenuItem[][] {
   const live = !item.trashedAt
   const main: DropdownMenuItem[] = []
   if (live) main.push({ label: t('drive.open'), onSelect: () => open(item) })
-  if (item.kind === 'file' && !(item.source && item.trashedAt)) main.push({ label: t('drive.download'), icon: 'i-lucide-download', to: driveFileUrl(item, true), external: true })
+  if (item.kind === 'file' && !(item.source && item.trashedAt)) main.push(item.source
+    ? { label: t('drive.download'), icon: 'i-lucide-download', onSelect: () => void downloadAttachment(item) }
+    : { label: t('drive.download'), icon: 'i-lucide-download', to: driveFileUrl(item, true), external: true })
   if (item.source && live) main.push({ label: t('drive.openEmail'), icon: 'i-lucide-mail', to: emailUrl(item.source), target: '_blank' })
   if (item.role === 'owner' && live) main.push({ label: t('drive.share'), icon: 'i-lucide-share-2', onSelect: () => { sharing.value = item } })
   if (canEditDrive(item.role) && live) main.push({ label: t('drive.rename'), icon: 'i-lucide-pencil', onSelect: () => { naming.value = { mode: 'rename', item, value: item.name } } })
@@ -370,6 +385,7 @@ const sortColumns = computed(() => [
             <DriveTypeFilter :model-value="types" @update:model-value="setTypes" />
           </div>
         </div>
+        <DrivePendingUploads v-if="view === 'my' && !folder && !query" @changed="refresh()" />
         <p v-if="view === 'trash' && !folder" class="shrink-0 border-b border-default bg-muted px-5 py-2 text-xs text-muted">{{ t('drive.trashNotice', { days: 30 }) }}</p>
 
         <div :style="gridStyle" :class="gridClass" class="shrink-0 border-b border-default px-5 py-2 text-sm">
@@ -466,10 +482,11 @@ const sortColumns = computed(() => [
       >
         <template v-if="preview" #actions>
           <UButton v-if="preview.source" :to="emailUrl(preview.source)" target="_blank" color="neutral" variant="ghost" class="rounded-full text-white hover:bg-white/15" icon="i-lucide-mail" trailing-icon="i-lucide-external-link" :label="t('drive.openEmail')" />
-          <UButton :to="driveFileUrl(preview, true)" external color="neutral" variant="ghost" class="rounded-full text-white hover:bg-white/15" icon="i-lucide-download" :aria-label="t('drive.download')" />
+          <UButton v-if="preview.source" color="neutral" variant="ghost" class="rounded-full text-white hover:bg-white/15" icon="i-lucide-download" :aria-label="t('drive.download')" @click="downloadAttachment(preview)" />
+          <UButton v-else :to="driveFileUrl(preview, true)" external color="neutral" variant="ghost" class="rounded-full text-white hover:bg-white/15" icon="i-lucide-download" :aria-label="t('drive.download')" />
         </template>
         <template #body>
-          <DrivePreviewBody v-if="preview" :src="driveFileUrl(preview)" :download-href="driveFileUrl(preview, true)" :content-type="preview.contentType" :name="preview.name" />
+          <DrivePreviewBody v-if="preview" :src="driveFileUrl(preview)" :download-href="driveFileUrl(preview, true)" :on-download="preview.source ? () => downloadAttachment(preview!) : undefined" :content-type="preview.contentType" :name="preview.name" />
         </template>
       </UModal>
 

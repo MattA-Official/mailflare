@@ -31,11 +31,11 @@ export async function updateProfile(resetEmail: string, stepUpToken?: string): P
   return data.user?.resetEmail ?? ''
 }
 
-export async function updatePassword(currentPassword: string, newPassword: string): Promise<void> {
+export async function updatePassword(currentPassword: string, newPassword: string, stepUpToken?: string): Promise<void> {
   const res = await authFetch('/api/settings/password', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ currentPassword, newPassword }),
+    body: JSON.stringify({ currentPassword, newPassword, stepUpToken }),
   })
   const data = (await res.json()) as { error?: unknown, code?: unknown }
   if (!res.ok) throw requestError(data, 'Failed to change password')

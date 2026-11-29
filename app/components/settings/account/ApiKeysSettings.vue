@@ -76,8 +76,9 @@ function toggleScope(value: string, on: boolean) {
   else standardScopes.value = toggle(standardScopes.value, value as ApiKeyScope, on)
 }
 
-// A jmap key signs in like an app password, so it needs the same fresh confirmation first.
-const needsStepUp = computed(() => !mcpAllowed.value && standardScopes.value.includes('jmap'))
+// A key that reaches mail needs a fresh confirmation first; a jmap key signs in like an app password.
+const needsStepUp = computed(() => mcpAllowed.value ? mcpScopes.value.some(scope => !scope.startsWith('mcp:calendar-')) : standardScopes.value.some(scope => !scope.startsWith('calendar:')))
+const stepUpForAppPassword = computed(() => !mcpAllowed.value && standardScopes.value.includes('jmap'))
 
 function submit() {
   if (needsStepUp.value) confirming.value = true
@@ -249,9 +250,9 @@ const revokeOpen = computed({ get: () => confirmRevoke.value !== null, set: (v) 
       :has-passkey="(security?.passkeys.length ?? 0) > 0"
       :require-second-factor="security?.requireSecondFactor ?? false"
       :totp-enabled="security?.totpEnabled ?? false"
-      action="app_password.create"
-      :title="t('appPasswords.stepUpTitle')"
-      :description="t('appPasswords.stepUpDescription')"
+      :action="stepUpForAppPassword ? 'app_password.create' : 'api_key.create'"
+      :title="stepUpForAppPassword ? t('appPasswords.stepUpTitle') : undefined"
+      :description="stepUpForAppPassword ? t('appPasswords.stepUpDescription') : undefined"
       :on-authorized="create"
     />
   </div>

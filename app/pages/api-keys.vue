@@ -1,11 +1,15 @@
 <script setup lang="ts">
 // Admin API keys, ported from legacy/src/app/(admin)/api-keys/page.tsx.
 import type { AdminApiKeyScope } from '~/utils/admin/system/settings'
+import { needsStepUp, useSecurityStatus } from '~/utils/settings/account/security-status'
 import { ADMIN_KEY_PERMISSIONS, createAdminApiKey, fetchAdminApiKeys, parseApiKeyScopes, revokeAdminApiKey } from '~/utils/admin/system/settings'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', primary: true, requireMailbox: true } })
 
 const { t } = useLanguage()
+// Creating a key asks the admin to confirm it is them first.
+const confirming = ref(false)
+const { status: security } = useSecurityStatus()
 useHead({ title: () => t('admin.section.apiKeysTitle') })
 
 const { data: apiKeys, status, refresh } = useAsyncData('admin-api-keys', fetchAdminApiKeys)
@@ -34,16 +38,18 @@ function toggleScope(scope: AdminApiKeyScope, checked: boolean) {
   scopes.value = checked ? [...scopes.value, scope] : scopes.value.filter(item => item !== scope)
 }
 
-async function create() {
+async function create(stepUpToken: string) {
   creating.value = true
   createError.value = null
   try {
-    newKey.value = await createAdminApiKey({ name: name.value.trim(), scopes: scopes.value, mcpAllowed: mcpAllowed.value })
+    newKey.value = await createAdminApiKey({ name: name.value.trim(), scopes: scopes.value, mcpAllowed: mcpAllowed.value }, stepUpToken)
     createdMcpAllowed.value = mcpAllowed.value
     name.value = ''
     scopes.value = ['domains']
     await refresh()
   } catch (error) {
+    // A refused confirmation is the dialog's to explain.
+    if (needsStepUp(error)) throw error
     createError.value = error instanceof Error ? error.message : t('apiKeys.createFailed')
   } finally {
     creating.value = false
@@ -106,7 +112,7 @@ async function revoke() {
 
     <UModal v-model:open="createOpen" :dismissible="!creating" :title="newKey ? t('apiKeys.createdTitle') : t('apiKeys.createTitle')" :description="newKey ? t('apiKeys.copyNow') : t('apiKeys.nameAndAccess')" scrollable>
       <template #body>
-        <form v-if="!newKey" class="space-y-4" @submit.prevent="create">
+        <form v-if="!newKey" class="space-y-4" @submit.prevent="confirming = true">
           <UFormField :label="t('apiKeys.keyName')">
             <UInput v-model="name" :maxlength="100" :placeholder="t('adminKeys.namePlaceholder')" />
           </UFormField>
@@ -144,5 +150,14 @@ async function revoke() {
         <UButton color="error" :label="t('common.revoke')" @click="revoke" />
       </template>
     </UModal>
+    <SettingsAccountStepUpDialog
+      v-model:open="confirming"
+      :has-password="security?.passwordSet ?? false"
+      :has-passkey="(security?.passkeys.length ?? 0) > 0"
+      :require-second-factor="security?.requireSecondFactor ?? false"
+      :totp-enabled="security?.totpEnabled ?? false"
+      action="api_key.create"
+      :on-authorized="create"
+    />
   </AdminSystemPage>
 </template>

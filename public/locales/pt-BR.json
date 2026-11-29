@@ -2334,6 +2334,7 @@
 	"message.allowRemote": "Permitir conteúdo remoto",
 	"account.drive": "Drive",
 	"drive.title": "Drive",
+	"drive.pendingUploads": "Envios não concluídos",
 	"drive.new": "Novo",
 	"drive.newFolder": "Nova pasta",
 	"drive.fileUpload": "Enviar arquivo",

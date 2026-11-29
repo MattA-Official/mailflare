@@ -2317,6 +2317,7 @@
 	"message.allowRemote": "Benarkan kandungan jauh",
 	"account.drive": "Drive",
 	"drive.title": "Drive",
+	"drive.pendingUploads": "Muat naik belum selesai",
 	"drive.new": "Baharu",
 	"drive.newFolder": "Folder baharu",
 	"drive.fileUpload": "Muat naik fail",

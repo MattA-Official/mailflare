@@ -51,6 +51,8 @@ export type SendEmailInput = {
 	/** Bring the thread back to the inbox after this many days unless a reply arrives. */
 	followUpDays?: number;
 	publicOrigin?: string;
+	/** An automatic reply: its recipient is whoever wrote in, so it earns no "previously emailed" trust. */
+	automatic?: boolean;
 };
 
 /** How long a send started from the composer waits before it is delivered. */
@@ -103,7 +105,7 @@ export async function sendEmail(
 	}
 	// Before anything is stored: a refused send leaves no draft, contact or job behind.
 	await assertNoSuppressedRecipients(env, sender.fromAddr, [...to, ...cc, ...bcc]);
-	await upsertContactsFromAddresses(env, input.userId, [...to, ...cc, ...bcc], "outbound");
+	if (!input.automatic) await upsertContactsFromAddresses(env, input.userId, [...to, ...cc, ...bcc], "outbound");
 
 	const inReplyTo = normalizeMessageId(input.inReplyTo);
 	const references = Array.isArray(input.references)
@@ -226,6 +228,8 @@ async function deliverEmail(env: CloudflareEnv, delivery: PreparedDelivery): Pro
 		if (!mailbox || mailbox.disabled || !(await getMailboxDomainAddresses(db, mailbox)).includes(fromAddress)) {
 			throw new Error("The sender address is no longer available for this mailbox");
 		}
+		// Nor may someone who was disabled or lost access to the mailbox since queueing it.
+		await getAuthorizedSenderAddress(env, { userId: input.userId, mailboxId, from });
 		// Queued sends can outlive the check in sendEmail: an address may have bounced since.
 		const kept = await dropSuppressedRecipients(env, from, { to, cc, bcc });
 		if (kept.dropped.length) {

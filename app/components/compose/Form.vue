@@ -3,6 +3,7 @@
 // floating window (a bottom sheet on phones) that <ComposeHost> mounts; `mode="page"` is /compose.
 // It autosaves to Drafts, uploads attachments onto the draft, sends with undo, schedules, applies
 // templates, toggles read receipts and follow-up reminders, and routes AI drafts through review.
+import { useEventListener } from '@vueuse/core'
 import { formatEmailAddress, getEmailAddress } from '#lib/email/address'
 import type { ReviewSnapshot } from '~/types/agent/send-review'
 import type { ComposeAttachment, ComposeAttachmentPolicy, ComposeStoredAttachment, ComposeThreading } from '~/types/compose/compose'
@@ -17,6 +18,7 @@ import { formatScheduledSendTime, isPastSchedule } from '~/utils/compose/schedul
 import { DELIVERY_WAIT_MS, SCHEDULED_NOTICE_MS, SENT_NOTICE_MS, resolveSendNotice, splitSendTemplate } from '~/utils/compose/send-notice-utils'
 import type { SendResult } from '~/utils/compose/send-notice-utils'
 import { getSheetViewportStyle } from '~/utils/compose/sheet-viewport-utils'
+import { AUTH_SESSION_CHANGED_EVENT } from '~/utils/auth-client'
 import { clearMessageDetailCache } from '~/utils/messages/detail-cache'
 
 const props = withDefaults(defineProps<{
@@ -221,6 +223,13 @@ onMounted(() => {
     viewport.addEventListener('resize', updateSheetViewport)
     viewport.addEventListener('scroll', updateSheetViewport)
   }
+})
+
+// The signed-in account changed under this form: nothing typed here may be saved as the new one.
+useEventListener(window, AUTH_SESSION_CHANGED_EVENT, () => {
+  draftGeneration += 1
+  pendingSave = null
+  if (saveTimer) clearTimeout(saveTimer)
 })
 
 onBeforeUnmount(() => {

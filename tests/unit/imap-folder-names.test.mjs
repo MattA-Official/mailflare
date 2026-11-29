@@ -8,6 +8,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "./helpers/esbuild.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+// Fork: the import now checks what the IMAP host resolves to over DNS-over-HTTPS. Answer with no records so the
+// tests run offline (a name with no records is left to fail at connect time).
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (input, init) => String(input).startsWith("https://cloudflare-dns.com/") ? Response.json({ Status: 0, Answer: [] }) : realFetch(input, init);
+after(() => { globalThis.fetch = realFetch; });
 const outDir = mkdtempSync(join(root, "node_modules", "mailflare-imap-folder-names-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 

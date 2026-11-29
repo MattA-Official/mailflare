@@ -597,6 +597,28 @@ Tick in the PR that lands it. Add rows for anything discovered.
   `promotions-rtl-classes` (the Vue files that exist). `drive-import-routes` allows five queries per
   request (the fork's session lookup adds one).
 
+- (upstream 74de052..b3ab466, the security release 0.5.7) Server fixes are carried across with these
+  fork readings:
+  - Message authentication (6cca4b3) reads only Cloudflare's results: mail reaches this installation
+    only through Email Routing, so the SES trace branch is gone.
+  - The realtime upgrade in `server/worker.ts` and `RealtimeHub` (19b8b19) check the session as well
+    as the user, and the hub closes sockets whose session has ended.
+  - The forwarding loop marker (59a81fa) is checked against the message's headers in the email handler.
+  - Seat licences, Vercel upload sizes, Node DNS lookups, the updater pinning (8222232), the Node
+    mailer Message-ID change (9933584) and Resend/SES intake checks are not ported, as those parts are
+    not in the fork.
+  - The IMAP import tests stub the DoH lookup that `assertSafeImapHost` now makes, so they run offline.
+- (upstream 9ab817b, 587f362) Changing the password when a second factor is required, creating any
+  API key that is not calendar-only, an admin API key, and transferring the primary admin each ask for
+  the step-up dialog first.
+- (upstream 8ce2c0d, d0cf010) Drive lists unfinished uploads in My Drive (`DrivePendingUploads`) and
+  flagged email attachments download only after a confirmation; Nuxt UI items use `onSelect` rather
+  than an `onClick` on a link.
+- (upstream b69a2ec, 2f1ac7d, a34535b) Upstream's new design system, its `ui/` primitives, the
+  toolbar pattern for message actions and the loading transition change are visual only and not
+  ported: the fork uses Nuxt UI. The same goes for the restyled activity, settings inbox and message
+  source screens.
+
 ### UI backlog from upstream dd5df0d..74de052
 
 The server side of every commit in this range is ported; these screens are not yet, and their
@@ -616,8 +638,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 
 ## Following upstream
 
-Last ported upstream commit: `74de052` remove coolify (2026-11-28)
-<!-- upstream-ported: 74de052505803560b471f7abc6c9e2a4b8b96260 -->
+Last ported upstream commit: `b3ab466` chore: release 0.5.7 (2026-11-29)
+<!-- upstream-ported: b3ab4664c0f54dfc267acbca9da0532958696e01 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with

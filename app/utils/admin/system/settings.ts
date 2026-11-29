@@ -45,8 +45,9 @@ export async function fetchAdminApiKeys(): Promise<AdminApiKey[]> {
   return (await api<{ apiKeys: AdminApiKey[] }>('/api/admin/api-keys')).apiKeys ?? []
 }
 
-export async function createAdminApiKey(input: { name: string, scopes: AdminApiKeyScope[], mcpAllowed: boolean }): Promise<string> {
-  const data = await api<{ key?: string }>('/api/admin/api-keys', { method: 'POST', body: input })
+export async function createAdminApiKey(input: { name: string, scopes: AdminApiKeyScope[], mcpAllowed: boolean }, stepUpToken: string): Promise<string> {
+  // A 401 here means the confirmation was refused, not that the session ended.
+  const data = await api<{ key?: string }>('/api/admin/api-keys', { method: 'POST', body: { ...input, stepUpToken }, redirectOnUnauthorized: false })
   if (!data.key) throw new Error('Unable to create API key')
   return data.key
 }

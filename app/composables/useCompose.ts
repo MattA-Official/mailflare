@@ -3,6 +3,7 @@
 // page or component opens them through useCompose(). <ComposeHost /> in the dashboard layout renders both.
 import type { ShallowRef } from 'vue'
 import type { ComposeNotice, ComposeNoticeOptions } from '~/types/compose/notice'
+import { AUTH_SESSION_CHANGED_EVENT } from '~/utils/auth-client'
 
 export type { ComposeNotice, ComposeNoticeAction, ComposeNoticeOptions, ComposeNoticePoll } from '~/types/compose/notice'
 
@@ -22,7 +23,24 @@ const local = () => appScoped('compose', () => ({
   noticeId: 0,
   noticeTimer: undefined as ReturnType<typeof setTimeout> | undefined,
   opener: null as HTMLElement | null,
+  listening: false,
 }))
+
+// The dashboard outlives an account switch; an open composer belongs to the previous account.
+function resetOnAccountSwitch() {
+  if (!import.meta.client) return
+  const state = local()
+  if (state.listening) return
+  state.listening = true
+  const { open, draftId, initialTo } = useComposeState()
+  window.addEventListener(AUTH_SESSION_CHANGED_EVENT, () => {
+    open.value = false
+    draftId.value = null
+    initialTo.value = null
+    setNotice(null)
+    local().opener = null
+  })
+}
 
 function rememberOpener() {
   local().opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -95,6 +113,7 @@ function isCurrentNotice(id: number) {
 }
 
 export function useCompose() {
+  resetOnAccountSwitch()
   const { open, draftId, initialTo, notice } = useComposeState()
   return {
     open: readonly(open),
