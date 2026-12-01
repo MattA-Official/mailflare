@@ -45,6 +45,8 @@ export interface MailboxDetail {
   createdAt: string
   hostname: string
   isPrimary?: boolean
+  /** The primary admin's primary mailbox: it cannot be deleted. */
+  isProtected?: boolean
 }
 
 export interface MailboxAlias {

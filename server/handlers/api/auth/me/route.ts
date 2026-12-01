@@ -1,6 +1,7 @@
 import { NextResponse } from "#lib/http/next-compat";
 import { getCurrentUser } from "#lib/auth/cookies";
 import { getEnv } from "#lib/cloudflare";
+import { getDomainPlatform } from "#lib/domains/platform";
 import { hasPrimaryDomain, userHasMailboxes } from "#lib/user";
 import { hasCloudflareCredentials } from "#lib/cloudflare-api-utils";
 
@@ -41,6 +42,7 @@ export async function GET(request: Request) {
 		},
 		runtime: "cloudflare",
 		managesDns: hasCloudflareCredentials(env),
+		platform: getDomainPlatform(env),
 		hasMailboxes,
 		isSetup,
 	});

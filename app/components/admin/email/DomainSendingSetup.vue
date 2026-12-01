@@ -41,10 +41,10 @@ const selected = computed(() => props.domain.sendingProvider === 'cloudflare')
 <template>
   <section class="mt-6">
     <h2 class="text-base font-semibold text-highlighted">
-      {{ t('domains.setupSending') }}
+      {{ t('domains.sendingEmail') }}
     </h2>
     <p class="mt-0.5 text-sm text-muted">
-      {{ domain.sendingProvider === 'none' ? t('domains.sendingNone') : t('domains.sendingChoose') }}
+      {{ domain.sendingProvider === 'none' ? t('domains.sendingNoneSelected') : t('domains.sendingChoose') }}
     </p>
     <ul class="mt-3 space-y-2">
       <AdminEmailDomainProviderCard

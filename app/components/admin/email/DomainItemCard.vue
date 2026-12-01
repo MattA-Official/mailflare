@@ -7,10 +7,11 @@ import type { DnsAuthRecord, DnsStatusSummary, Domain, DomainDnsView, ReceivingP
 import { dnsAuthRecords, errorMessage, getDnsAuthStatusLabel, withMxReplacement } from '~/utils/admin/email/domains'
 import { useAdminConfirm } from '~/utils/admin/email/confirm'
 
-const props = defineProps<{ item: Domain, dns?: DnsStatusSummary, expanded: boolean, removing?: boolean }>()
-const emit = defineEmits<{ toggle: [], changed: [], remove: [] }>()
+const props = defineProps<{ item: Domain, dns?: DnsStatusSummary, expanded: boolean, removing?: boolean, canSetPrimary?: boolean, settingPrimary?: boolean }>()
+const emit = defineEmits<{ toggle: [], changed: [], remove: [], keep: [], setPrimary: [] }>()
 const { t } = useLanguage()
-const { confirm, confirmMxReplacement } = useAdminConfirm()
+const { confirmMxReplacement } = useAdminConfirm()
+const rechecking = ref(false)
 
 const view = ref<{ domain: Domain, dns: DomainDnsView } | null>(null)
 const dnsLoading = ref(false)
@@ -103,21 +104,29 @@ async function setupDns(record: DnsAuthRecord) {
   }
 }
 
-async function confirmRemove() {
-  // Removing a domain deletes its mailboxes (and all their mail) and disables Email Routing on
-  // the zone, so the hostname must be typed.
-  const ok = await confirm({
-    title: t('domains.removeDomain'),
-    description: t('domains.removeConfirm', { host: props.item.hostname }),
-    requireText: props.item.hostname,
-    confirmLabel: t('domains.removeDomain'),
-    color: 'error',
-  })
-  if (ok) emit('remove')
+// Asks DNS again instead of the saved audit.
+async function recheckDns() {
+  rechecking.value = true
+  try {
+    await api(`/api/domains/${props.item.id}/dns?recheck=true`)
+    if (view.value) await loadDns()
+    emit('changed')
+  } catch (error) {
+    dnsError.value = errorMessage(error, t('domains.dnsLoadFailed'))
+  } finally {
+    rechecking.value = false
+  }
 }
 
+// Removing only schedules it: the page's dialog asks what happens to each mailbox first.
 const menu = computed<DropdownMenuItem[]>(() => [
-  { label: t('domains.removeDomain'), icon: 'i-lucide-trash-2', color: 'error', disabled: props.removing, onSelect: confirmRemove },
+  { label: t('domains.recheckDns'), icon: 'i-lucide-refresh-cw', disabled: rechecking.value, onSelect: () => void recheckDns() },
+  ...(props.canSetPrimary && !props.item.pendingDeletion
+    ? [{ label: t('domains.setPrimary'), icon: 'i-lucide-star', disabled: props.item.isPrimary || props.settingPrimary, onSelect: () => emit('setPrimary') }]
+    : []),
+  ...(!props.item.pendingDeletion
+    ? [{ label: t('domains.removeDomain'), icon: 'i-lucide-trash-2', color: 'error' as const, disabled: props.removing, onSelect: () => emit('remove') }]
+    : []),
 ])
 
 const statusLabel = computed(() => props.item.status === 'active' ? t('dns.status.active') : props.item.status === 'pending' ? t('dns.status.pending') : props.item.status)
@@ -132,7 +141,29 @@ const statusLabel = computed(() => props.item.status === 'active' ? t('dns.statu
       </span>
 
       <div class="flex w-full min-w-0 flex-1 flex-col gap-2">
-        <span class="min-w-0 truncate pr-10 text-sm font-semibold text-highlighted">{{ item.hostname }}</span>
+        <div class="flex min-w-0 items-center gap-2 pr-10">
+          <span class="min-w-0 truncate text-sm font-semibold text-highlighted">{{ item.hostname }}</span>
+          <UBadge v-if="item.isPrimary" color="neutral" variant="outline" size="sm" class="shrink-0" :label="t('domains.badge.primary')" />
+        </div>
+
+        <div v-if="item.pendingDeletion" class="flex flex-wrap items-center gap-2">
+          <UBadge color="warning" variant="subtle" :label="t('domains.badge.pendingDelete')" />
+          <span class="text-xs text-muted">
+            {{ item.pendingDeletion.started ? t('domains.removalRunning') : t('domains.removalDate', { date: new Date(item.pendingDeletion.deleteAfter).toLocaleDateString() }) }}
+          </span>
+          <UButton
+            v-if="!item.pendingDeletion.started || item.pendingDeletion.error"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            :disabled="removing"
+            :label="t('domains.keepDomain')"
+            @click="emit('keep')"
+          />
+          <p v-if="item.pendingDeletion.error" role="alert" class="w-full text-xs text-error">
+            {{ item.pendingDeletion.error }}
+          </p>
+        </div>
 
         <div class="flex flex-wrap gap-2">
           <UBadge :color="item.status === 'active' ? 'success' : 'neutral'" variant="subtle" :icon="item.status === 'active' ? 'i-lucide-check' : 'i-lucide-triangle-alert'" :label="statusLabel" />

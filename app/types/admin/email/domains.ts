@@ -1,3 +1,5 @@
+import type { PendingDomainDeletion } from '#lib/domains/deletion-types'
+import type { LoginEmailBlock } from '#lib/profile/login-email-types'
 // Ported from legacy/src/app/(admin)/domains/types.d.ts. The fork is Cloudflare only, so the only
 // providers are Cloudflare and none; the database columns keep upstream's wider set.
 export type SendingProvider = 'none' | 'cloudflare'
@@ -15,7 +17,15 @@ export interface Domain {
   zoneId: string
   /** Added with DNS skipped: the Cloudflare zone is attached on first setup. */
   dnsSkipped?: boolean
+  isPrimary?: boolean
+  /** Set while the domain waits to be removed. */
+  pendingDeletion?: PendingDomainDeletion | null
 }
+
+export type LoginEmailOffer = { current: string, next: string, renamesMailbox: boolean }
+export type LoginEmailBlocked = { reason: LoginEmailBlock, current: string, next: string }
+export type SetPrimaryPreview = { loginEmail: LoginEmailOffer | null, blocked: LoginEmailBlocked | null }
+export type SetPrimaryOffer = SetPrimaryPreview & { domain: Domain }
 
 export interface DomainPreflight {
   hostname: string
@@ -65,6 +75,8 @@ export interface DomainDnsView {
 
 export interface DomainsResponse {
   domains: Domain[]
+  /** Only the primary admin may choose the primary domain. */
+  canSetPrimary?: boolean
   dns?: Record<string, DnsStatusSummary>
 }
 

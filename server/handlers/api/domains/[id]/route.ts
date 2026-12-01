@@ -1,5 +1,5 @@
 import { NextResponse } from "#lib/http/next-compat";
-import { and, eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { getDb } from "#db";
 import { domains, mailboxes } from "#db/schema";
 import { getEnv } from "#lib/cloudflare";
@@ -8,6 +8,8 @@ import { canManageDomains } from "#lib/auth/admin";
 import { dnsSkippedUpdate, getDomainForUser, removeDomainForUser } from "#lib/domains/service";
 import { hasValidSessionMutationOrigin } from "#lib/auth/origin";
 import { getDomainDnsView, isDomainDnsReady, markDomainDnsReady } from "#lib/domains/dns-view";
+import { scheduleDeletionResponse } from "#lib/domains/deletion-response";
+import type { DomainDeletionBody } from "#lib/domains/deletion-types";
 import { mtaStsBlockedResponse } from "#lib/deliverability/mta-sts-block-response";
 
 type Params = { params: Promise<{ id: string }> };
@@ -55,6 +57,8 @@ export async function DELETE(request: Request, { params }: Params) {
 	const user = await requireUser(env, request);
 	if (!canManageDomains(user)) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+	const domain = await getDomainForUser(env, user.id, id);
+	if (!domain) return NextResponse.json({ error: "Not found" }, { status: 404 });
 	// Fork-only: shared inboxes hold themselves, so removing their domain must not take them silently.
 	const sharedInboxes = await getDb(env)
 		.select({ localPart: mailboxes.localPart, hostname: domains.hostname })
@@ -65,16 +69,8 @@ export async function DELETE(request: Request, { params }: Params) {
 		const addresses = sharedInboxes.map((inbox) => `${inbox.localPart}@${inbox.hostname}`).sort().join(", ");
 		return NextResponse.json({ error: `Delete the shared inboxes on this domain first: ${addresses}` }, { status: 409 });
 	}
-	try {
-		// `{ force: true, confirm: "<host name>" }` skips the MTA-STS checks; the answer lists the DNS records left to remove by hand.
-		const body = (await request.json().catch(() => null)) as { force?: unknown; confirm?: unknown } | null;
-		const force = body?.force === true ? { confirm: body.confirm } : undefined;
-		const result = await removeDomainForUser(env, user.id, id, force);
-		return NextResponse.json(force ? { ok: true, ...result } : { ok: true });
-	} catch (err) {
-		const blocked = await mtaStsBlockedResponse(err);
-		if (blocked) return blocked;
-		const message = err instanceof Error ? err.message : "Failed to remove domain";
-		return NextResponse.json({ error: message }, { status: 400 });
-	}
+	// Schedules the removal. `mailboxes` says what happens to each mailbox on the domain; `{ force: true,
+	// confirm: "<host name>" }` skips the MTA-STS checks.
+	const body = (await request.json().catch(() => null)) as DomainDeletionBody | null;
+	return scheduleDeletionResponse(env, domain, body, user.id);
 }
