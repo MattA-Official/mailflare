@@ -111,7 +111,7 @@ async function save() {
           <div class="grid gap-3 rounded-lg bg-muted p-3 text-sm sm:grid-cols-2">
             <div>
               <p class="text-xs font-medium uppercase text-muted">{{ t('contact.source') }}</p>
-              <p class="mt-1 capitalize text-default">{{ contact?.source ?? t('contact.sourceEmail') }}</p>
+              <p class="mt-1 capitalize text-default">{{ contact?.source === 'import' ? t('contact.sourceImport') : contact?.source ?? t('contact.sourceEmail') }}</p>
             </div>
             <div>
               <p class="text-xs font-medium uppercase text-muted">{{ t('contact.lastSeen') }}</p>
@@ -121,6 +121,7 @@ async function save() {
             </div>
             <p v-if="contact?.blocked" class="text-sm font-medium text-error">{{ t('contact.blocked') }}</p>
           </div>
+          <ContactsImportedDetails :details="contact?.details" :address="address" />
           <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" />
           <UButton type="submit" :disabled="loading || saving || !displayName.trim()" :label="saving ? t('contact.saving') : t('contact.save')" />
         </form>

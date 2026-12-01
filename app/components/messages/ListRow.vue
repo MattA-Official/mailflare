@@ -2,6 +2,8 @@
 // One row of a folder list, in the full-width or the compact (split view and phone) layout.
 // Ported from MessageListRow in message-folder-page.tsx.
 import { setMessageDragData } from '#lib/messages/drag-utils'
+import { showsPromotionChip } from '#lib/promotions/move-utils'
+import { negateUnreadDeltas, unreadDeltas } from '#lib/promotions/ui-utils'
 import { formatScheduledSendTime } from '~/utils/compose/schedule-send-utils'
 import { useMessageNavigation } from '~/composables/messages/useMessageNavigation'
 import { rememberOpenedUnreadMessage } from '~/utils/messages/detail-navigation-utils'
@@ -30,7 +32,9 @@ const props = withDefaults(defineProps<{
   onMessageAction: (messageId: string, action: RowMessageAction) => Promise<unknown>
   /** The hover pill on compact rows beside an open message (desktop with a mouse only). */
   showCompactRowActions?: boolean
-}>(), { active: false, opening: false, compact: false, currentAccountName: undefined, showCompactRowActions: false })
+  /** The mailbox's Promotions mode, from the counts; undefined when it is off. */
+  promotionMode?: 'show' | 'separate'
+}>(), { promotionMode: undefined, active: false, opening: false, compact: false, currentAccountName: undefined, showCompactRowActions: false })
 
 const emit = defineEmits<{
   selectedChange: [messageId: string, selected: boolean]
@@ -60,9 +64,10 @@ const preview = computed(() => getMessagePreview(rowMessage.value, props.config.
 const href = computed(() => `${props.config.hrefPrefix}/${props.message.id}`)
 const isDraft = computed(() => props.config.folder === 'drafts')
 const navigation = useMessageNavigation(() => href.value, () => rowMessage.value)
-const affectsInboxCount = computed(() => props.config.folder === 'inbox' && !props.config.folderId)
+const rowDeltas = (flip: number) => unreadDeltas({ folder: props.config.folder, folderId: props.config.folderId, mode: props.promotionMode, category: props.message.category }, flip)
+const promotionChip = computed(() => showsPromotionChip({ folder: props.config.folder, folderId: props.config.folderId, mode: props.promotionMode, category: props.message.category }))
 const swipeable = computed(() => props.compact && (props.config.folder === 'inbox' || props.config.folder === 'snoozed') && props.message.direction === 'inbound')
-const showRowActions = computed(() => ['inbox', 'snoozed', 'archived', 'spam', 'trash'].includes(props.config.folder) && props.message.direction === 'inbound')
+const showRowActions = computed(() => ['inbox', 'promotions', 'snoozed', 'archived', 'spam', 'trash'].includes(props.config.folder) && props.message.direction === 'inbound')
 const starrable = computed(() => props.config.folder === 'inbox' && props.message.direction === 'inbound')
 const timestamp = computed(() => (props.message.scheduledAt ? formatScheduledSendTime(props.message.scheduledAt, t) : formatMessageListTimestamp(props.message.createdAt)))
 const threadCount = computed(() => props.message.threadCount ?? 1)
@@ -70,9 +75,9 @@ const threadCount = computed(() => props.message.threadCount ?? 1)
 async function runRowAction(action: RowMessageAction) {
   const previousRead = read.value
   const previousThreadUnread = threadUnread.value
-  const unreadDelta = !affectsInboxCount.value || (action !== 'read' && action !== 'unread')
-    ? 0
-    : getUnreadFlipCount(rowMessage.value, action === 'read') * (action === 'read' ? -1 : 1)
+  const unreadDelta = action !== 'read' && action !== 'unread'
+    ? null
+    : rowDeltas(getUnreadFlipCount(rowMessage.value, action === 'read') * (action === 'read' ? -1 : 1))
   if (action === 'read') read.value = true
   if (action === 'unread') read.value = false
   // Grouped rows derive their unread styling from the thread count, so it must change with the row.
@@ -80,7 +85,7 @@ async function runRowAction(action: RowMessageAction) {
     if (action === 'read') threadUnread.value = 0
     if (action === 'unread') threadUnread.value = props.message.threadMessageIds.length
   }
-  if (unreadDelta) dispatchMessageCountsDelta({ inboxUnreadDelta: unreadDelta })
+  if (unreadDelta) dispatchMessageCountsDelta(unreadDelta)
   try {
     await props.onMessageAction(props.message.id, action)
   }
@@ -88,7 +93,7 @@ async function runRowAction(action: RowMessageAction) {
     if (action === 'read' || action === 'unread') {
       read.value = previousRead
       threadUnread.value = previousThreadUnread
-      if (unreadDelta) dispatchMessageCountsDelta({ inboxUnreadDelta: -unreadDelta })
+      if (unreadDelta) dispatchMessageCountsDelta(negateUnreadDeltas(unreadDelta)!)
     }
     throw error
   }
@@ -104,12 +109,12 @@ function onMessageNavigate(event: MouseEvent) {
     const previousThreadUnread = threadUnread.value
     read.value = true
     if (previousThreadUnread !== undefined) threadUnread.value = Math.max(0, previousThreadUnread - 1)
-    const counted = affectsInboxCount.value && props.message.direction === 'inbound'
-    if (counted) dispatchMessageCountsDelta({ inboxUnreadDelta: -1 })
+    const openDelta = props.message.direction === 'inbound' ? rowDeltas(-1) : null
+    if (openDelta) dispatchMessageCountsDelta(openDelta)
     void runBulkMessageAction([props.message.id], 'read', false, undefined, { undo: false }).catch(() => {
       read.value = false
       threadUnread.value = previousThreadUnread
-      if (counted) dispatchMessageCountsDelta({ inboxUnreadDelta: 1 })
+      if (openDelta) dispatchMessageCountsDelta(negateUnreadDeltas(openDelta)!)
     })
   }
   navigation.onNavigate(event, wasUnread)
@@ -179,6 +184,7 @@ const swipeEnd = computed(() => ({
             {{ party }}
             <span v-if="threadCount > 1" class="ml-2 text-xs font-normal text-muted">{{ message.threadCount }}</span>
             <MessagesNoteBadge :count="message.noteCount" class="ml-2" />
+            <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
           </span>
           <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
             <MessagesOpenedIndicator :count="message.openCount" />
@@ -230,6 +236,7 @@ const swipeEnd = computed(() => ({
           {{ party }}
           <span v-if="threadCount > 1" class="ml-2 text-xs font-normal text-muted">{{ message.threadCount }}</span>
           <MessagesNoteBadge :count="message.noteCount" class="ml-2" />
+            <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
         </span>
         <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
           <MessagesOpenedIndicator :count="message.openCount" />
@@ -305,6 +312,7 @@ const swipeEnd = computed(() => ({
         <span :class="unread && 'font-semibold text-highlighted'">{{ rowMessage.subject ?? t('list.noSubject') }}</span>
         <span class="text-muted"> - {{ preview }}</span>
       </NuxtLink>
+      <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
     </span>
     <time
       :datetime="message.createdAt"

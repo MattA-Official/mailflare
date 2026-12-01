@@ -41,6 +41,8 @@ interface CloudflareEnv {
 	/** "off" disables the RDAP domain-age check in spam analysis. */
 	SPAM_DOMAIN_AGE_CHECK?: string;
 	AGENT_RATE_LIMIT?: RateLimit;
+	/** Per app-password budget for CalDAV and CardDAV (upstream's DAV_RATE_LIMIT). */
+	DAV_RATE_LIMIT?: RateLimit;
 	CF_TOKEN?: string;
 	/** The deployed Worker name; Email Routing rules point at it. */
 	CF_EMAIL_WORKER_NAME?: string;

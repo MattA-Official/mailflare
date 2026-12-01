@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Rules for the selected mailbox, applied after delivery. Ported from
 // legacy/src/components/settings/inbox-rules.tsx.
+import { MAIL_TYPE_BULK, MAIL_TYPE_UNSAFE_ACTION, ruleErrorMessage } from '#lib/email/mail-type-rule'
 import type { InboxRule, InboxRuleField, InboxRuleInput, InboxRuleOperator, RuleFolder } from '~/types/settings/mail'
 import {
   createInboxRule,
@@ -44,12 +45,24 @@ const saving = ref(false)
 const saveError = ref<string | null>(null)
 const removing = ref(false)
 const isForward = computed(() => form.destination === 'forward')
+const isMailType = computed(() => form.matchField === 'mail_type')
 const confirmingForward = ref(false)
 const { status: securityStatus } = useSecurityStatus()
 
 // Forwarding happens before the body is read, so it cannot match on content.
-watch(() => form.matchField, (field) => {
+watch(() => form.matchField, (field, previous) => {
   if (field === 'content' && isForward.value) form.destination = ''
+  // "Newsletter or promotional mail" is a yes/no condition: no text to enter.
+  if (field === 'mail_type') {
+    form.matchOperator = 'contains'
+    form.matchValue = MAIL_TYPE_BULK
+  } else if (previous === 'mail_type' && form.matchValue === MAIL_TYPE_BULK) {
+    form.matchValue = ''
+  }
+})
+// Forwarding newsletters must keep a copy, or a misjudged message is lost.
+watchEffect(() => {
+  if (isMailType.value && isForward.value) form.keepCopy = true
 })
 
 const folderNames = computed(() => new Map<string, string>(folders.value.map(folder => [folder.id, folder.name])))
@@ -58,6 +71,7 @@ const fieldItems = computed(() => [
   { value: 'email', label: t('rules.field.email') },
   { value: 'content', label: t('rules.field.content') },
   { value: 'title', label: t('rules.field.title') },
+  { value: 'mail_type', label: t('rules.field.mailType') },
 ])
 const operatorItems = computed(() => [
   { value: 'contains', label: t('rules.operatorOption.contains') },
@@ -131,7 +145,10 @@ async function save(stepUpToken?: string) {
   } catch (cause) {
     // A forward to an outside address asks the user to confirm it is them, then retries.
     if (needsStepUp(cause)) confirmingForward.value = true
-    else saveError.value = cause instanceof Error ? cause.message : String(cause)
+    else {
+      const message = ruleErrorMessage((cause as { data?: { error?: unknown } } | null)?.data?.error, cause instanceof Error ? cause.message : String(cause))
+      saveError.value = message === MAIL_TYPE_UNSAFE_ACTION ? t('rules.mailTypeUnsafeAction') : message
+    }
   } finally {
     saving.value = false
   }
@@ -178,7 +195,8 @@ async function remove(rule: InboxRule) {
             </span>
             <span class="min-w-0 flex-1">
               <span class="block truncate text-sm font-medium text-highlighted">
-                {{ getRuleFieldLabel(rule.matchField, t) }} {{ getRuleOperatorLabel(rule.matchOperator, t) }} {{ rule.matchValue || rule.pattern }}
+                <template v-if="rule.matchField === 'mail_type'">{{ getRuleFieldLabel(rule.matchField, t) }}</template>
+                <template v-else>{{ getRuleFieldLabel(rule.matchField, t) }} {{ getRuleOperatorLabel(rule.matchOperator, t) }} {{ rule.matchValue || rule.pattern }}</template>
               </span>
               <span class="block truncate text-xs text-muted">{{ destinationLabel(rule) }}</span>
             </span>
@@ -209,12 +227,15 @@ async function remove(rule: InboxRule) {
             <UFormField :label="t('rules.fieldLabel')" name="matchField">
               <USelect v-model="form.matchField" :items="fieldItems" />
             </UFormField>
-            <UFormField :label="t('rules.matchLabel')" name="matchOperator">
+            <UFormField v-if="!isMailType" :label="t('rules.matchLabel')" name="matchOperator">
               <USelect v-model="form.matchOperator" :items="operatorItems" />
             </UFormField>
           </div>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <UFormField :label="t('rules.valueLabel')" name="matchValue">
+            <p v-if="isMailType" class="text-xs leading-5 text-muted">
+              {{ t('rules.mailTypeHint') }}
+            </p>
+            <UFormField v-else :label="t('rules.valueLabel')" name="matchValue">
               <UInput
                 v-model="form.matchValue"
                 :placeholder="form.matchField === 'email' ? t('rules.valuePlaceholderEmail') : t('rules.valuePlaceholderOther')"
@@ -228,7 +249,7 @@ async function remove(rule: InboxRule) {
             <UFormField :label="t('rules.forwardAddress')" :help="t('rules.forwardHint')" name="forwardTo">
               <UInput v-model="form.forwardTo" type="email" autocomplete="email" placeholder="destination@example.com" />
             </UFormField>
-            <UCheckbox v-model="form.keepCopy" :label="t('rules.forwardKeepCopy')" />
+            <UCheckbox v-model="form.keepCopy" :disabled="isMailType" :label="t('rules.forwardKeepCopy')" />
           </div>
           <UAlert v-if="saveError" color="error" variant="subtle" :title="saveError" />
         </UForm>

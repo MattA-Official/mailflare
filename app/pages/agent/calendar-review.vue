@@ -4,7 +4,7 @@
 definePageMeta({ layout: 'dashboard' })
 
 type Preview = {
-  action: 'delete' | 'update'
+  action: 'create' | 'delete' | 'update'
   events: { id: string, title: string, repeats: boolean, startsAt: string }[]
   changes: Record<string, unknown>[] | null
 }

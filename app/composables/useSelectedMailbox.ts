@@ -7,6 +7,8 @@ import type { ProfileNameChangedDetail } from '#lib/profile/types'
 
 export type MailboxOption = {
   id: string
+  /** Who owns the mailbox; only the owner may import into its address book. */
+  userId?: string
   domainId: string
   localPart: string
   hostname: string
@@ -78,6 +80,7 @@ export async function fetchMailboxOptions(force = false): Promise<MailboxOption[
     .then((data) => {
       const items = ((data as { mailboxes?: MailboxOption[] }).mailboxes ?? []).map(m => ({
         id: m.id,
+        userId: m.userId,
         domainId: m.domainId,
         localPart: m.localPart,
         hostname: m.hostname,

@@ -2,10 +2,14 @@
 // Star, reply and the overflow menu beside one message of a conversation.
 // Ported from legacy/src/components/messages/thread-message-actions.tsx.
 import type { DropdownMenuItem } from '@nuxt/ui'
+import { confirmDestructive } from '~/utils/confirm-dialog'
 import type { ThreadMessage } from '~/types/messages'
 import { getOwnAddressForMessage } from '~/utils/messages/detail-utils'
 import {
   blockMessageContact,
+  canBlockSenderDomain,
+  getBlockErrorKey,
+  getSenderDomain,
   createForwardDraft,
   createReplyDraft,
   getMoveMessageActions,
@@ -91,6 +95,24 @@ const onBlock = () => run(async () => {
   await runSingleMessageAction(props.message.id, 'trash', { undo: false })
 }, 'message.error.block')
 
+async function onBlockDomain() {
+  const domain = getSenderDomain(props.message.fromAddr)
+  if (!props.mailboxId || !domain) return
+  if (!await confirmDestructive(t('message.blockDomainConfirm', { domain }))) return
+  pending.value = true
+  error.value = null
+  try {
+    await blockMessageContact({ mailboxId: props.mailboxId, senderAddress: props.message.fromAddr, scope: 'domain' })
+    await runSingleMessageAction(props.message.id, 'trash', { undo: false })
+  }
+  catch (nextError) {
+    error.value = t(getBlockErrorKey(nextError))
+  }
+  finally {
+    pending.value = false
+  }
+}
+
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   const message = props.message
   const first: DropdownMenuItem[] = [
@@ -106,7 +128,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   ]
   const groups = [first, second]
   if (message.direction === 'inbound' && props.mailboxId) {
-    groups.push([{ label: t('message.blockContact'), icon: 'i-lucide-ban', onSelect: () => void onBlock() }])
+    groups.push([
+      { label: t('message.blockContact'), icon: 'i-lucide-ban', onSelect: () => void onBlock() },
+      ...(canBlockSenderDomain(message.fromAddr) ? [{ label: t('message.blockDomain'), icon: 'i-lucide-ban', onSelect: () => void onBlockDomain() }] : []),
+    ])
   }
   return groups
 })

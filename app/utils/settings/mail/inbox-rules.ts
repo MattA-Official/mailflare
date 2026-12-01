@@ -27,6 +27,7 @@ export function deleteInboxRule(ruleId: string) {
 }
 
 export function getRuleFieldLabel(field: string, t: Translator = defaultTranslator): string {
+  if (field === 'mail_type') return t('rules.field.mailType')
   if (field === 'content') return t('rules.field.content')
   if (field === 'title') return t('rules.field.title')
   return t('rules.field.email')

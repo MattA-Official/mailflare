@@ -10,6 +10,9 @@ import { useAutoAdvance, useMessageListVisibility } from '~/composables/messages
 import { getVisibleActionCount } from '~/utils/messages/action-overflow-utils'
 import {
   blockMessageContact,
+  canBlockSenderDomain,
+  getBlockErrorKey,
+  getSenderDomain,
   confirmTrashWithoutUnsubscribe,
   createForwardDraft,
   createReplyDraft,
@@ -229,6 +232,28 @@ async function onBlockContact() {
   }
 }
 
+async function onBlockDomain() {
+  error.value = null
+  const domain = getSenderDomain(props.senderAddress)
+  if (!props.mailboxId || !domain) {
+    error.value = t('message.error.block')
+    return
+  }
+  if (!await confirmDestructive(t('message.blockDomainConfirm', { domain }))) return
+  pendingAction.value = 'block'
+  try {
+    await blockMessageContact({ mailboxId: props.mailboxId, senderAddress: props.senderAddress, scope: 'domain' })
+    await runSingleMessageAction(props.messageId, 'trash', { undo: false })
+    await router.push(autoAdvance() ?? listHref.value)
+  }
+  catch (blockError) {
+    error.value = t(getBlockErrorKey(blockError))
+  }
+  finally {
+    pendingAction.value = null
+  }
+}
+
 async function onUnsubscribeDeleteAll() {
   error.value = null
   pendingAction.value = 'unsubscribe'
@@ -334,6 +359,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     sender.push({ label: t('actions.unsubscribe'), icon: 'i-lucide-bell-off', disabled: !unsubscribeUrl && status === 'trash', onSelect: () => void onUnsubscribe() })
     if (unsubscribeUrl) sender.push({ label: t('actions.unsubscribeDeleteAll'), icon: 'i-lucide-ban', disabled: status === 'trash' || status === 'spam', onSelect: () => void onUnsubscribeDeleteAll() })
     sender.push({ label: t('message.blockContact'), icon: 'i-lucide-ban', onSelect: () => void onBlockContact() })
+    if (canBlockSenderDomain(props.senderAddress)) sender.push({ label: t('message.blockDomain'), icon: 'i-lucide-ban', onSelect: () => void onBlockDomain() })
   }
   if (sender.length) groups.push(sender)
   groups.push([{ label: t('message.showOriginal'), icon: 'i-lucide-file-code-2', onSelect: () => { sourceOpen.value = true } }])

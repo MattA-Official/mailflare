@@ -19,6 +19,7 @@ const pendingActions = computed(() => props.turn.activity
 
 function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposal>>, item: AgentMessage) {
   if (props.approvingId === item.id) return t('agent.activity.approving')
+  if (proposal.action === 'edit_draft') return t('agent.calendarReview.confirmUpdate')
   if (proposal.action === 'discard_draft') return t('agent.activity.approveDiscard')
   if (proposal.action === 'mark_email_read') return t('agent.activity.approveStatus')
   return t('agent.activity.approveMove', { destination: proposal.destination ?? '' })
@@ -70,6 +71,7 @@ function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposa
             <ULink :to="agentEmailLinkHref(email)" class="text-primary hover:underline">{{ email.subject || t('list.noSubject') }}</ULink>
           </li>
         </ul>
+        <pre v-if="proposal!.changes" class="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-3">{{ JSON.stringify(proposal!.changes, null, 2) }}</pre>
         <div class="flex flex-wrap items-center justify-end gap-3">
           <UButton size="sm" :disabled="!item.recordId || approvingId === item.id" :label="approveLabel(proposal!, item)" @click="emit('approveAction', item)" />
         </div>

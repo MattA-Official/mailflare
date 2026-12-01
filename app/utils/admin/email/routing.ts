@@ -1,4 +1,5 @@
 // Ported from legacy/src/components/settings/domain-routing/utils.ts and (admin)/routing/utils.ts.
+import { MAIL_TYPE_UNSAFE_ACTION, ruleErrorMessage } from '#lib/email/mail-type-rule'
 import type { TranslationKey } from '#lib/i18n/types'
 import type { Translator } from '#lib/i18n/utils'
 import { formatUserDate } from '#lib/time/utils'
@@ -10,6 +11,7 @@ export const MATCH_FIELD_LABELS: Record<DomainRuleField, TranslationKey> = {
   sender: 'routing.field.sender',
   title: 'routing.field.title',
   content: 'routing.field.content',
+  mail_type: 'rules.field.mailType',
 }
 
 export const MATCH_OPERATOR_LABELS: Record<DomainRuleOperator, TranslationKey> = {
@@ -62,8 +64,10 @@ export function deleteDomainRule(id: string, mailboxId?: string) {
 }
 
 export function describeRule(rule: DomainRule, mailboxes: DomainRuleMailbox[], hostname: string, t: Translator): string {
-  const condition = rule.matchValue === '*'
-    ? t('routing.anyMessage')
+  const condition = rule.matchField === 'mail_type'
+    ? t('rules.field.mailType')
+    : rule.matchValue === '*'
+      ? t('routing.anyMessage')
     : `${t(MATCH_FIELD_LABELS[rule.matchField])} ${t(MATCH_OPERATOR_LABELS[rule.matchOperator])} "${rule.matchValue}"`
   if (rule.action === 'reject') return t('routing.describe.reject', { condition })
   if (rule.action === 'forward') return t(rule.keepCopy ? 'routing.describe.forwardCopy' : 'routing.describe.forward', { condition, to: rule.forwardTo ?? '—' })
@@ -106,6 +110,8 @@ export function validationMessage(error: unknown): string | null {
   if (!(error instanceof ApiError)) return null
   const detail = (error.data as { error?: unknown } | null)?.error
   if (!detail || typeof detail !== 'object') return null
+  // A newsletter rule that could lose mail; the screen translates this code.
+  if (ruleErrorMessage(detail, '') === MAIL_TYPE_UNSAFE_ACTION) return MAIL_TYPE_UNSAFE_ACTION
   const { formErrors = [], fieldErrors = {} } = detail as { formErrors?: string[], fieldErrors?: Record<string, string[] | undefined> }
   const lines = [...formErrors, ...Object.values(fieldErrors).flatMap(messages => messages ?? [])]
   return lines.length ? lines.join('; ') : null

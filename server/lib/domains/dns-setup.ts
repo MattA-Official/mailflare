@@ -5,14 +5,13 @@ import { enableEmailRouting, getZone } from "#lib/cloudflare-api";
 import { createDnsRecord, listDnsRecords } from "#lib/cloudflare-dns";
 import { ensureEmailRoutingCatchAllToWorker } from "#lib/domains/catch-all-routing";
 import type { DnsAuthRecord } from "#lib/domains/dns-audit";
-import {
-	isManualZone,
-} from "#lib/domains/provision";
+import { isManualZone } from "#lib/domains/provision";
 import { restoreMxRecordsAfterFailure } from "#lib/domains/mx-records";
 import type { CfDnsRecord } from "#lib/cloudflare-api.types";
 import { ensureSendingSubdomain } from "#lib/domains/sending-subdomain";
 import type { DomainRow } from "#lib/domains/types";
 import { isZoneApex } from "#lib/domains/utils";
+import { assertMxChangeAllowed, republishMtaStsAfterMxChange } from "#lib/deliverability/mta-sts-guard";
 
 /**
  * Provisions the DNS a single authentication check is missing, reusing the same
@@ -32,6 +31,20 @@ export async function setupDomainDnsRecord(
 		throw new Error("DNS for this domain is managed manually");
 	}
 
+	// These change the domain's MX records: enforce refuses first, a testing policy is republished afterwards.
+	// DKIM only touches them when asked to replace another service's MX.
+	const changesMx = record === "mx" || record === "spf" || (record === "dkim" && options.replaceMx === true);
+	if (changesMx) await assertMxChangeAllowed(env, domain);
+	await applyDomainDnsRecord(env, domain, record, options);
+	if (changesMx) await republishMtaStsAfterMxChange(env, domain);
+}
+
+async function applyDomainDnsRecord(
+	env: CloudflareEnv,
+	domain: DomainRow,
+	record: DnsAuthRecord,
+	options: { replaceMx?: boolean },
+): Promise<void> {
 	switch (record) {
 		case "mx":
 		case "spf": {

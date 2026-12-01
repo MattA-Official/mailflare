@@ -3,6 +3,7 @@
 import type { MaybeRefOrGetter } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import type { MessageCounts, MessageCountsDelta } from '~/types/messages'
+import { applyCountsDelta } from '~/utils/messages/counts-delta'
 import { clearMessageCountsCache, fetchMessageCounts } from '~/utils/messages/list-cache'
 import { registerMessageRefresh } from '~/utils/messages/message-refresh'
 
@@ -11,7 +12,7 @@ const REFRESH_DEBOUNCE_MS = 150
 export function emptyMessageCounts(): MessageCounts {
   const zero = () => ({ total: 0, unread: 0 })
   return {
-    folders: { inbox: zero(), starred: zero(), snoozed: zero(), sent: zero(), scheduled: zero(), drafts: zero(), archived: zero(), spam: zero(), trash: zero() },
+    folders: { inbox: zero(), promotions: zero(), starred: zero(), snoozed: zero(), sent: zero(), scheduled: zero(), drafts: zero(), archived: zero(), spam: zero(), trash: zero() },
     customFolders: {},
     mailboxes: [],
   }
@@ -37,7 +38,8 @@ export function useMessageCounts(mailboxId: MaybeRefOrGetter<string | null | und
     try {
       const next = await fetchMessageCounts(toValue(mailboxId))
       if (current !== requestNumber) return
-      counts.value = next ?? emptyMessageCounts()
+      // A server from before Promotions answers without its folder.
+      counts.value = next ? { ...next, folders: { ...emptyMessageCounts().folders, ...next.folders } } : emptyMessageCounts()
       loaded.value = !!next
     } catch (error) {
       // Counts are decoration; a failed request keeps the last ones.
@@ -59,10 +61,8 @@ export function useMessageCounts(mailboxId: MaybeRefOrGetter<string | null | und
   }
 
   function onDelta(event: Event) {
-    const delta = (event as CustomEvent<MessageCountsDelta>).detail?.inboxUnreadDelta
-    if (!delta) return
-    const inbox = counts.value.folders.inbox
-    counts.value = { ...counts.value, folders: { ...counts.value.folders, inbox: { ...inbox, unread: Math.max(0, inbox.unread + delta) } } }
+    const detail = (event as CustomEvent<MessageCountsDelta>).detail
+    if (detail) counts.value = applyCountsDelta(counts.value, detail)
   }
 
   watch(() => [toValue(mailboxId), toValue(enabled)], () => void load(), { immediate: true })

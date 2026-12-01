@@ -3,6 +3,7 @@
 // floating window (a bottom sheet on phones) that <ComposeHost> mounts; `mode="page"` is /compose.
 // It autosaves to Drafts, uploads attachments onto the draft, sends with undo, schedules, applies
 // templates, toggles read receipts and follow-up reminders, and routes AI drafts through review.
+import { useEventListener } from '@vueuse/core'
 import { formatEmailAddress, getEmailAddress } from '#lib/email/address'
 import type { ReviewSnapshot } from '~/types/agent/send-review'
 import type { ComposeAttachment, ComposeAttachmentPolicy, ComposeStoredAttachment, ComposeThreading } from '~/types/compose/compose'
@@ -17,6 +18,7 @@ import { formatScheduledSendTime, isPastSchedule } from '~/utils/compose/schedul
 import { DELIVERY_WAIT_MS, SCHEDULED_NOTICE_MS, SENT_NOTICE_MS, resolveSendNotice, splitSendTemplate } from '~/utils/compose/send-notice-utils'
 import type { SendResult } from '~/utils/compose/send-notice-utils'
 import { getSheetViewportStyle } from '~/utils/compose/sheet-viewport-utils'
+import { AUTH_SESSION_CHANGED_EVENT } from '~/utils/auth-client'
 import { clearMessageDetailCache } from '~/utils/messages/detail-cache'
 
 const props = withDefaults(defineProps<{
@@ -223,6 +225,13 @@ onMounted(() => {
   }
 })
 
+// The signed-in account changed under this form: nothing typed here may be saved as the new one.
+useEventListener(window, AUTH_SESSION_CHANGED_EVENT, () => {
+  draftGeneration += 1
+  pendingSave = null
+  if (saveTimer) clearTimeout(saveTimer)
+})
+
 onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener('resize', updateSheetViewport)
   window.visualViewport?.removeEventListener('scroll', updateSheetViewport)
@@ -383,7 +392,7 @@ async function onSubmit() {
   }
 
   let res: Response
-  let data: SendResult & { error?: string }
+  let data: SendResult & { error?: string, code?: string, addresses?: string[] }
   try {
     res = await authFetch('/api/send', {
       method: 'POST',
@@ -405,13 +414,18 @@ async function onSubmit() {
         followUpDays: followUpDays.value,
       }),
     })
-    data = (await res.json()) as SendResult & { error?: string }
+    data = (await res.json()) as SendResult & { error?: string, code?: string, addresses?: string[] }
   } catch {
     loading.value = false
     return showError(t('compose.error.sendFailed'))
   }
   loading.value = false
-  if (!res.ok) return showError(data.error ?? t('compose.error.sendFailed'))
+  if (!res.ok) {
+    // A suppressed recipient is the one send error with its own translated sentence.
+    return showError(data.code === 'SUPPRESSED_RECIPIENT' && data.addresses?.length
+      ? t('compose.error.suppressed', { addresses: data.addresses.join(', ') })
+      : data.error ?? t('compose.error.sendFailed'))
+  }
 
   // With a draft, refresh once it is gone so the lists reload a single time.
   if (currentDraftId) void authFetch(`/api/drafts/${currentDraftId}`, { method: 'DELETE' }).finally(refreshLists)

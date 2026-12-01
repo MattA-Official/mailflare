@@ -7,7 +7,7 @@ export interface RuleFolder {
   name: string
 }
 
-export type InboxRuleField = 'email' | 'content' | 'title'
+export type InboxRuleField = 'email' | 'content' | 'title' | 'mail_type'
 export type InboxRuleOperator = 'contains' | 'exact'
 
 export interface InboxRule {

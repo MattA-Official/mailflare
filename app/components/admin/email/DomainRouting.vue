@@ -6,6 +6,7 @@
 import type { DomainRule, DomainRuleInput } from '~/types/admin/email/routing'
 import { canManageDomains } from '#lib/auth/admin'
 import { errorMessage } from '~/utils/admin/email/domains'
+import { MAIL_TYPE_UNSAFE_ACTION } from '#lib/email/mail-type-rule'
 import { validationMessage, ACTION_LABELS, MATCH_FIELD_LABELS, MATCH_OPERATOR_LABELS, createDomainRule, deleteDomainRule, emptyRuleInput, fetchDomainRules, ruleToInput, updateDomainRule } from '~/utils/admin/email/routing'
 import { needsStepUp, useSecurityStatus } from '~/utils/settings/account/security-status'
 
@@ -33,7 +34,23 @@ const saving = ref(false)
 const confirmingForward = ref(false)
 const { status: securityStatus } = useSecurityStatus()
 
-const actionItems = computed(() => Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label: t(label) })))
+const isMailType = computed(() => form.value.matchField === 'mail_type')
+// Reject would lose mail, so it is not offered for the newsletter condition.
+const actionItems = computed(() => Object.entries(ACTION_LABELS).filter(([value]) => !(isMailType.value && value === 'reject')).map(([value, label]) => ({ value, label: t(label) })))
+// "Newsletter or promotional mail" is a yes/no condition: no text to enter.
+watch(() => form.value.matchField, (field, previous) => {
+  if (field === 'mail_type') {
+    form.value.matchOperator = 'contains'
+    form.value.matchValue = 'bulk'
+    if (form.value.action === 'reject') form.value.action = 'store'
+  } else if (previous === 'mail_type' && form.value.matchValue === 'bulk') {
+    form.value.matchValue = ''
+  }
+})
+// Forwarding newsletters must keep a copy, or a misjudged message is lost.
+watchEffect(() => {
+  if (isMailType.value && form.value.action === 'forward') form.value.keepCopy = true
+})
 const fieldItems = computed(() => Object.entries(MATCH_FIELD_LABELS).map(([value, label]) => ({ value, label: t(label) })))
 const operatorItems = computed(() => Object.entries(MATCH_OPERATOR_LABELS).map(([value, label]) => ({ value, label: t(label) })))
 const mailboxItems = computed(() => mailboxes.value.map(mailbox => ({ value: mailbox.id, label: `${mailbox.localPart}@${props.domain.hostname}${mailbox.disabled ? t('routing.disabledSuffix') : ''}` })))
@@ -56,7 +73,7 @@ async function save(stepUpToken?: string) {
   saving.value = true
   formError.value = null
   try {
-    const payload: DomainRuleInput = { ...form.value, domainId: props.domain.id, ...(stepUpToken ? { stepUpToken } : {}) }
+    const payload: DomainRuleInput = { ...form.value, domainId: props.domain.id, keepCopy: form.value.keepCopy || isMailType.value, ...(stepUpToken ? { stepUpToken } : {}) }
     if (editing.value) await updateDomainRule(editing.value.id, payload)
     else await createDomainRule(payload)
     confirmingForward.value = false
@@ -161,12 +178,15 @@ const toggleOpen = computed({
             <UFormField :label="t('routing.matchOn')">
               <USelect v-model="form.matchField" :items="fieldItems" />
             </UFormField>
-            <UFormField :label="t('routing.condition')">
+            <UFormField v-if="!isMailType" :label="t('routing.condition')">
               <USelect v-model="form.matchOperator" :items="operatorItems" />
             </UFormField>
           </div>
           <div class="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-            <UFormField :label="t('routing.matchValue')">
+            <p v-if="isMailType" class="text-xs leading-5 text-muted">
+              {{ t('rules.mailTypeHint') }}
+            </p>
+            <UFormField v-else :label="t('routing.matchValue')">
               <template #hint>
                 <UTooltip :text="t('routing.matchAllHint')">
                   <UIcon name="i-lucide-info" class="size-4 text-muted" />
@@ -207,14 +227,14 @@ const toggleOpen = computed({
                 <UIcon name="i-lucide-info" class="size-4 text-muted" />
               </UTooltip>
             </div>
-            <USwitch v-model="form.keepCopy" :aria-label="t('routing.keepCopy')" />
+            <USwitch v-model="form.keepCopy" :disabled="isMailType" :aria-label="t('routing.keepCopy')" />
           </div>
 
           <UFormField v-if="form.action === 'reject'" :label="t('routing.rejectReason')">
             <UInput :model-value="form.rejectReason ?? ''" :placeholder="t('routing.rejectPlaceholder')" @update:model-value="value => form.rejectReason = String(value)" />
           </UFormField>
 
-          <UAlert v-if="formError" role="alert" color="error" variant="subtle" :title="formError" />
+          <UAlert v-if="formError" role="alert" color="error" variant="subtle" :title="formError === MAIL_TYPE_UNSAFE_ACTION ? t('rules.mailTypeUnsafeAction') : formError" />
 
           <div class="flex justify-end gap-2 border-t border-default pt-4">
             <UButton color="neutral" variant="outline" :label="t('common.cancel')" @click="dialogOpen = false" />

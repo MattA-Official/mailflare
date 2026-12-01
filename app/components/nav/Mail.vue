@@ -5,6 +5,7 @@ import type { FolderColor } from '#lib/folders/types'
 import type { TranslationKey } from '#lib/i18n/types'
 import type { MessageFolder } from '~/types/messages'
 import { useEventListener } from '@vueuse/core'
+import { hasActivePromotions } from '#lib/promotions/ui-utils'
 import { getMailboxFolders } from '~/utils/folders/client'
 import { moveMessagesFromNav, preloadMailboxPage } from '~/utils/messages/list-cache'
 import type { ReorderableListSpec } from '~/utils/nav/reorder'
@@ -14,6 +15,7 @@ type SystemLink = { href: string, labelKey: TranslationKey, icon: string, folder
 
 const links: SystemLink[] = [
   { href: '/inbox', labelKey: 'navigation.inbox', icon: 'i-lucide-inbox', folder: 'inbox' },
+  { href: '/promotions', labelKey: 'navigation.promotions', icon: 'i-lucide-tag', folder: 'promotions' },
   { href: '/starred', labelKey: 'navigation.starred', icon: 'i-lucide-star', folder: 'starred' },
   { href: '/snoozed', labelKey: 'navigation.snoozed', icon: 'i-lucide-clock', folder: 'snoozed' },
   { href: '/sent', labelKey: 'navigation.sent', icon: 'i-lucide-send', folder: 'sent' },
@@ -61,7 +63,9 @@ onMounted(() => {
 
 const isActive = (href: string) => route.path === href || route.path.startsWith(`${href}/`)
 
-const visibleLinks = computed(() => links.filter(link => link.href !== '/scheduled' || counts.value.folders.scheduled.total > 0))
+// Promotions shows only while some mailbox in scope has it on.
+const promotionsOn = computed(() => hasActivePromotions(counts.value.promotionModes))
+const visibleLinks = computed(() => links.filter(link => (link.href !== '/scheduled' || counts.value.folders.scheduled.total > 0) && (link.href !== '/promotions' || promotionsOn.value)))
 const mainLinks = computed(() => visibleLinks.value.filter(link => !MORE_LINK_HREFS.includes(link.href)))
 const linkByHref = computed(() => new Map(visibleLinks.value.map(link => [link.href, link])))
 const folderById = computed(() => new Map(folders.value.map(folder => [folder.id, folder])))
@@ -88,6 +92,7 @@ const folderLists = computed<ReorderableListSpec[]>(() => [{
 
 function countFor(link: SystemLink) {
   const folder = counts.value.folders[link.folder]
+  if (!folder) return 0
   return link.folder === 'scheduled' ? folder.total : folder.unread
 }
 

@@ -3,6 +3,7 @@
 import type { TransferCandidate } from '~/types/admin/system/accounts'
 import { fetchTransferCandidates, saveManagedAccount, transferPrimaryAdmin } from '~/utils/admin/system/accounts'
 import { useManagedAccountDraft } from '~/utils/admin/system/use-managed-account'
+import { useSecurityStatus } from '~/utils/settings/account/security-status'
 
 const { t } = useLanguage()
 const toast = useToast()
@@ -17,6 +18,9 @@ const candidates = ref<TransferCandidate[]>([])
 const transferTargetId = ref<string>()
 const transferOpen = ref(false)
 const transferring = ref(false)
+// Handing over the primary admin role asks the current admin to confirm it is them.
+const pendingTransfer = ref(false)
+const { status: adminSecurity } = useSecurityStatus()
 
 const isPrimary = computed(() => !!account.value?.canChangeRole)
 const editable = computed(() => !!account.value?.editable)
@@ -58,12 +62,18 @@ async function savePermissions() {
   }
 }
 
-async function confirmTransfer() {
+function requestTransfer() {
+  transferOpen.value = false
+  pendingTransfer.value = true
+}
+
+async function confirmTransfer(stepUpToken: string) {
+  pendingTransfer.value = false
   if (!transferTarget.value) return
   transferring.value = true
   message.value = null
   try {
-    await transferPrimaryAdmin(transferTarget.value.id)
+    await transferPrimaryAdmin(transferTarget.value.id, stepUpToken)
     clearCurrentUserCache()
     transferOpen.value = false
     // A full reload drops the stale cached session so the navigation reflects the new role.
@@ -180,8 +190,18 @@ const enabledFeatures = flagModel(() => features.value, true)
       </template>
       <template #footer>
         <UButton color="neutral" variant="outline" :disabled="transferring" :label="t('common.cancel')" @click="transferOpen = false" />
-        <UButton :loading="transferring" :disabled="!transferTarget" :label="transferring ? t('account.permissions.transferring') : t('account.permissions.confirmTransfer')" @click="confirmTransfer" />
+        <UButton :loading="transferring" :disabled="!transferTarget" :label="transferring ? t('account.permissions.transferring') : t('account.permissions.confirmTransfer')" @click="requestTransfer" />
       </template>
     </UModal>
+    <SettingsAccountStepUpDialog
+      v-model:open="pendingTransfer"
+      :has-password="adminSecurity?.passwordSet ?? true"
+      :has-passkey="(adminSecurity?.passkeys.length ?? 0) > 0"
+      :require-second-factor="adminSecurity?.requireSecondFactor ?? false"
+      :totp-enabled="adminSecurity?.totpEnabled ?? false"
+      action="admin.transfer_primary"
+      :target-user-id="transferTarget?.id"
+      :on-authorized="confirmTransfer"
+    />
   </div>
 </template>

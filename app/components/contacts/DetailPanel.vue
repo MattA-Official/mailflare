@@ -5,6 +5,8 @@
 import { formatEmailAddress } from '#lib/email/address'
 import type { TranslationKey } from '#lib/i18n/types'
 import { formatUserDate } from '#lib/time/utils'
+import type { ContactDetailsData } from '#lib/contacts/details-types'
+import { fetchContactDetails } from '~/utils/contacts/contact-utils'
 import { createContact, renameContact, setContactBlocked, type ContactListItem } from '~/utils/contacts/contacts-page-utils'
 
 const props = defineProps<{ mailboxId: string, contact: ContactListItem | null }>()
@@ -21,13 +23,22 @@ const blocking = ref(false)
 const error = ref<string | null>(null)
 
 const current = computed(() => props.contact)
-const saved = computed(() => current.value?.source === 'manual')
+// An imported contact is in the address book as much as one added by hand.
+const saved = computed(() => current.value?.source === 'manual' || current.value?.source === 'import')
+// Phones, addresses and so on from a contact import; only the single-contact read carries them.
+const details = ref<ContactDetailsData>()
 const nameChanged = computed(() => !!current.value && displayName.value.trim() !== (current.value.displayName ?? ''))
 
 watch(current, (contact) => {
   displayName.value = contact?.displayName ?? ''
   hasAvatar.value = contact?.hasAvatar ?? false
   error.value = null
+  details.value = undefined
+  if (!contact) return
+  const email = contact.email
+  fetchContactDetails(props.mailboxId, email).then((loaded) => {
+    if (current.value?.email === email) details.value = loaded.details
+  }).catch(() => undefined)
 }, { immediate: true })
 
 function label(contact: ContactListItem) {
@@ -136,7 +147,7 @@ function findMail() {
         <dl class="grid gap-3 rounded-lg bg-muted p-3 text-sm sm:grid-cols-2">
           <div>
             <dt class="text-xs font-medium uppercase text-muted">{{ t('contact.source') }}</dt>
-            <dd class="mt-1 text-default">{{ t(`contacts.source.${contact.source}` as TranslationKey) }}</dd>
+            <dd class="mt-1 text-default">{{ contact.source === 'import' ? t('contact.sourceImport') : t(`contacts.source.${contact.source}` as TranslationKey) }}</dd>
           </div>
           <div>
             <dt class="text-xs font-medium uppercase text-muted">{{ t('contact.lastSeen') }}</dt>
@@ -145,6 +156,7 @@ function findMail() {
             </dd>
           </div>
         </dl>
+        <ContactsImportedDetails :details="details" :address="contact.email" />
 
         <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" />
       </div>

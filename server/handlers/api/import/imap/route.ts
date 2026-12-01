@@ -6,7 +6,7 @@ import { requireUser } from "#lib/auth/cookies";
 import { getEnv } from "#lib/cloudflare";
 import { RequestBodyTooLargeError } from "#lib/http/errors";
 import { readJsonBody } from "#lib/http/request";
-import { assertSafeImapHost } from "#lib/import/imap-utils";
+import { assertSafeImapHost } from "#lib/import/imap-host";
 import { createImapImportJob } from "#lib/import/jobs";
 import { getMailboxAccessLevel } from "#lib/mailboxes/access";
 import type { ImapImportRequest } from "./types";
@@ -15,6 +15,7 @@ import { parseImapImportRequest } from "./utils";
 export async function POST(request: Request) {
 	const env = getEnv();
 	const user = await requireUser(env, request);
+	// IMAP needs Workers sockets, and the password would otherwise sit in the external queue.
 	let input: ReturnType<typeof parseImapImportRequest>;
 	try {
 		const body = await readJsonBody<ImapImportRequest>(request, 64 * 1024);

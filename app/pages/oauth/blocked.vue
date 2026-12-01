@@ -21,9 +21,10 @@ const retry = computed(() => {
 })
 const clientId = computed(() => typeof route.query.client_id === 'string' ? route.query.client_id : '')
 
-const { data: app } = useAsyncData(
+type OAuthAppSummary = { name: string, homepageUrl: string | null }
+const { data: app } = useAsyncData<OAuthAppSummary | null>(
   () => `oauth-app-${clientId.value}`,
-  () => clientId.value ? $fetch<{ name: string, homepageUrl: string | null }>('/api/oauth/app', { query: { client_id: clientId.value } }).catch(() => null) : Promise.resolve(null),
+  () => clientId.value ? fetch(`/api/oauth/app?${new URLSearchParams({ client_id: clientId.value })}`).then(response => response.ok ? response.json() as Promise<OAuthAppSummary> : null).catch(() => null) : Promise.resolve(null),
   { server: false },
 )
 useHead({ title: () => t('oidc.blocked.title') })

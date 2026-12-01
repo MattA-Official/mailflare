@@ -26,7 +26,7 @@ const changeSchema = computed(() => passwordSchema(true))
 const newPasswordSchema = computed(() => passwordSchema(false))
 const error = ref<string | null>(null)
 const busy = ref(false)
-const pending = ref<'set' | 'remove' | null>(null)
+const pending = ref<'set' | 'remove' | 'change' | null>(null)
 const confirmRemove = ref(false)
 const passwordProof = ref<string | null>(null)
 
@@ -41,14 +41,23 @@ function failure(err: unknown) {
   return authErrorText(err instanceof ClientRequestError ? err.code : undefined, t, 'settings.password.failed')
 }
 
+async function saveChange(stepUpToken?: string) {
+  await updatePassword(state.currentPassword, state.newPassword, stepUpToken)
+  Object.assign(state, { currentPassword: '', newPassword: '', confirmPassword: '' })
+  toast.add({ title: t('settings.password.changed'), color: 'success' })
+  await refreshSecurityStatus()
+}
+
 async function change() {
   error.value = null
+  // With a second factor required, changing the password asks for it first.
+  if (status.value?.requireSecondFactor) {
+    pending.value = 'change'
+    return
+  }
   busy.value = true
   try {
-    await updatePassword(state.currentPassword, state.newPassword)
-    Object.assign(state, { currentPassword: '', newPassword: '', confirmPassword: '' })
-    toast.add({ title: t('settings.password.changed'), color: 'success' })
-    await refreshSecurityStatus()
+    await saveChange()
   } catch (err) {
     error.value = failure(err)
   } finally {
@@ -66,6 +75,11 @@ async function authorized(token: string) {
   if (pending.value === 'set') {
     // Setting a password first asks what the account should require; the token is spent then.
     passwordProof.value = token
+    pending.value = null
+    return
+  }
+  if (pending.value === 'change') {
+    await saveChange(token)
     pending.value = null
     return
   }
@@ -167,7 +181,7 @@ async function choosePasswordPolicy(choice: PasskeyPolicyChoice) {
       :has-passkey="hasPasskeys"
       :require-second-factor="status.requireSecondFactor"
       :totp-enabled="status.totpEnabled"
-      :action="pending === 'set' ? 'password.set' : 'password.remove'"
+      :action="pending === 'set' ? 'password.set' : pending === 'change' ? 'password.change' : 'password.remove'"
       :on-authorized="authorized"
     />
     <SettingsAccountPasskeyFirstChoice

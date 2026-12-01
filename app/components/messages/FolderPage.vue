@@ -4,6 +4,7 @@
 // beside the reader; otherwise it fills the page.
 import { alertDialog, confirmDestructive } from '~/utils/confirm-dialog'
 import { useMediaQuery } from '@vueuse/core'
+import { hasActivePromotions, mergeUnreadDeltas, negateUnreadDeltas, unreadDeltas, type UnreadDeltas } from '#lib/promotions/ui-utils'
 import type { BulkMessageAction } from '#handlers/api/messages/bulk/types'
 import {
   getEmptyFolderConfirmText,
@@ -81,7 +82,9 @@ const { messages, isLoading, total, limit } = useMessages(
   () => !mailboxesLoading.value,
   () => props.config.folderId,
 )
-const { counts } = useMessageCounts(() => selectedMailbox.value?.id, () => !mailboxesLoading.value)
+const { counts, isLoading: countsLoading } = useMessageCounts(() => selectedMailbox.value?.id, () => !mailboxesLoading.value)
+// Promotions with every mailbox off is empty by design; say so and point at the setting.
+const promotionsOff = computed(() => props.config.folder === 'promotions' && !mailboxesLoading.value && !countsLoading.value && !hasActivePromotions(counts.value.promotionModes))
 const hasActiveFilters = computed(() => !!query.value.trim())
 const folderCount = computed(() => (props.config.folderId
   ? counts.value.customFolders[props.config.folderId]
@@ -230,17 +233,20 @@ async function runSelectedAction(action: BulkMessageAction, folderId?: string) {
   pendingBulkAction.value = true
   const previousMessages = messages.value
   const readValue = action === 'read' ? true : action === 'unread' ? false : null
-  const inboxUnreadDelta = readValue === null || props.config.folder !== 'inbox' || props.config.folderId
-    ? 0
+  const countsDelta = readValue === null
+    ? null
     : messages.value
         .filter(message => ids.includes(message.id))
-        .reduce((sum, message) => sum + getUnreadFlipCount(message, readValue), 0) * (readValue ? -1 : 1)
+        .reduce<UnreadDeltas | null>((total, message) => mergeUnreadDeltas(total, unreadDeltas(
+          { folder: props.config.folder, folderId: props.config.folderId, mode: counts.value.promotionModes?.[message.mailboxId ?? ''], category: message.category },
+          getUnreadFlipCount(message, readValue) * (readValue ? -1 : 1),
+        )), null)
   if (readValue !== null) {
     messages.value = messages.value.map(message => (ids.includes(message.id)
       ? { ...message, read: readValue, ...(message.threadMessageIds ? { threadUnread: readValue ? 0 : message.threadMessageIds.length } : {}) }
       : message))
     selectedMessages.value = selectedMessages.value.map(message => ({ ...message, read: readValue }))
-    if (inboxUnreadDelta) dispatchMessageCountsDelta({ inboxUnreadDelta })
+    if (countsDelta) dispatchMessageCountsDelta(countsDelta)
   }
   try {
     await runBulkMessageAction(expandSelectedIds(ids), action, true, folderId)
@@ -249,7 +255,7 @@ async function runSelectedAction(action: BulkMessageAction, folderId?: string) {
   catch (error) {
     if (readValue !== null) {
       messages.value = previousMessages
-      if (inboxUnreadDelta) dispatchMessageCountsDelta({ inboxUnreadDelta: -inboxUnreadDelta })
+      if (countsDelta) dispatchMessageCountsDelta(negateUnreadDeltas(countsDelta)!)
     }
     throw error
   }
@@ -417,6 +423,7 @@ function dragIdsFor(messageId: string) {
           :drag-message-ids="dragIdsFor(message.id)"
           :on-message-action="onRowAction"
           :show-compact-row-actions="compactRowActions"
+          :promotion-mode="counts.promotionModes?.[message.mailboxId ?? '']"
           @snooze-change="onSnoozeChange"
           @opening="markMessageOpening(message.id)"
           @selected-change="updateSelectedMessage"
@@ -430,7 +437,15 @@ function dragIdsFor(messageId: string) {
         </div>
       </div>
       <UEmpty
-        v-if="!isLoading && messages.length === 0"
+        v-if="!isLoading && messages.length === 0 && promotionsOff && !hasActiveFilters"
+        variant="naked"
+        icon="i-lucide-tag"
+        :title="t('folder.empty.promotionsOff')"
+        :actions="[{ label: t('folder.empty.promotionsOffLink'), to: '/settings/inbox', color: 'neutral', variant: 'outline' }]"
+        class="py-16"
+      />
+      <UEmpty
+        v-else-if="!isLoading && messages.length === 0"
         variant="naked"
         :icon="hasActiveFilters ? 'i-lucide-search-x' : 'i-lucide-inbox'"
         :title="hasActiveFilters ? t('list.noMatch') : config.emptyTextKey ? t(config.emptyTextKey) : config.emptyText"

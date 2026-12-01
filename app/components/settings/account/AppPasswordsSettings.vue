@@ -1,0 +1,239 @@
+<script setup lang="ts">
+// Settings > App passwords: create (after confirming identity), list and revoke the passwords that let
+// a mail, calendar or contacts app sign in without the account password. The password is shown once,
+// right after creation. Ported from upstream's src/components/settings/app-passwords-settings.tsx.
+import QRCode from 'qrcode'
+import { ClientRequestError } from '#lib/http/client-error'
+import type { TranslationKey } from '#lib/i18n/types'
+import { formatUserDate } from '#lib/time/utils'
+import type { AppPasswordList, AppPasswordSummary, CreatedAppPassword } from '~/types/settings/app-passwords'
+import { confirmDestructive } from '~/utils/confirm-dialog'
+import { appPasswordProtocolName, createAppPassword, groupAppPassword, loadAppPasswords, revokeAppPassword } from '~/utils/settings/account/app-passwords'
+import { useSecurityStatus } from '~/utils/settings/account/security-status'
+import { buildSignInQrPayload } from '~/utils/settings/account/sign-in-qr'
+
+/** Upper bound `POST /api/app-passwords` places on `mailboxIds`. */
+const MAX_KEY_MAILBOXES = 30
+
+/** Protocols that read mail are limited to the mailboxes picked below; `dav` is user-level. */
+const needsMailboxes = (protocols: string[]) => protocols.some(protocol => protocol !== 'dav')
+
+type Created = CreatedAppPassword & { username: string }
+
+const { t } = useLanguage()
+const { mailboxes, selectedMailbox, isLoading } = useSelectedMailbox()
+const { status } = useSecurityStatus()
+const list = ref<AppPasswordList | null>(null)
+const loadFailed = ref(false)
+const name = ref('')
+// `null` until the user changes the selection, which means every protocol this server offers.
+const chosenProtocols = ref<string[] | null>(null)
+// `null` until the user changes the selection, which means every accessible mailbox. The API accepts at
+// most 30 per key, so past that the default is just the current mailbox.
+const chosenMailboxIds = ref<string[] | null>(null)
+const confirming = ref(false)
+const created = ref<Created | null>(null)
+const error = ref<string | null>(null)
+const { copy: copyText, copiedValue } = useCopy()
+const copiedLabel = ref<string | null>(null)
+const copied = computed(() => (copiedValue.value === null ? null : copiedLabel.value))
+const qr = ref<string | null>(null)
+const server = window.location.origin
+
+const protocols = computed(() => chosenProtocols.value ?? list.value?.availableProtocols ?? [])
+const mailboxIds = computed(() => chosenMailboxIds.value ?? (mailboxes.value.length <= MAX_KEY_MAILBOXES
+  ? mailboxes.value.map(mailbox => mailbox.id)
+  : [selectedMailbox.value?.id ?? mailboxes.value[0]?.id].filter((id): id is string => !!id)))
+const mailboxScoped = computed(() => needsMailboxes(protocols.value))
+const canSubmit = computed(() => !!list.value && !isLoading.value && protocols.value.length > 0
+  && (!mailboxScoped.value || (mailboxIds.value.length > 0 && mailboxIds.value.length <= MAX_KEY_MAILBOXES)))
+
+function refresh() {
+  loadAppPasswords().then((next) => {
+    list.value = next
+    loadFailed.value = false
+  }).catch(() => {
+    loadFailed.value = true
+  })
+}
+onMounted(refresh)
+
+// The mobile app scans this to fill in its sign-in form; it carries the password, so it is rendered in the
+// browser and never leaves the page. Only JMAP is what the app speaks.
+watch(created, async (value) => {
+  qr.value = null
+  if (!value?.protocols.includes('jmap')) return
+  try {
+    qr.value = await QRCode.toDataURL(buildSignInQrPayload({ server, email: value.username, key: value.key }), { margin: 1, width: 240, errorCorrectionLevel: 'M' })
+  } catch {
+    qr.value = null
+  }
+})
+
+async function authorized(stepUpToken: string) {
+  try {
+    const made = await createAppPassword({ name: name.value.trim() || t('emailClients.defaultName'), protocols: protocols.value, mailboxIds: mailboxScoped.value ? mailboxIds.value : [] }, stepUpToken)
+    // The server ignores the username, but mail apps want an email address there.
+    const first = mailboxes.value.find(mailbox => mailbox.id === made.mailboxIds[0])
+    created.value = { ...made, username: first ? `${first.localPart}@${first.hostname}` : '' }
+    name.value = ''
+    error.value = null
+    refresh()
+  } catch (err) {
+    // A refused confirmation is the dialog's to explain; anything else belongs on the form.
+    if (err instanceof ClientRequestError && err.code) throw err
+    error.value = err instanceof Error ? err.message : t('emailClients.createFailed')
+  }
+}
+
+async function revoke(item: AppPasswordSummary) {
+  if (!await confirmDestructive(t('apiKeys.revokeConfirm', { name: item.name }))) return
+  try {
+    await revokeAppPassword(item.id)
+    if (list.value) list.value = { ...list.value, appPasswords: list.value.appPasswords.filter(entry => entry.id !== item.id) }
+  } catch (err) {
+    error.value = err instanceof Error ? err.message : t('apiKeys.revokeFailed')
+  }
+}
+
+function copy(label: string, value: string) {
+  copiedLabel.value = label
+  void copyText(value)
+}
+
+function toggle(current: string[], value: string, on: boolean) {
+  return on ? [...current.filter(item => item !== value), value] : current.filter(item => item !== value)
+}
+
+function lastUsed(item: AppPasswordSummary) {
+  if (!item.lastUsedAt) return t('apiKeys.neverUsed')
+  const date = formatUserDate(item.lastUsedAt, { dateStyle: 'short' })
+  return item.lastUsedProtocol
+    ? t('appPasswords.lastUsedVia', { date, protocol: appPasswordProtocolName(item.lastUsedProtocol), ip: item.lastUsedIp ?? t('appPasswords.unknownIp') })
+    : t('apiKeys.lastUsed', { date })
+}
+
+function protocolLabel(protocol: string) {
+  return t(`appPasswords.protocol.${protocol}` as TranslationKey)
+}
+</script>
+
+<template>
+  <div class="space-y-6">
+    <p class="text-sm text-muted">
+      {{ t('appPasswords.description') }}
+    </p>
+    <div v-if="created" class="space-y-3 rounded-lg bg-elevated/50 p-4">
+      <h2 class="text-sm font-semibold text-highlighted">
+        {{ t('appPasswords.createdTitle') }}
+      </h2>
+      <SettingsAccountCopyField :label="t('emailClients.server')" :value="server" :copied="copied === 'server'" @copy="copy('server', server)" />
+      <SettingsAccountCopyField :label="t('emailClients.username')" :value="created.username || t('emailClients.anyValue')" :copied="copied === 'username'" @copy="copy('username', created.username || t('emailClients.anyValue'))" />
+      <SettingsAccountCopyField :label="t('emailClients.passwordApiKey')" :value="groupAppPassword(created.key)" :copied="copied === 'key'" mono @copy="copy('key', created.key)" />
+      <div v-if="qr" class="flex flex-col items-center gap-2 rounded-lg bg-white p-4">
+        <img :src="qr" :alt="t('emailClients.qrAlt')" width="240" height="240">
+        <p class="text-center text-xs text-neutral-500">
+          {{ t('emailClients.qrHint') }}
+        </p>
+      </div>
+      <p class="text-xs text-muted">
+        {{ t('appPasswords.shownOnce') }}
+      </p>
+      <p v-if="created.protocols.includes('jmap')" class="text-xs text-muted">
+        {{ t('appPasswords.jmapDiscovery', { url: `${server}/.well-known/jmap` }) }}
+      </p>
+      <UButton color="neutral" variant="outline" :label="t('common.done')" @click="created = null" />
+    </div>
+    <form v-else class="space-y-4" @submit.prevent="confirming = true">
+      <div class="flex flex-wrap items-end gap-3">
+        <UFormField :label="t('emailClients.deviceName')" name="app-password-name" class="min-w-56 flex-1">
+          <UInput id="app-password-name" v-model="name" :maxlength="100" :placeholder="t('emailClients.devicePlaceholder')" class="w-full" />
+        </UFormField>
+        <UButton type="submit" icon="i-lucide-key-round" :disabled="!canSubmit" :label="t('emailClients.create')" />
+      </div>
+      <fieldset v-if="list" class="space-y-2">
+        <legend class="mb-2 text-sm font-medium">
+          {{ t('appPasswords.protocolsLegend') }}
+        </legend>
+        <UCheckbox
+          v-for="protocol in list.availableProtocols"
+          :key="protocol"
+          :model-value="protocols.includes(protocol)"
+          :label="protocolLabel(protocol)"
+          @update:model-value="(on) => chosenProtocols = toggle(protocols, protocol, !!on)"
+        />
+        <p v-if="protocols.length === 0" role="alert" class="text-sm text-error">
+          {{ t('appPasswords.chooseProtocol') }}
+        </p>
+      </fieldset>
+      <fieldset v-if="mailboxScoped" class="space-y-2">
+        <legend class="mb-2 text-sm font-medium">
+          {{ t('emailClients.mailboxesLegend') }}
+        </legend>
+        <p v-if="isLoading" class="text-sm text-muted">
+          {{ t('emailClients.loadingMailboxes') }}
+        </p>
+        <p v-else-if="mailboxes.length === 0" class="text-sm text-muted">
+          {{ t('apiKeys.noMailboxes') }}
+        </p>
+        <template v-else>
+          <UCheckbox
+            v-for="mailbox in mailboxes"
+            :key="mailbox.id"
+            :model-value="mailboxIds.includes(mailbox.id)"
+            :label="`${mailbox.localPart}@${mailbox.hostname}`"
+            @update:model-value="(on) => chosenMailboxIds = toggle(mailboxIds, mailbox.id, !!on)"
+          />
+        </template>
+        <p class="text-xs text-muted">
+          {{ t('emailClients.aliasLimit', { max: MAX_KEY_MAILBOXES }) }}
+        </p>
+      </fieldset>
+    </form>
+    <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" />
+
+    <section aria-labelledby="app-passwords-list-title" class="space-y-3">
+      <h2 id="app-passwords-list-title" class="text-sm font-semibold text-highlighted">
+        {{ t('appPasswords.listTitle') }}
+      </h2>
+      <p v-if="loadFailed" role="alert" class="text-sm text-error">
+        {{ t('appPasswords.loadFailed') }}
+      </p>
+      <p v-else-if="!list" class="text-sm text-muted">
+        {{ t('common.loading') }}
+      </p>
+      <p v-else-if="list.appPasswords.length === 0" class="text-sm text-muted">
+        {{ t('appPasswords.empty') }}
+      </p>
+      <ul v-else class="divide-y divide-default rounded-lg bg-elevated/50">
+        <li v-for="item in list.appPasswords" :key="item.id" class="flex items-center gap-3 p-4">
+          <UIcon name="i-lucide-key-round" class="size-5 shrink-0 text-muted" aria-hidden="true" />
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-medium text-highlighted">
+              {{ item.name }}
+            </p>
+            <p class="text-sm text-muted">
+              {{ item.legacy ? t('appPasswords.legacyJmap') : item.protocols.map(protocolLabel).join(', ') }}
+            </p>
+            <p class="text-sm text-muted">
+              {{ t('apiKeys.createdOn', { date: formatUserDate(item.createdAt, { dateStyle: 'short' }) }) }} · {{ lastUsed(item) }}
+            </p>
+          </div>
+          <UButton color="neutral" variant="outline" size="sm" :label="t('common.revoke')" :aria-label="`${t('common.revoke')}: ${item.name}`" @click="revoke(item)" />
+        </li>
+      </ul>
+    </section>
+
+    <SettingsAccountStepUpDialog
+      v-model:open="confirming"
+      :has-password="status?.passwordSet ?? false"
+      :has-passkey="(status?.passkeys.length ?? 0) > 0"
+      :require-second-factor="status?.requireSecondFactor ?? false"
+      :totp-enabled="status?.totpEnabled ?? false"
+      action="app_password.create"
+      :title="t('appPasswords.stepUpTitle')"
+      :description="t('appPasswords.stepUpDescription')"
+      :on-authorized="authorized"
+    />
+  </div>
+</template>
