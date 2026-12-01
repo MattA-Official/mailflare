@@ -457,8 +457,11 @@ async function remove() {
           {{ t('mailbox.dangerDescription', { address: address || t('mailbox.thisAddress') }) }}
         </p>
       </template>
+      <p v-if="mailbox?.isProtected" class="mb-4 text-sm text-muted">
+        {{ t('mailbox.primaryProtected') }}
+      </p>
       <UAlert v-if="deleteError" class="mb-4" color="error" variant="subtle" :title="deleteError" />
-      <UButton color="error" icon="i-lucide-trash-2" :disabled="!mailbox || deleting" :label="deleting ? t('mailbox.deleting') : t('mailbox.delete')" @click="remove" />
+      <UButton color="error" icon="i-lucide-trash-2" :disabled="!mailbox || mailbox.isProtected || deleting" :label="deleting ? t('mailbox.deleting') : t('mailbox.delete')" @click="remove" />
     </UCard>
   </div>
 </template>

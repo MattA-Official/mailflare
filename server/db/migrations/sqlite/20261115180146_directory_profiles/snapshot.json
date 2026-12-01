@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "5bb3831a-01b7-43e4-a3bb-eb62d2c1686b",
+  "id": "abbadc1b-96fe-4889-81ec-bf357bfd3f0a",
   "prevIds": [
     "c80be8bd-d235-4361-851c-b2dcb06998da"
   ],
@@ -135,7 +135,15 @@
       "entityType": "tables"
     },
     {
+      "name": "domain_deletions",
+      "entityType": "tables"
+    },
+    {
       "name": "domain_deliverability",
+      "entityType": "tables"
+    },
+    {
+      "name": "domain_provider_states",
       "entityType": "tables"
     },
     {
@@ -211,6 +219,10 @@
       "entityType": "tables"
     },
     {
+      "name": "jmap_query_cache",
+      "entityType": "tables"
+    },
+    {
       "name": "license_settings",
       "entityType": "tables"
     },
@@ -248,6 +260,10 @@
     },
     {
       "name": "mailboxes",
+      "entityType": "tables"
+    },
+    {
+      "name": "mcp_credentials",
       "entityType": "tables"
     },
     {
@@ -312,6 +328,10 @@
     },
     {
       "name": "password_reset_tokens",
+      "entityType": "tables"
+    },
+    {
+      "name": "primary_domain",
       "entityType": "tables"
     },
     {
@@ -3519,6 +3539,66 @@
       "entityType": "columns"
     },
     {
+      "table": "domain_deletions",
+      "name": "domain_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_deletions",
+      "name": "plan",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_deletions",
+      "name": "delete_after",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_deletions",
+      "name": "started_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_deletions",
+      "name": "error",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_deletions",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "domain_deliverability",
       "name": "domain_id",
       "type": "text",
@@ -3663,6 +3743,46 @@
       "name": "mta_sts_retire_after",
       "type": "integer",
       "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_provider_states",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_provider_states",
+      "name": "domain_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_provider_states",
+      "name": "value",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "domain_provider_states",
+      "name": "checked_at",
+      "type": "integer",
+      "notNull": true,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -4959,6 +5079,56 @@
       "entityType": "columns"
     },
     {
+      "table": "jmap_query_cache",
+      "name": "cache_key",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "jmap_query_cache",
+      "name": "scope",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "jmap_query_cache",
+      "name": "seq",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "jmap_query_cache",
+      "name": "value",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "jmap_query_cache",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "license_settings",
       "name": "id",
       "type": "text",
@@ -5740,6 +5910,106 @@
     },
     {
       "table": "mailboxes",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "user_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "name",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "url",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "auth",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'bearer'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "header_name",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "secret",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "encrypted",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "allowed_tools",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mcp_credentials",
       "name": "created_at",
       "type": "integer",
       "notNull": true,
@@ -7271,6 +7541,36 @@
     {
       "table": "password_reset_tokens",
       "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "primary_domain",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "primary_domain",
+      "name": "domain_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "primary_domain",
+      "name": "updated_at",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -9857,6 +10157,20 @@
       "entityType": "indexes"
     },
     {
+      "table": "domain_provider_states",
+      "name": "domain_provider_states_domain_idx",
+      "columns": [
+        {
+          "value": "domain_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "domain_tracking_hosts",
       "name": "domain_tracking_hosts_hostname_idx",
       "columns": [
@@ -10319,6 +10633,24 @@
       "entityType": "indexes"
     },
     {
+      "table": "jmap_query_cache",
+      "name": "jmap_query_cache_scope_seq_idx",
+      "columns": [
+        {
+          "value": "scope",
+          "isExpression": false
+        },
+        {
+          "value": "seq",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "login_challenges",
       "name": "login_challenges_user_idx",
       "columns": [
@@ -10551,6 +10883,20 @@
     {
       "table": "mailboxes",
       "name": "mailboxes_user_idx",
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "mcp_credentials_user_idx",
       "columns": [
         {
           "value": "user_id",
@@ -12348,8 +12694,38 @@
       "entityType": "fks"
     },
     {
+      "table": "domain_deletions",
+      "name": "fk_domain_deletions_domain_id_domains_id_fk",
+      "columns": [
+        "domain_id"
+      ],
+      "tableTo": "domains",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
       "table": "domain_deliverability",
       "name": "fk_domain_deliverability_domain_id_domains_id_fk",
+      "columns": [
+        "domain_id"
+      ],
+      "tableTo": "domains",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "domain_provider_states",
+      "name": "fk_domain_provider_states_domain_id_domains_id_fk",
       "columns": [
         "domain_id"
       ],
@@ -13083,6 +13459,21 @@
       "entityType": "fks"
     },
     {
+      "table": "mcp_credentials",
+      "name": "fk_mcp_credentials_user_id_users_id_fk",
+      "columns": [
+        "user_id"
+      ],
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
       "table": "mcp_key_mailboxes",
       "name": "fk_mcp_key_mailboxes_key_id_api_keys_id_fk",
       "columns": [
@@ -13449,6 +13840,21 @@
         "user_id"
       ],
       "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "primary_domain",
+      "name": "fk_primary_domain_domain_id_domains_id_fk",
+      "columns": [
+        "domain_id"
+      ],
+      "tableTo": "domains",
       "columnsTo": [
         "id"
       ],
@@ -14141,10 +14547,28 @@
       "entityType": "pks"
     },
     {
+      "table": "domain_deletions",
+      "name": "domain_deletions_pk",
+      "columns": [
+        "domain_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "domain_deliverability",
       "name": "domain_deliverability_pk",
       "columns": [
         "domain_id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "domain_provider_states",
+      "name": "domain_provider_states_pk",
+      "columns": [
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -14294,6 +14718,15 @@
       "entityType": "pks"
     },
     {
+      "table": "jmap_query_cache",
+      "name": "jmap_query_cache_pk",
+      "columns": [
+        "cache_key"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "license_settings",
       "name": "license_settings_pk",
       "columns": [
@@ -14368,6 +14801,15 @@
     {
       "table": "mailboxes",
       "name": "mailboxes_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "mcp_credentials",
+      "name": "mcp_credentials_pk",
       "columns": [
         "id"
       ],
@@ -14503,6 +14945,15 @@
     {
       "table": "password_reset_tokens",
       "name": "password_reset_tokens_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "primary_domain",
+      "name": "primary_domain_pk",
       "columns": [
         "id"
       ],

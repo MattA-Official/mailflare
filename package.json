@@ -17,7 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:check": "drizzle-kit check && drizzle-kit generate --explain",
     "db:snapshot": "node scripts/db-snapshot.mjs",
-    "db:bundle": "node scripts/generate-migration-bundle.mjs",
+    "db:bundle": "node scripts/generate-migration-bundle.mjs && node scripts/generate-docs-bundle.mjs",
     "routes:generate": "node scripts/generate-route-stubs.mjs",
     "prepare:gen": "bun run db:bundle && bun run routes:generate",
     "seed:local": "node scripts/seed-local.mjs",

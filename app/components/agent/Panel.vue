@@ -10,7 +10,7 @@ import type {
 } from '~/types/agent/agent'
 import { getUserTimeZone } from '#lib/time/utils'
 import {
-  activeAgentTool, activeAgentToolLabel, appendAgentReasoning, consumeAgentStream, editQueuedAgentMessage, enqueueAgentMessage, groupAgentMessages,
+  activeAgentTool, agentActionProposal, activeAgentToolLabel, appendAgentReasoning, consumeAgentStream, editQueuedAgentMessage, enqueueAgentMessage, groupAgentMessages,
   isAgentScrollAtBottom, markAgentDraftSent, normalizeAgentHistory, readAgentConversationId, removeQueuedAgentMessage,
   saveAgentConversationId, steerQueuedAgentMessage, uniqueAgentDraftActions,
 } from '~/utils/agent/agent-utils'
@@ -76,24 +76,24 @@ let selectedConversation: string | null = null
 
 const mailboxId = computed(() => selectedMailbox.value?.id)
 const selectedMessageId = computed(() => route.path.match(/^\/(?:inbox|sent|archived|spam|trash|starred|snoozed|folders\/[^/]+)\/([^/]+)/)?.[1] ?? null)
-const openEmailSubjects = ref<Record<string, string>>({})
-const dismissedMessageId = ref<string | null>(null)
 // Queued messages send later, so they read the email that is open at that moment.
-const openEmailId = computed(() => selectedMessageId.value && selectedMessageId.value in openEmailSubjects.value && selectedMessageId.value !== dismissedMessageId.value ? selectedMessageId.value : null)
+const openEmailId = computed(() => selectedMessageId.value)
 
 const welcomePrompts = computed(() => {
   const id = selectedMessageId.value
-  return id
-    ? [
-        { label: t('agent.welcome.sumThis'), detail: t('agent.welcome.sumThisDetail'), prompt: `Read the thread containing email ${id} and summarize its key points.`, icon: 'i-lucide-file-text' },
-        { label: t('agent.welcome.reply'), detail: t('agent.welcome.replyDetail'), prompt: `Read the thread containing email ${id} and draft a reply.`, icon: 'i-lucide-pen-line' },
-        { label: t('agent.welcome.actionsThis'), detail: t('agent.welcome.actionsThisDetail'), prompt: `Read the thread containing email ${id} and list the action items.`, icon: 'i-lucide-list-checks' },
-      ]
-    : [
-        { label: t('agent.welcome.sumRecent'), detail: t('agent.welcome.sumRecentDetail'), prompt: 'Summarize my recent email in this mailbox.', icon: 'i-lucide-file-text' },
-        { label: t('agent.welcome.reply'), detail: t('agent.welcome.replyDetail'), prompt: 'Read my latest email and draft a reply.', icon: 'i-lucide-pen-line' },
-        { label: t('agent.welcome.actions'), detail: t('agent.welcome.actionsDetail'), prompt: 'Find action items in my recent email.', icon: 'i-lucide-list-checks' },
-      ]
+  return [
+    ...(id
+      ? [
+          { label: t('agent.welcome.reply'), detail: t('agent.welcome.replyDetail'), prompt: `Read the thread containing email ${id} and draft a reply.`, icon: 'i-lucide-pen-line' },
+          { label: t('agent.welcome.actionsThis'), detail: t('agent.welcome.actionsThisDetail'), prompt: `Read the thread containing email ${id} and list the action items.`, icon: 'i-lucide-list-checks' },
+        ]
+      : [
+          { label: t('agent.welcome.reply'), detail: t('agent.welcome.replyDetail'), prompt: 'Read my latest email and draft a reply.', icon: 'i-lucide-pen-line' },
+          { label: t('agent.welcome.actions'), detail: t('agent.welcome.actionsDetail'), prompt: 'Find action items in my recent email.', icon: 'i-lucide-list-checks' },
+        ]),
+    { label: t('agent.welcome.mcp'), detail: t('agent.welcome.mcpDetail'), prompt: 'List my MCP servers and what their tools can do. If none are connected, explain how to add one.', icon: 'i-lucide-server' },
+    { label: t('agent.welcome.howTo'), detail: t('agent.welcome.howToDetail'), prompt: 'How do I add a passkey in Mailflare?', icon: 'i-lucide-circle-help' },
+  ]
 })
 
 async function readError(response: Response, fallback: string) {
@@ -125,14 +125,6 @@ async function refresh(replaceSettings = false) {
   if (conversationsResponse.ok) conversations.value = ((await conversationsResponse.json()) as AgentConversationsResponse).conversations ?? []
   if (jobsResponse.ok) jobs.value = ((await jobsResponse.json()) as AgentJobsResponse).jobs ?? []
 }
-
-watch([selectedMessageId, mailboxId], async ([messageId, id]) => {
-  if (!messageId || !id || messageId in openEmailSubjects.value) return
-  try {
-    const data = await api<{ message?: { mailboxId?: string, subject?: string | null } }>(`/api/messages/${encodeURIComponent(messageId)}`)
-    if (data?.message?.mailboxId === id) openEmailSubjects.value = { ...openEmailSubjects.value, [messageId]: data.message.subject ?? '' }
-  } catch { /* the chip is optional */ }
-}, { immediate: true })
 
 /** Stops any running reply and drops the queue. */
 function resetRun() {
@@ -309,7 +301,7 @@ async function send(text: string, queued?: QueuedAgentMessage) {
         const toolState = event.state === 'running' ? 'running' : event.state === 'failed' ? 'failed' : 'used'
         messages.value = messages.value.some(item => item.id === toolId)
           ? messages.value.map(item => item.id === toolId ? { ...item, toolState, content, recordId: event.recordId } : item)
-          : [...messages.value, { id: toolId, role: 'tool', toolName: event.name, toolState, content, recordId: event.recordId }]
+          : [...messages.value, { id: toolId, role: 'tool', toolName: event.name, toolState, content, recordId: event.recordId, detail: event.detail }]
       }
       if (event.type === 'error') {
         streamErrored = true
@@ -414,7 +406,15 @@ async function confirmAction(item: AgentMessage) {
   approvingId.value = item.id
   error.value = null
   try {
-    const result = await api<Record<string, unknown>>('/api/agent/actions/confirm', { method: 'POST', body: { toolMessageId: item.recordId } })
+    // An unsubscribe runs in the browser first, as the reader's button does; a page to finish comes back as a link.
+    const proposal = agentActionProposal(item.content)
+    let link: string | undefined
+    if (proposal?.action === 'unsubscribe_sender') {
+      const emailId = String(proposal.input?.emailId ?? '')
+      const unsubscribed = await api<{ method?: string, url?: string }>(`/api/messages/${encodeURIComponent(emailId)}/unsubscribe`, { method: 'POST', body: { action: 'unsubscribe' } })
+      if (unsubscribed.method === 'link') link = unsubscribed.url
+    }
+    const result = await api<Record<string, unknown>>('/api/agent/actions/confirm', { method: 'POST', body: { toolMessageId: item.recordId, ...(link ? { link } : {}) } })
     patchMessage(item.id, message => ({ ...message, content: JSON.stringify(result) }))
     window.dispatchEvent(new Event('mailflare:messages-changed'))
   } catch (cause) {
@@ -524,6 +524,7 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
             @open-draft="openDraftComposer"
             @approve-draft="startDraftReview"
             @approve-action="confirmAction"
+            @update-item="(id, content) => { messages = messages.map(message => message.id === id ? { ...message, content } : message) }"
           />
           <div v-for="job in readyJobs" :key="job.id" class="rounded-2xl border border-default p-3">
             <p>{{ t('agent.panel.autoDraftReady') }}</p>
@@ -545,13 +546,6 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
       <div v-if="busy" role="status" aria-live="polite" class="mx-auto w-full max-w-3xl space-y-1 px-5 py-2 text-sm text-muted">
         <UChatShimmer v-if="activeTool" as="p" :text="activeAgentToolLabel(activeTool.toolName, t)" />
         <UChatShimmer as="p" :text="t('agent.panel.working')" />
-      </div>
-      <div v-if="openEmailId" class="mx-auto flex w-full max-w-3xl px-4 pb-1.5">
-        <span class="inline-flex max-w-full items-center gap-1.5 rounded-full bg-elevated py-1 pl-3 pr-1 text-xs text-muted">
-          <UIcon name="i-lucide-file-text" class="size-3 shrink-0" aria-hidden="true" />
-          <span class="truncate">{{ t('agent.panel.currentEmail', { subject: openEmailSubjects[openEmailId] || t('list.noSubject') }) }}</span>
-          <UButton icon="i-lucide-x" color="neutral" variant="ghost" size="xs" class="rounded-full" :aria-label="t('agent.panel.removeCurrentEmail')" :title="t('agent.panel.removeCurrentEmail')" @click="dismissedMessageId = openEmailId" />
-        </span>
       </div>
       <div class="mx-auto w-full max-w-3xl px-3 pb-2">
         <UChatPrompt
@@ -626,6 +620,7 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
 .agent-welcome-prompt:nth-child(1) { animation-delay: 100ms; }
 .agent-welcome-prompt:nth-child(2) { animation-delay: 200ms; }
 .agent-welcome-prompt:nth-child(3) { animation-delay: 300ms; }
+.agent-welcome-prompt:nth-child(4) { animation-delay: 400ms; }
 @media (prefers-reduced-motion: reduce) {
   .agent-welcome-heading, .agent-welcome-prompt { animation: none; }
 }

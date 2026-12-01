@@ -4,8 +4,8 @@ import type { DomainDnsView } from "#lib/domains/service";
  * The DNS a self-hosted install needs when Mailflare is not managing the
  * zone. Rendered as "missing" until the operator confirms, since the app
  * cannot read their DNS; the records are what the SMTP listener and an
- * SMTP relay expect. Vercel has no mail listener, so only DMARC is listed there:
- * MX and SPF come from the receiving and sending providers.
+ * SMTP relay expect. Only the self-hosted server has a mail listener, so
+ * elsewhere only DMARC is listed: MX and SPF come from the providers.
  */
 export async function getManualDomainDns(env: CloudflareEnv, hostname: string): Promise<DomainDnsView> {
 	const mailHost = process.env.MAIL_HOSTNAME?.trim() || `mail.${hostname}`;
