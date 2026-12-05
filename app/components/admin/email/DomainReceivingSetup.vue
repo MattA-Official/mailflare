@@ -41,7 +41,7 @@ const selected = computed(() => props.domain.receivingProvider === 'cloudflare')
 <template>
   <section class="mt-6">
     <h2 class="text-base font-semibold text-highlighted">
-      {{ t('domains.setupReceiving') }}
+      {{ t('domains.receivingEmail') }}
     </h2>
     <p class="mt-0.5 text-sm text-muted">
       {{ t('domains.setupReceivingDescription') }}

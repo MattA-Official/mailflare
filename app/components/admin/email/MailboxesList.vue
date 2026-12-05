@@ -26,6 +26,8 @@ const createError = ref<string | null>(null)
 
 watch(createOpen, async (open) => {
   if (!open) return
+  // The domain list puts the primary domain first, so it is the preselected one.
+  domainId.value ||= domains.value?.domains[0]?.id
   displayName.value ||= user.value?.name?.trim() || ''
   ownerUserId.value ||= user.value?.id
   accounts.value = await api<{ accounts: MailboxOwner[] }>('/api/accounts').then(r => r.accounts ?? []).catch(() => [])

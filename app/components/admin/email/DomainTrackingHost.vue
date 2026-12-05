@@ -53,7 +53,8 @@ const ok = computed(() => !!saved.value?.hostname && reachable.value === 'ok')
 const failed = computed(() => !!saved.value?.hostname && reachable.value === 'failed')
 const status = computed(() => {
   const host = saved.value?.hostname
-  if (!host) return t('domains.tracking.notSet')
+  // Nothing to report until an address is saved.
+  if (!host) return null
   if (reachable.value === 'ok') return t('domains.tracking.reachable', { host })
   if (reachable.value === 'failed') return t('domains.tracking.unreachable', { host })
   return t('domains.checking')
@@ -62,22 +63,16 @@ const unchanged = computed(() => !value.value.trim() || value.value.trim().toLow
 </script>
 
 <template>
-  <section v-if="saved" class="mt-6">
-    <h2 class="text-base font-semibold text-highlighted">
-      {{ t('domains.tracking.title') }}
-    </h2>
-    <p class="mt-0.5 text-sm text-muted">
-      {{ t('domains.tracking.description') }}
-    </p>
-    <ul class="mt-3 space-y-2">
-      <AdminEmailDomainStatusRow :ok="ok" tone="neutral" :title="t('domains.tracking.host')" :hint="t('domains.tracking.hostHint')" :row-class="ok ? 'bg-success/10' : failed ? 'bg-warning/10' : 'bg-elevated/60'">
+  <section v-if="saved" class="mt-3">
+    <ul class="space-y-2">
+      <AdminEmailDomainStatusRow :ok="ok" tone="neutral" :title="t('domains.tracking.host')" :hint="t('domains.tracking.description')" :row-class="ok ? 'bg-success/10' : failed ? 'bg-warning/10' : 'bg-elevated/60'">
         <div v-if="saved.available" class="space-y-2">
           <form class="flex flex-wrap gap-2" @submit.prevent="save(value)">
             <UInput v-model="value" :aria-label="t('domains.tracking.host')" :placeholder="`mail.${domain.hostname}`" class="max-w-xs" autocomplete="off" spellcheck="false" />
-            <UButton type="submit" size="sm" :disabled="busy || unchanged" :label="t('domains.tracking.save')" />
+            <UButton type="submit" size="sm" :disabled="busy || unchanged" :label="t('common.save')" />
             <UButton v-if="saved.hostname" size="sm" color="neutral" variant="outline" :disabled="busy" :label="t('domains.tracking.remove')" @click="save(null)" />
           </form>
-          <p class="text-xs" :class="failed ? 'text-warning' : 'text-muted'">
+          <p v-if="status" class="text-xs" :class="failed ? 'text-warning' : 'text-muted'">
             {{ status }}
           </p>
         </div>

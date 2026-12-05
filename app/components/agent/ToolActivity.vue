@@ -11,7 +11,7 @@ watch(() => props.forceOpen, (value) => {
   open.value = value
 })
 const HIDDEN_KEYS = ['emails', 'text', 'attachments', 'result', 'id', 'subject', 'from', 'snippet', 'url', 'reviewUrl', 'action', 'status']
-const display = computed(() => agentToolLabel(props.item.toolName, props.item.toolState, props.item.content, t))
+const display = computed(() => agentToolLabel(props.item.toolName, props.item.toolState, props.item.content, t, props.item.detail))
 const result = computed(() => parseAgentToolContent(props.item.content))
 const emails = computed(() => result.value ? agentEmailReferences(result.value) : [])
 const fields = computed(() => Object.entries(result.value ?? {}).filter(([key, value]) => !HIDDEN_KEYS.includes(key) && value !== null && typeof value !== 'object'))

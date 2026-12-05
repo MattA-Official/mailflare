@@ -10,6 +10,8 @@ import { hasValidSessionMutationOrigin } from "#lib/auth/origin";
 import { getDomainForUser } from "#lib/domains/service";
 import { adoptCloudflareZone } from "#lib/domains/adopt-zone";
 import { isManualZone } from "#lib/domains/provision";
+import { clearProviderStates } from "#lib/domains/provider-state";
+import { getPlatformMailer } from "#lib/domains/platform";
 import { findCloudflareSending, removeCloudflareSending } from "#lib/domains/cloudflare-sending";
 import { setupDomainDnsRecord } from "#lib/domains/dns-setup";
 import { MxConflictError } from "#lib/domains/receiving-dns";
@@ -36,7 +38,10 @@ export async function PUT(request: Request, { params }: Params) {
 	if (!parsed.success) return NextResponse.json({ error: "Unknown sending provider" }, { status: 400 });
 	const { provider, replaceMx } = parsed.data;
 
-	if (provider === "cloudflare" && isManualZone(domain.zoneId)) {
+	// With `SMTP_URL` the "cloudflare" choice sends over SMTP, so the zone needs nothing from Cloudflare.
+	const viaCloudflare = provider === "cloudflare" && getPlatformMailer(env) !== "smtp";
+
+	if (viaCloudflare && isManualZone(domain.zoneId)) {
 		// DNS was skipped when the domain was added: attach the real zone before enabling.
 		try { domain = await adoptCloudflareZone(env, domain); }
 		catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Could not find the Cloudflare zone" }, { status: 502 }); }
@@ -48,7 +53,7 @@ export async function PUT(request: Request, { params }: Params) {
 		.where(eq(domains.id, domain.id));
 
 	let warning: string | undefined;
-	if (provider === "cloudflare" && !isManualZone(domain.zoneId)) {
+	if (viaCloudflare && !isManualZone(domain.zoneId)) {
 		// Enable the zone's sending subdomain right away; failure is reported but the
 		// choice is kept so the setup buttons on the domain page can finish the job.
 		try { await setupDomainDnsRecord(env, { ...domain, sendingProvider: provider }, "dkim", { replaceMx }); }
@@ -95,5 +100,8 @@ export async function DELETE(request: Request, { params }: Params) {
 		return NextResponse.json({ ok: true });
 	} catch (error) {
 		return NextResponse.json({ error: error instanceof Error ? error.message : "Could not remove configuration" }, { status: 502 });
+	} finally {
+		// A failed removal may still have changed something.
+		await clearProviderStates(env, domain.id);
 	}
 }

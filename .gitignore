@@ -9,6 +9,7 @@ dist
 *.log
 .DS_Store
 server/lib/migrations/bundle.json
+server/lib/agent/docs-bundle.json
 tests/.tmp-*
 test-results
 playwright-report
