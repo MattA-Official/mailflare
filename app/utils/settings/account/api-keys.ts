@@ -23,7 +23,7 @@ export const STANDARD_KEY_SCOPES: ScopeOption<ApiKeyScope>[] = [
   { value: 'calendar:write', labelKey: 'apiKeys.calendarWrite.label', descriptionKey: 'apiKeys.calendarWrite.description' },
 ]
 
-type ResponseData = { error?: unknown, key?: string, apiKeys?: ManagedApiKey[] }
+type ResponseData = { error?: unknown, code?: unknown, key?: string, apiKeys?: ManagedApiKey[] }
 
 async function responseData(response: Response): Promise<ResponseData> {
   return response.json().catch(() => ({})) as Promise<ResponseData>
@@ -70,5 +70,19 @@ export async function revokeManagedApiKey(id: string): Promise<void> {
   if (!response.ok) {
     const data = await responseData(response)
     throw new Error(typeof data.error === 'string' ? data.error : 'Could not revoke API key')
+  }
+}
+
+/** Lets an MCP key release the send reviews it created; the route refuses keys without `mcp:request-send`. */
+export async function setMcpKeyOwnSendApproval(id: string, canApproveOwnSends: boolean, stepUpToken?: string): Promise<void> {
+  const response = await authFetch('/api/agent/mcp-keys', {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, canApproveOwnSends, stepUpToken }),
+    ...(stepUpToken ? { redirectOnUnauthorized: false } : {}),
+  })
+  if (!response.ok) {
+    const data = await responseData(response)
+    throw requestError(data, 'Could not update send approval for this key')
   }
 }

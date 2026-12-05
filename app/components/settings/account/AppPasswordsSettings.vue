@@ -40,6 +40,7 @@ const copied = computed(() => (copiedValue.value === null ? null : copiedLabel.v
 const qr = ref<string | null>(null)
 const server = window.location.origin
 
+const jmapSessionUrl = computed(() => list.value?.jmapSessionUrl ?? `${server}/jmap/session`)
 const protocols = computed(() => chosenProtocols.value ?? list.value?.availableProtocols ?? [])
 const mailboxIds = computed(() => chosenMailboxIds.value ?? (mailboxes.value.length <= MAX_KEY_MAILBOXES
   ? mailboxes.value.map(mailbox => mailbox.id)
@@ -128,6 +129,7 @@ function protocolLabel(protocol: string) {
         {{ t('appPasswords.createdTitle') }}
       </h2>
       <SettingsAccountCopyField :label="t('emailClients.server')" :value="server" :copied="copied === 'server'" @copy="copy('server', server)" />
+      <SettingsAccountCopyField v-if="created.protocols.includes('jmap')" :label="t('appPasswords.jmapSessionUrl')" :value="jmapSessionUrl" :copied="copied === 'jmap'" @copy="copy('jmap', jmapSessionUrl)" />
       <SettingsAccountCopyField :label="t('emailClients.username')" :value="created.username || t('emailClients.anyValue')" :copied="copied === 'username'" @copy="copy('username', created.username || t('emailClients.anyValue'))" />
       <SettingsAccountCopyField :label="t('emailClients.passwordApiKey')" :value="groupAppPassword(created.key)" :copied="copied === 'key'" mono @copy="copy('key', created.key)" />
       <div v-if="qr" class="flex flex-col items-center gap-2 rounded-lg bg-white p-4">
