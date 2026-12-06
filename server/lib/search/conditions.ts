@@ -1,6 +1,7 @@
 import { and, eq, exists, gte, isNull, lt, ne, or, sql } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { messageAttachments, messages } from "#db/schema";
+import { hasLabelNamed } from "#lib/labels/conditions";
 import { buildFtsMatch, parseSearchQuery } from "./query-utils";
 
 /**
@@ -30,6 +31,7 @@ export function buildSearchConditions(raw: string, timeZone = "UTC"): SQL[] {
 	if (parsed.starred) conditions.push(eq(messages.starred, true));
 	if (parsed.category === "promotions") conditions.push(eq(messages.category, "promotions"));
 	if (parsed.category === "primary") conditions.push(or(isNull(messages.category), ne(messages.category, "promotions"))!);
+	if (parsed.label) conditions.push(hasLabelNamed(parsed.label));
 	if (parsed.after) conditions.push(gte(messages.createdAt, parsed.after));
 	if (parsed.before) conditions.push(lt(messages.createdAt, parsed.before));
 

@@ -163,6 +163,8 @@ defineExpose({ focus: () => editor.value?.focus() })
         </button>
         <MessagesEmailHtmlRenderer v-if="showQuoted" class="mt-2" :html="quotedHtml" preserve-leading-quote />
       </div>
+      <!-- Shown at the end of the message, after the editable area and the quoted text, inside the scrolling body. -->
+      <slot name="body-end" />
     </div>
     <slot name="footer" />
     <div

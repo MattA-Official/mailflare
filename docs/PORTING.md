@@ -652,12 +652,32 @@ Tick in the PR that lands it. Add rows for anything discovered.
   upstream, so the streaming test allows up to 110 queries rather than 80.
 - (upstream 96a8c8d, 15cd35a) Inbound retries back off from 10 s to 1 h and the last attempt copies the raw
   mail to `dead/` (`settleInboundFailure` in `server/worker/utils.ts`); raw mail is swept after 29 days.
-  Upstream's `mailflare-inbound-dlq` dead-letter queue is not configured: the queue does not exist in the
-  Flytower account, so if the copy to `dead/` fails the job is retried as before and then dropped.
+  If that copy fails, the job goes to the `mailflare-inbound-dlq` dead-letter queue (created 2026-12-06,
+  14-day retention); use its `rawR2Key` to find the original and requeue it.
 - (upstream baf18e6) `/.well-known/jmap` answers POST and OPTIONS; App passwords shows the JMAP session URL.
 - Not ported from 4bfd814..df2bcf4: Resend replay markers in the sweeper (and their test), the Node SMTP
   auth shape test, `scripts/approve-send-smoke.ts`, upstream's Docker/database docs, and the React test of
   the API key switch.
+
+- (upstream df2bcf4..0955fb28) Conversation labels (15a1f2b7, aca86d0f): folders became labels that stay on the
+  conversation. `/labels/:id` lists the inbox filtered by label and `/folders/:id` redirects there; the
+  reader, list rows, message actions (a labels dialog), the sidebar (drop to label) and bulk "Move to" use
+  labels. Migration 0111 adds `conversation_labels`, moves mail out of folders and labels it. Until it is
+  applied, label lists are empty, applying a label answers 409 and backups skip the table.
+- (upstream 11eb86d6) Auto-responder window: the server and API take `autoReplyStartAt`/`autoReplyEndAt`
+  (upstream has no screen for them either). Migration 0112 adds the columns. Every read selects them
+  unqualified (`#lib/mailboxes/auto-reply-window`), so the mailbox list, routing and the responder keep
+  working before it is applied, and a mailbox save drops them instead of failing.
+- (upstream 0955fb28) Uploads above 1 MB use the R2 multipart endpoints with per-file progress; files the
+  message cannot carry show as download cards at the end of the body. The admin General page is upstream's
+  redesign (saves on change, direct-attach limit, link expiry, CardDAV switch). Migrations 0113 to 0115 add
+  the `app_settings` columns; until they are applied the defaults apply (CardDAV follows CalDAV), saving
+  General answers "Apply pending database migrations first", and a restore drops the newer columns.
+- (upstream d62a8953) Mailbox, alias and account names may not contain `+`; the fork's alias tests now
+  expect 400 for tagged names. The JMAP oversized-upload test uses 101 MB since the cap is now 100 MB.
+- Not ported from df2bcf4..0955fb28: the licence body fix (0d6e0f3e) and its test, upstream's
+  design-system Heading/Field changes, and unused-export clean-ups (271ae1ed, 059865f2) for React files the
+  fork does not have. Translations whose placeholders no longer match English were dropped so English shows.
 
 ### UI backlog from upstream 4bfd814..df2bcf4
 
@@ -697,8 +717,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 
 ## Following upstream
 
-Last ported upstream commit: `df2bcf4` Merge pull request #563 from Golden007-prog/fix/503-jmap-draft-body (2026-12-04)
-<!-- upstream-ported: df2bcf41da3d68a82d5bb1e431b029a2e5cc5759 -->
+Last ported upstream commit: `0955fb2` feat(attachments): send oversized files as download cards and raise the upload cap (#554) (2026-12-06)
+<!-- upstream-ported: 0955fb28e0876ccac2ada98f7a9499c5c5280f67 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
@@ -786,7 +806,7 @@ port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream
 | `DB` | D1 `mailflare` (`2c5e6a86-7940-44cc-9f11-2dc855d60cd9`) |
 | `BUCKET` | R2 `mailflare-raw` |
 | `KV`, `CACHE` | KV `mailflare-kv`, `mailflare-cache` |
-| `INBOUND_QUEUE`, `OUTBOUND_QUEUE`, `AGENT_QUEUE` | Queues `mailflare-inbound`, `-outbound`, `-agent` |
+| `INBOUND_QUEUE`, `OUTBOUND_QUEUE`, `AGENT_QUEUE` | Queues `mailflare-inbound`, `-outbound`, `-agent`; inbound dead-letters to `mailflare-inbound-dlq` |
 | `REALTIME` | Durable Object class `RealtimeHub` |
 | `AI`, `IMAGES`, `EMAIL` | Workers AI, Images, Email Sending |
 | secret `CF_TOKEN` | set by Matt |

@@ -56,6 +56,7 @@ export function getMessageQueryParams(
   if (folder === 'archived' || folder === 'trash' || folder === 'spam') params.set('status', folder)
 
   if (folderId) params.set('folderId', folderId)
+  if (filters?.labelId) params.set('labelId', filters.labelId)
   if (mailboxId) params.set('mailboxId', mailboxId)
   const searchFilters = filters?.query ? parseMessageSearchQuery(filters.query) : null
   const parsedFilters = searchFilters
@@ -186,15 +187,14 @@ export async function fetchMessageList(params: URLSearchParams, force = false): 
 
 /** Preloads the first page of a sidebar folder on hover, as upstream's nav does. */
 export async function preloadMailboxPage(href: string, mailboxId?: string, options: { query?: string, grouped?: boolean } = {}) {
-  const customFolderMatch = href.match(/^\/folders\/([^/]+)$/)
-  const folder = (customFolderMatch ? 'inbox' : href.slice(1)) as MessageFolder
+  const labelMatch = href.match(/^\/labels\/([^/]+)$/)
+  const folder = (labelMatch ? 'inbox' : href.slice(1)) as MessageFolder
   const supportedFolders: MessageFolder[] = ['inbox', 'promotions', 'starred', 'snoozed', 'sent', 'scheduled', 'drafts', 'archived', 'spam', 'trash']
   if (!supportedFolders.includes(folder)) return
   const params = getMessageQueryParams(
     folder,
     mailboxId,
-    { query: options.query?.trim() || undefined, read: 'all', limit: 25, offset: 0, group: options.grouped && folder !== 'drafts' ? 'thread' : undefined },
-    customFolderMatch?.[1],
+    { query: options.query?.trim() || undefined, read: 'all', limit: 25, offset: 0, group: options.grouped && folder !== 'drafts' ? 'thread' : undefined, labelId: labelMatch?.[1] },
   )
   await fetchMessageList(params).catch(() => undefined)
 }

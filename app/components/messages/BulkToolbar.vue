@@ -54,7 +54,7 @@ const moveItems = computed<DropdownMenuItem[][]>(() => {
       { type: 'label', label: t('navigation.folders') },
       ...folders.value.map(item => ({
         label: item.name,
-        icon: 'i-lucide-folder',
+        icon: 'i-lucide-tag',
         folderColor: item.color,
         onSelect: () => emit('action', 'folder', item.id),
       })),

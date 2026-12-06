@@ -14,6 +14,8 @@ export type MessageFolderConfig = {
 	emptyTextKey?: TranslationKey;
 	hrefPrefix: string;
 	folderId?: string;
+	/** When set, the list is the inbox filtered to conversations carrying this label. */
+	labelId?: string;
 	/** Lucide icon name, e.g. `i-lucide-star`. */
 	icon: string;
 	badgeVariant?: "default" | "secondary" | "outline";

@@ -269,7 +269,10 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
       <p v-else-if="!message" class="px-6 py-4 text-sm text-muted">{{ data?.error ?? t('message.notFound') }}</p>
 
       <div v-else>
-        <h1 class="px-4 pb-2 pt-2 text-2xl text-highlighted sm:pr-6 sm:pl-[78px]" :title="subject">{{ subject }}</h1>
+        <h1 class="px-4 pb-2 pt-2 text-2xl text-highlighted sm:pr-6 sm:pl-[78px]" :title="subject">
+          <span class="align-middle">{{ subject }}</span>
+          <LabelsConversationLabels :message-id="message.id" class="ml-2 align-middle" />
+        </h1>
         <MessagesInviteCard :key="message.id" :message-id="message.id" :has-calendar-attachment="!!findInviteAttachment(attachments)" class="mx-4 mb-3 sm:mr-6 sm:ml-[78px]" />
         <MessagesConversationNotes :inner-class="'px-4 sm:pl-[78px] sm:pr-6'" />
 

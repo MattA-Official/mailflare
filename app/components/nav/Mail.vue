@@ -8,6 +8,7 @@ import { useEventListener } from '@vueuse/core'
 import { hasActivePromotions } from '#lib/promotions/ui-utils'
 import { getMailboxFolders } from '~/utils/folders/client'
 import { moveMessagesFromNav, preloadMailboxPage } from '~/utils/messages/list-cache'
+import { setConversationLabel } from '~/utils/labels/client'
 import type { ReorderableListSpec } from '~/utils/nav/reorder'
 
 type CustomFolder = { id: string, name: string, color: FolderColor }
@@ -85,7 +86,7 @@ const folderLists = computed<ReorderableListSpec[]>(() => [{
   visible: (ordered) => {
     if (props.collapsed || foldersOpen.value || ordered.length <= MAX_VISIBLE_FOLDERS) return ordered
     const first = ordered.slice(0, MAX_VISIBLE_FOLDERS)
-    const active = ordered.slice(MAX_VISIBLE_FOLDERS).find(id => isActive(`/folders/${id}`))
+    const active = ordered.slice(MAX_VISIBLE_FOLDERS).find(id => isActive(`/labels/${id}`))
     return active ? [...first, active] : first
   },
 }])
@@ -127,6 +128,11 @@ if (import.meta.client) {
 
 function onCreated(folder: CustomFolder) {
   folders.value = [...folders.value.filter(item => item.id !== folder.id), folder].sort((a, b) => a.name.localeCompare(b.name))
+}
+
+// Dropping mail on a label puts the label on each conversation; nothing moves.
+function labelConversations(messageIds: string[], labelId: string) {
+  void Promise.all(messageIds.map(messageId => setConversationLabel(messageId, labelId, true))).catch(() => {})
 }
 
 function toggleMore() {
@@ -186,14 +192,14 @@ function toggleFolders() {
         <template #item="{ id }">
           <NavItem
             v-if="folderById.get(id)"
-            :to="`/folders/${id}`"
+            :to="`/labels/${id}`"
             :label="folderById.get(id)!.name"
-            icon="i-lucide-folder"
+            icon="i-lucide-tag"
             :icon-color="folderById.get(id)!.color"
             :count="counts.customFolders[id]?.unread"
             :collapsed="collapsed"
-            :on-message-drop="(ids: string[]) => void moveMessagesFromNav({ messageIds: ids, action: 'folder', folderId: id })"
-            :on-prefetch="() => prefetch(`/folders/${id}`)"
+            :on-message-drop="(ids: string[]) => void labelConversations(ids, id)"
+            :on-prefetch="() => prefetch(`/labels/${id}`)"
           />
         </template>
       </NavReorderableList>

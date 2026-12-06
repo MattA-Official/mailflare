@@ -111,7 +111,8 @@ export default defineNuxtConfig({
           ],
           consumers: [
             // Mail waits out a database that is behind the code (300 s per retry, about an hour).
-            { queue: 'mailflare-inbound', max_batch_size: 5, max_batch_timeout: 1, max_retries: 12 },
+            // Keep max_retries in step with INBOUND_MAX_RETRIES in server/worker/utils.ts; the last failed attempt moves the raw mail to dead/.
+            { queue: 'mailflare-inbound', max_batch_size: 5, max_batch_timeout: 1, max_retries: 12, dead_letter_queue: 'mailflare-inbound-dlq' },
             { queue: 'mailflare-outbound', max_batch_size: 5, max_retries: 3 },
             { queue: 'mailflare-agent', max_batch_size: 1, max_retries: 3 },
           ],
