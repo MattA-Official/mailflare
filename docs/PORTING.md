@@ -636,6 +636,36 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Not ported from b3ab466..4bfd814: the Node HTTP header limit (47eb90a), the Resend/SES relay header
   change (b33fc54), upstream's deployment docs, and the design-system tweaks.
 
+- (upstream 4bfd814..df2bcf4) MCP `approve_send` (ef40d4a..1f2a349, f180973): ported, with the per-key
+  "Allow this key to approve its own sends" switch on Settings > API keys (step-up to turn on). Migration
+  0109 adds `api_keys.can_approve_own_sends` and `agent_draft_metadata.creator_mcp_key_id`. Until it is
+  applied, MCP drafts are saved without their creator (so they still need human review) instead of failing;
+  turning the switch on fails until then. Upstream's MySQL refusal is gone (D1 has the single-send index).
+- (upstream 96111736) Signing in reads the session and then the account, on the primary, as two queries
+  rather than upstream's join: D1 rejects a qualified column that a pending migration has not added, and a
+  join qualifies every `users` column, which would stop everyone signing in before a migration.
+- (upstream aae3ef0, f19c3c5, ee3189f) Backups stream to R2 and a restore takes a safety backup first;
+  `/backup-recovery` (an SPA page, which asks the fork-only `GET /api/backups/recover` whether
+  `BACKUP_RECOVERY_SECRET` is set) restores that copy after a failed restore. Migration 0110 adds
+  `backup_restore_state`; a restore refuses to start until it is applied. The D1 query limit always
+  applies (upstream lifts it for Node and external databases). The fork backs up 13 more tables than
+  upstream, so the streaming test allows up to 110 queries rather than 80.
+- (upstream 96a8c8d, 15cd35a) Inbound retries back off from 10 s to 1 h and the last attempt copies the raw
+  mail to `dead/` (`settleInboundFailure` in `server/worker/utils.ts`); raw mail is swept after 29 days.
+  Upstream's `mailflare-inbound-dlq` dead-letter queue is not configured: the queue does not exist in the
+  Flytower account, so if the copy to `dead/` fails the job is retried as before and then dropped.
+- (upstream baf18e6) `/.well-known/jmap` answers POST and OPTIONS; App passwords shows the JMAP session URL.
+- Not ported from 4bfd814..df2bcf4: Resend replay markers in the sweeper (and their test), the Node SMTP
+  auth shape test, `scripts/approve-send-smoke.ts`, upstream's Docker/database docs, and the React test of
+  the API key switch.
+
+### UI backlog from upstream 4bfd814..df2bcf4
+
+- Message reader request reduction (c8eba9b): the reader asking `/api/messages/:id?view=reader` for the
+  thread with deferred bodies, `?view=body` for a collapsed card, and the app loading mailboxes with
+  `?view=selection` and sender addresses with `?view=senders`. The endpoints are ported and the current
+  app keeps using the full responses, so this is a speed-up only.
+
 ### UI backlog from upstream b3ab466..4bfd814
 
 The server side is ported; these screens are not yet.
@@ -667,8 +697,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 
 ## Following upstream
 
-Last ported upstream commit: `4bfd814` Update agent instructions (2026-11-30)
-<!-- upstream-ported: 4bfd81436d2c5ef647ab6160c5ce85db63239376 -->
+Last ported upstream commit: `df2bcf4` Merge pull request #563 from Golden007-prog/fix/503-jmap-draft-body (2026-12-04)
+<!-- upstream-ported: df2bcf41da3d68a82d5bb1e431b029a2e5cc5759 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with

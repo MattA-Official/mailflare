@@ -57,10 +57,18 @@ export async function getUserFromSession(
 	env: CloudflareEnv,
 	token: string | undefined,
 ): Promise<typeof users.$inferSelect | null> {
-	const session = await getSessionFromToken(env, token);
-	if (!session) return null;
-	// Same reason as below: `disabled` must be seen as soon as another admin writes it.
+	if (!token) return null;
+	// Read the session and current account together on the primary so revocation and
+	// account changes are visible immediately.
 	const db = getDb({ DB: env.DB_PRIMARY ?? env.DB });
+	const tokenHash = await hashSessionToken(token);
+	const [session] = await db.select({ userId: sessions.userId })
+		.from(sessions)
+		.where(and(eq(sessions.tokenHash, tokenHash), gt(sessions.expiresAt, new Date())))
+		.limit(1);
+	if (!session) return null;
+	// Fork: two queries rather than upstream's join. A join qualifies every users column, and D1 rejects a
+	// qualified column a pending migration has not added yet, which would stop everyone signing in.
 	const [user] = await db.select().from(users).where(eq(users.id, session.userId)).limit(1);
 	// Fork-only: the hidden account holding a shared inbox never has a session.
 	return user && (await isPersonAccountId(db, user.id)) ? user : null;

@@ -5,7 +5,9 @@ import { UPLOAD_PREFIX } from "#lib/jmap/blobs";
 import { sweepStaleObjects } from "#lib/email/stale-objects";
 
 const PREFIX = "inbound/";
-const MIN_AGE_MS = 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+// Both the inbound queue and its dead-letter queue can retain a job for up to 14 days.
+const QUEUE_RECOVERY_AGE_MS = 29 * DAY_MS;
 const PAGE = 100;
 const MAX_PAGES = 20;
 /**
@@ -23,16 +25,17 @@ const LOOKUP_BATCH = 50;
 /**
  * Deletes raw MIME under `inbound/` that no stored message refers to and that is old enough
  * that its queue message is long finished. This catches what the early-return cleanup in
- * `processInboundMessage` cannot: messages dropped after their final failed retry and
- * mail accepted for addresses that never resolved to a mailbox. Afterwards it removes stale relay/SNS dedupe objects and old JMAP uploads.
+ * `processInboundMessage` cannot: messages whose job was lost (final failures are copied to `dead/` first) and
+ * mail accepted for addresses that never resolved to a mailbox. Afterwards it removes old JMAP uploads.
  */
 export async function sweepOrphanedRawMail(env: CloudflareEnv, now = new Date()): Promise<number> {
 	const db = getDb(env);
+	const minAgeMs = QUEUE_RECOVERY_AGE_MS;
 	let removed = 0;
 	let cursor: string | undefined;
 	for (let page = 0; page < MAX_PAGES; page += 1) {
 		const listing = await env.BUCKET.list({ prefix: PREFIX, cursor, limit: PAGE });
-		const old = listing.objects.filter((object) => now.getTime() - object.uploaded.getTime() > MIN_AGE_MS).map((object) => object.key);
+		const old = listing.objects.filter((object) => now.getTime() - object.uploaded.getTime() > minAgeMs).map((object) => object.key);
 		const orphans: string[] = [];
 		for (let index = 0; index < old.length; index += LOOKUP_BATCH) {
 			const batch = old.slice(index, index + LOOKUP_BATCH);

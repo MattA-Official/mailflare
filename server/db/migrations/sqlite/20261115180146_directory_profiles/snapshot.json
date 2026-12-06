@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "abbadc1b-96fe-4889-81ec-bf357bfd3f0a",
+  "id": "5bd66620-32a3-4672-bbe1-52823fe9af19",
   "prevIds": [
     "c80be8bd-d235-4361-851c-b2dcb06998da"
   ],
@@ -48,6 +48,10 @@
     },
     {
       "name": "auto_reply_deliveries",
+      "entityType": "tables"
+    },
+    {
+      "name": "backup_restore_state",
       "entityType": "tables"
     },
     {
@@ -550,6 +554,16 @@
     },
     {
       "table": "agent_draft_metadata",
+      "name": "creator_mcp_key_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "agent_draft_metadata",
       "name": "source_message_id",
       "type": "text",
       "notNull": false,
@@ -991,6 +1005,16 @@
     {
       "table": "api_keys",
       "name": "mailbox_scope_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "api_keys",
+      "name": "can_approve_own_sends",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -1563,6 +1587,36 @@
       "name": "sent_at",
       "type": "integer",
       "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "backup_restore_state",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "backup_restore_state",
+      "name": "status",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "backup_restore_state",
+      "name": "safety_backup_key",
+      "type": "text",
+      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -14351,6 +14405,15 @@
     {
       "table": "auto_reply_deliveries",
       "name": "auto_reply_deliveries_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "backup_restore_state",
+      "name": "backup_restore_state_pk",
       "columns": [
         "id"
       ],

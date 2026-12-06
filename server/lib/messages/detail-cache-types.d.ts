@@ -1,7 +1,9 @@
+import type { Message, ThreadMessage } from "@/hooks/types";
 import type { Message } from "#lib/messages/message-types";
 
 export type CachedMessageDetail = {
 	message?: Message;
+	thread?: ThreadMessage[];
 	body?: { htmlBody: string | null; textBody: string | null } | null;
 	attachments?: Array<{
 		contentId: string | null;

@@ -1,3 +1,4 @@
+import { isMissingColumnError } from "#lib/database-errors";
 import { and, desc, eq, isNull, lt, or } from "drizzle-orm";
 import { draftsVisibleTo, isOthersDraft } from "#lib/email/draft-access";
 import { z } from "zod";
@@ -116,7 +117,13 @@ export async function createDraft(context: AgentToolContext, input: { to: string
 		threadId: source?.threadId ?? null,
 	});
 	try {
-		await db.insert(agentDraftMetadata).values({ draftId, mailboxId: context.mailboxId, origin: context.origin, sourceMessageId: source?.id ?? null });
+		const metadata = { draftId, mailboxId: context.mailboxId, origin: context.origin, sourceMessageId: source?.id ?? null };
+		const creatorMcpKeyId = context.origin === "mcp" ? context.mcpKeyId : undefined;
+		// Fork: until migration 0109 adds creator_mcp_key_id, MCP drafts are saved without it (the key then cannot approve its own send).
+		await db.insert(agentDraftMetadata).values({ ...metadata, creatorMcpKeyId }).catch((error) => {
+			if (!creatorMcpKeyId || !isMissingColumnError(error)) throw error;
+			return db.insert(agentDraftMetadata).values(metadata);
+		});
 	} catch (error) {
 		await db.delete(messages).where(eq(messages.id, draftId));
 		throw error;

@@ -14,6 +14,8 @@ interface CloudflareEnv {
 	AI_API_KEY?: string;
 	/** Encrypts saved MCP tokens (at least 16 characters). Without it they are stored in plain text after a warning. */
 	MCP_ENCRYPTION_KEY?: string;
+	/** Secret that unlocks /backup-recovery when a restore was interrupted. */
+	BACKUP_RECOVERY_SECRET?: string;
 	// The outbound queue also carries webhook retries and import job chunks so that scheduled redelivery needs no extra binding.
 	OUTBOUND_QUEUE: Queue<
 		| import("../../server/lib/email/send").OutboundQueueMessage

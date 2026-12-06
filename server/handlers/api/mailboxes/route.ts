@@ -8,10 +8,10 @@ import { domains, mailboxAliases, mailboxes, users } from "#db/schema";
 import { requireUser } from "#lib/auth/cookies";
 import { canManageUserAccount } from "#lib/auth/admin";
 import { newId } from "#lib/ids";
-import { tracksAccountIdentity } from "#lib/profile/identity-utils";
 import { mailboxSchema } from "#lib/validators";
 import { ensureMailboxDomainRouting, getMailboxDomainAddresses } from "#lib/mailboxes/domain-addresses";
 import { normalizeRecipientLocalPart } from "#lib/email/recipient-address";
+import { tracksAccountIdentity } from "#lib/profile/identity-utils";
 import { createInboxPrincipal, discardInboxPrincipal, grantCreatorFullAccess, inboxPrincipalId } from "#lib/mailboxes/principals";
 import { ensurePersonalMailbox } from "./utils";
 
@@ -20,14 +20,24 @@ export async function GET(request: Request) {
 	const user = await requireUser(env, request);
 	const db = getDb(env);
 	const rows = await ensurePersonalMailbox(env, db, user);
+	const view = new URL(request.url).searchParams.get("view");
+	const options = rows.map((mailbox) => ({
+		...mailbox,
+		...(mailbox.userId === user.id && tracksAccountIdentity(mailbox, user.email)
+			? { displayName: user.name, hasAvatar: !!user.avatarKey }
+			: {}),
+	}));
+	if (view === "selection") return NextResponse.json({ mailboxes: options });
+
+	const senderOptions = Promise.all(rows.map(async (mailbox) => ({
+		id: mailbox.id,
+		senderAddresses: await getMailboxDomainAddresses(db, mailbox),
+	})));
+	if (view === "senders") return NextResponse.json({ mailboxes: await senderOptions });
+
+	const senders = await senderOptions;
 	return NextResponse.json({
-		mailboxes: await Promise.all(rows.map(async (mailbox) => ({
-			...mailbox,
-			...(mailbox.userId === user.id && tracksAccountIdentity(mailbox, user.email)
-				? { displayName: user.name, hasAvatar: !!user.avatarKey }
-				: {}),
-			senderAddresses: await getMailboxDomainAddresses(db, mailbox),
-		}))),
+		mailboxes: options.map((mailbox, index) => ({ ...mailbox, senderAddresses: senders[index].senderAddresses })),
 		canCreateShared: user.role === "admin",
 	});
 }

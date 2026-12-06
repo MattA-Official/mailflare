@@ -6,7 +6,7 @@ import { ClientRequestError } from '#lib/http/client-error'
 import { formatUserDate } from '#lib/time/utils'
 import type { ManagedApiKey, McpKeyScope } from '~/types/settings/account'
 import { useSecurityStatus } from '~/utils/settings/account/security-status'
-import { createManagedApiKey, keyPermissions, loadManagedApiKeys, MCP_KEY_SCOPES, revokeManagedApiKey, scopesNeedMailbox, STANDARD_KEY_SCOPES } from '~/utils/settings/account/api-keys'
+import { createManagedApiKey, keyPermissions, loadManagedApiKeys, MCP_KEY_SCOPES, revokeManagedApiKey, scopesNeedMailbox, setMcpKeyOwnSendApproval, STANDARD_KEY_SCOPES } from '~/utils/settings/account/api-keys'
 
 const { t } = useLanguage()
 const { mailboxes, selectedMailbox } = useSelectedMailbox()
@@ -18,6 +18,9 @@ const busy = ref(false)
 const createOpen = defineModel<boolean>('createOpen', { default: false })
 const revokingId = ref<string | null>(null)
 const confirmRevoke = ref<ManagedApiKey | null>(null)
+const approvalSavingId = ref<string | null>(null)
+// Turning own-send approval on needs a fresh confirmation; turning it off does not.
+const approvalKey = ref<ManagedApiKey | null>(null)
 const error = ref<string | null>(null)
 const name = ref('')
 const mcpAllowed = ref(false)
@@ -117,6 +120,31 @@ async function revoke(key: ManagedApiKey) {
   }
 }
 
+async function setOwnSendApproval(key: ManagedApiKey, canApproveOwnSends: boolean, stepUpToken?: string) {
+  approvalSavingId.value = key.id
+  error.value = null
+  try {
+    await setMcpKeyOwnSendApproval(key.id, canApproveOwnSends, stepUpToken)
+    keys.value = keys.value.map(item => item.id === key.id ? { ...item, canApproveOwnSends } : item)
+  } catch (cause) {
+    if (cause instanceof ClientRequestError && cause.code && stepUpToken) throw cause
+    error.value = cause instanceof Error ? cause.message : t('apiKeys.ownSendApproval.failed')
+  } finally {
+    approvalSavingId.value = null
+  }
+}
+
+function onOwnSendToggle(key: ManagedApiKey, next: boolean) {
+  if (next) approvalKey.value = key
+  else void setOwnSendApproval(key, false)
+}
+
+async function approveOwnSends(token: string) {
+  if (approvalKey.value) await setOwnSendApproval(approvalKey.value, true, token)
+}
+
+const approvalOpen = computed({ get: () => approvalKey.value !== null, set: (v) => { if (!v) approvalKey.value = null } })
+
 function copyKey() {
   if (newKey.value) void copy(newKey.value)
 }
@@ -156,6 +184,15 @@ const revokeOpen = computed({ get: () => confirmRevoke.value !== null, set: (v) 
                 <UBadge v-for="scope in keyPermissions(key)" :key="scope" color="neutral" variant="outline" :label="scope" />
               </span>
               <span class="block text-xs text-muted">{{ t('apiKeys.mailboxesLabel', { list: mailboxList(key) }) }}</span>
+              <USwitch
+                v-if="key.kind === 'mcp' && keyPermissions(key).includes('mcp:request-send')"
+                :model-value="key.canApproveOwnSends"
+                :disabled="approvalSavingId !== null"
+                :label="t('apiKeys.ownSendApproval.label')"
+                :description="t('apiKeys.ownSendApproval.description')"
+                class="rounded-lg bg-elevated p-3"
+                @update:model-value="(next) => onOwnSendToggle(key, !!next)"
+              />
             </span>
             <UButton
               color="neutral"
@@ -254,6 +291,18 @@ const revokeOpen = computed({ get: () => confirmRevoke.value !== null, set: (v) 
       :title="stepUpForAppPassword ? t('appPasswords.stepUpTitle') : undefined"
       :description="stepUpForAppPassword ? t('appPasswords.stepUpDescription') : undefined"
       :on-authorized="create"
+    />
+
+    <SettingsAccountStepUpDialog
+      v-model:open="approvalOpen"
+      :has-password="security?.passwordSet ?? false"
+      :has-passkey="(security?.passkeys.length ?? 0) > 0"
+      :require-second-factor="security?.requireSecondFactor ?? false"
+      :totp-enabled="security?.totpEnabled ?? false"
+      action="mcp_key.approve_own_sends"
+      :title="t('apiKeys.ownSendApproval.label')"
+      :description="t('apiKeys.ownSendApproval.description')"
+      :on-authorized="approveOwnSends"
     />
   </div>
 </template>
