@@ -7,6 +7,7 @@ import { isBulkMail, type MailHeaders } from "#lib/email/bulk-mail";
 import { MAIL_TYPE_BULK } from "#lib/email/mail-type-rule";
 import { normalizeRecipientLocalPart, parseRecipientAddress } from "#lib/email/recipient-address";
 import { isBacktrackingRisk, MAX_REGEX_INPUT } from "#lib/email/rule-regex-utils";
+import { mailboxRowColumns } from "#lib/mailboxes/auto-reply-window";
 
 export type ResolvedMailbox = {
 	mailboxId: string;
@@ -288,7 +289,7 @@ export async function recordRuleMatch(db: AppDatabase, ruleId: string): Promise<
 
 async function resolveMailboxAlias(db: AppDatabase, domainId: string, localPart: string) {
 	const rows = await db
-		.select({ mailbox: mailboxes, aliasLocalPart: mailboxAliases.localPart })
+		.select({ mailbox: mailboxRowColumns(), aliasLocalPart: mailboxAliases.localPart })
 		.from(mailboxAliases)
 		.innerJoin(mailboxes, eq(mailboxAliases.mailboxId, mailboxes.id))
 		.where(and(

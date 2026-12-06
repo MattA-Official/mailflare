@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "5bd66620-32a3-4672-bbe1-52823fe9af19",
+  "id": "d15d572b-3875-4094-8c4b-912c6ea96599",
   "prevIds": [
     "c80be8bd-d235-4361-851c-b2dcb06998da"
   ],
@@ -96,6 +96,10 @@
     },
     {
       "name": "contacts",
+      "entityType": "tables"
+    },
+    {
+      "name": "conversation_labels",
       "entityType": "tables"
     },
     {
@@ -1304,7 +1308,77 @@
     },
     {
       "table": "app_settings",
+      "name": "outbound_direct_attach_mb",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "20",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
+      "name": "shared_files_notice_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
+      "name": "shared_files_notice_text",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
+      "name": "shared_files_link_days",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "30",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
+      "name": "shared_files_notice_locale",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
+      "name": "shared_files_card_style",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "'card'",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
       "name": "dav_enabled",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "app_settings",
+      "name": "dav_contacts_enabled",
       "type": "integer",
       "notNull": true,
       "autoincrement": false,
@@ -2654,6 +2728,56 @@
     },
     {
       "table": "contacts",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "folder_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "mailbox_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "thread_key",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "conversation_labels",
       "name": "created_at",
       "type": "integer",
       "notNull": true,
@@ -5919,6 +6043,36 @@
       "notNull": true,
       "autoincrement": false,
       "default": "''",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mailboxes",
+      "name": "auto_reply_start_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mailboxes",
+      "name": "auto_reply_end_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "mailboxes",
+      "name": "auto_reply_activated_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
       "generated": null,
       "entityType": "columns"
     },
@@ -9885,6 +10039,42 @@
       "entityType": "indexes"
     },
     {
+      "table": "conversation_labels",
+      "name": "conversation_labels_folder_thread_idx",
+      "columns": [
+        {
+          "value": "folder_id",
+          "isExpression": false
+        },
+        {
+          "value": "thread_key",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "conversation_labels_mailbox_thread_idx",
+      "columns": [
+        {
+          "value": "mailbox_id",
+          "isExpression": false
+        },
+        {
+          "value": "thread_key",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "conversation_notes",
       "name": "conversation_notes_mailbox_thread_idx",
       "columns": [
@@ -12583,6 +12773,36 @@
       "entityType": "fks"
     },
     {
+      "table": "conversation_labels",
+      "name": "fk_conversation_labels_folder_id_folders_id_fk",
+      "columns": [
+        "folder_id"
+      ],
+      "tableTo": "folders",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "fk_conversation_labels_mailbox_id_mailboxes_id_fk",
+      "columns": [
+        "mailbox_id"
+      ],
+      "tableTo": "mailboxes",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
       "table": "conversation_notes",
       "name": "fk_conversation_notes_mailbox_id_mailboxes_id_fk",
       "columns": [
@@ -14513,6 +14733,15 @@
     {
       "table": "contacts",
       "name": "contacts_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "conversation_labels",
+      "name": "conversation_labels_pk",
       "columns": [
         "id"
       ],

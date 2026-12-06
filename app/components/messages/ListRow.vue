@@ -191,7 +191,12 @@ const swipeEnd = computed(() => ({
             {{ timestamp }}
           </span>
         </span>
-        <span class="mt-1 block truncate text-sm" :class="unread ? 'font-semibold text-highlighted' : 'text-toned'">{{ message.subject ?? t('list.noSubject') }}</span>
+        <span class="mt-1 block truncate text-sm" :class="unread ? 'font-semibold text-highlighted' : 'text-toned'">
+          <span class="inline-flex max-w-full min-w-0 items-center gap-1">
+            <LabelsLabelChips :labels="message.labels" />
+            <span class="truncate">{{ message.subject ?? t('list.noSubject') }}</span>
+          </span>
+        </span>
         <span class="mt-0.5 block truncate text-xs leading-5 text-muted">{{ preview }}</span>
       </NuxtLink>
       <MessagesRowActions
@@ -243,7 +248,12 @@ const swipeEnd = computed(() => ({
           {{ timestamp }}
         </span>
       </span>
-      <span class="mt-1 block truncate text-sm" :class="unread ? 'font-semibold text-highlighted' : 'text-toned'">{{ message.subject ?? t('list.noSubject') }}</span>
+      <span class="mt-1 block truncate text-sm" :class="unread ? 'font-semibold text-highlighted' : 'text-toned'">
+          <span class="inline-flex max-w-full min-w-0 items-center gap-1">
+            <LabelsLabelChips :labels="message.labels" />
+            <span class="truncate">{{ message.subject ?? t('list.noSubject') }}</span>
+          </span>
+        </span>
       <span class="mt-0.5 block truncate text-xs leading-5 text-muted">{{ preview }}</span>
     </NuxtLink>
     <MessagesRowActions
@@ -309,7 +319,10 @@ const swipeEnd = computed(() => ({
         @blur="cancelPrefetch"
         @touchstart.passive="prefetchNow"
       >
-        <span :class="unread && 'font-semibold text-highlighted'">{{ rowMessage.subject ?? t('list.noSubject') }}</span>
+        <span class="inline-flex min-w-0 items-center gap-1 align-bottom" :class="unread && 'font-semibold text-highlighted'">
+          <LabelsLabelChips :labels="rowMessage.labels" />
+          <span class="truncate">{{ rowMessage.subject ?? t('list.noSubject') }}</span>
+        </span>
         <span class="text-muted"> - {{ preview }}</span>
       </NuxtLink>
       <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>

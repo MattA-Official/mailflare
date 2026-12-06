@@ -111,15 +111,16 @@ export const trashFolderConfig: MessageFolderConfig = {
 	badgeVariant: "outline",
 };
 
-/** A user-created folder; its name arrives later from the folders API. */
-export function customFolderConfig(folderId: string, name = "Folder"): MessageFolderConfig {
+/** A label is the inbox list filtered to conversations that carry it. Mail is not moved. Its name arrives later from the folders API. */
+export function customFolderConfig(folderId: string, name = "Label"): MessageFolderConfig {
 	return {
 		folder: "inbox",
-		folderId,
+		labelId: folderId,
 		title: name,
-		emptyText: "No emails in this folder",
-		hrefPrefix: `/folders/${folderId}`,
-		icon: "i-lucide-folder",
+		emptyText: "No emails with this label",
+		emptyTextKey: "label.empty",
+		hrefPrefix: `/labels/${folderId}`,
+		icon: "i-lucide-tag",
 		showRowBadge: false,
 	};
 }

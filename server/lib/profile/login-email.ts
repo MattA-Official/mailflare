@@ -11,6 +11,7 @@ import type { SessionUser } from "#lib/auth/types";
 import { mailboxAddress } from "./identity-utils";
 import { syncPersonalIdentity } from "./sync";
 import type { LoginEmailChange, LoginEmailLookup } from "./login-email-types";
+import { mailboxRowColumns } from "#lib/mailboxes/auto-reply-window";
 
 const NOTHING: LoginEmailLookup = { change: null, blocked: null };
 
@@ -34,7 +35,7 @@ export async function findLoginEmailChange(
 	if (taken) return { change: null, blocked: "taken" };
 
 	const owned = await db
-		.select({ mailbox: mailboxes, hostname: domains.hostname, domainOwnerId: domains.userId })
+		.select({ mailbox: mailboxRowColumns(), hostname: domains.hostname, domainOwnerId: domains.userId })
 		.from(mailboxes)
 		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.where(and(eq(mailboxes.userId, user.id), eq(mailboxes.type, "personal"), eq(mailboxes.disabled, false)));

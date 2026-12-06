@@ -75,7 +75,7 @@ let stickToBottom = true
 let selectedConversation: string | null = null
 
 const mailboxId = computed(() => selectedMailbox.value?.id)
-const selectedMessageId = computed(() => route.path.match(/^\/(?:inbox|sent|archived|spam|trash|starred|snoozed|folders\/[^/]+)\/([^/]+)/)?.[1] ?? null)
+const selectedMessageId = computed(() => route.path.match(/^\/(?:inbox|sent|archived|spam|trash|starred|snoozed|(?:folders|labels)\/[^/]+)\/([^/]+)/)?.[1] ?? null)
 // Queued messages send later, so they read the email that is open at that moment.
 const openEmailId = computed(() => selectedMessageId.value)
 

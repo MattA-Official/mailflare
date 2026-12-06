@@ -55,11 +55,11 @@ const showBulkBar = computed(() => selectedMessages.value.length > 0 && !singleC
 
 // The layout outlives the page that renders the list, so a filter change resets the shared list
 // here instead of from whichever page happens to be mounted.
-watch(() => [query.value, selectedMailbox.value?.id ?? '', props.config.folder, props.config.folderId ?? '', grouped.value, unreadOnly.value].join('\u0000'), () => {
+watch(() => [query.value, selectedMailbox.value?.id ?? '', props.config.folder, props.config.folderId ?? '', props.config.labelId ?? '', grouped.value, unreadOnly.value].join('\u0000'), () => {
   offset.value = 0
   selectedMessages.value = []
 })
-watch(() => `${props.config.folder}\u0000${props.config.folderId ?? ''}`, () => {
+watch(() => `${props.config.folder}\u0000${props.config.folderId ?? ''}\u0000${props.config.labelId ?? ''}`, () => {
   unreadOnly.value = false
 })
 
@@ -78,7 +78,7 @@ provideMessageListVisibility(computed(() => ({
 })))
 
 // Newer/older navigation: a window of ids around the open message, re-anchored when it leaves the window.
-const navigationKey = computed(() => `${props.config.folder}:${props.config.folderId ?? ''}:${selectedMailbox.value?.id ?? 'all'}:${grouped.value}`)
+const navigationKey = computed(() => `${props.config.folder}:${props.config.folderId ?? ''}:${props.config.labelId ?? ''}:${selectedMailbox.value?.id ?? 'all'}:${grouped.value}`)
 const snapshot = shallowRef<{ key: string, entries: MessageNavigationEntry[], hasNewer?: boolean, hasOlder?: boolean }>({ key: '', entries: [] })
 const openedUnread = shallowRef<{ key: string, ids: Set<string> }>({ key: '', ids: new Set() })
 

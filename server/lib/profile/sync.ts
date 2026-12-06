@@ -5,6 +5,7 @@ import { getContactId } from "#lib/contacts/utils";
 import { getMailboxDomainAddresses } from "#lib/mailboxes/domain-addresses";
 import { tracksAccountIdentity } from "./identity-utils";
 import type { PersonalIdentity } from "./sync-types";
+import { mailboxRowColumns } from "#lib/mailboxes/auto-reply-window";
 
 export async function syncPersonalIdentity(
 	db: AppDatabase,
@@ -22,7 +23,7 @@ export async function syncPersonalIdentity(
 		.limit(1);
 
 	const personalMailboxes = await db
-		.select({ mailbox: mailboxes, hostname: domains.hostname })
+		.select({ mailbox: mailboxRowColumns(), hostname: domains.hostname })
 		.from(mailboxes)
 		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.where(and(eq(mailboxes.userId, identity.userId), eq(mailboxes.type, "personal")));
