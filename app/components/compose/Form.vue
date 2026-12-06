@@ -8,7 +8,7 @@ import { formatEmailAddress, getEmailAddress } from '#lib/email/address'
 import type { ReviewSnapshot } from '~/types/agent/send-review'
 import type { ComposeAttachment, ComposeAttachmentPolicy, ComposeStoredAttachment, ComposeThreading } from '~/types/compose/compose'
 import type { SendNoticeParts } from '~/types/compose/notice'
-import { buildSendFormData, fetchDraft, formatAttachmentSize } from '~/utils/compose/compose-utils'
+import { buildSendFormData, fetchDraft } from '~/utils/compose/compose-utils'
 import { getCachedComposePreferences, loadComposePreferences } from '~/utils/compose/compose-preferences'
 import { followUpOptionKey } from '~/utils/compose/follow-up-utils'
 import { useIsPhone } from '~/utils/compose/media'
@@ -20,6 +20,9 @@ import type { SendResult } from '~/utils/compose/send-notice-utils'
 import { getSheetViewportStyle } from '~/utils/compose/sheet-viewport-utils'
 import { AUTH_SESSION_CHANGED_EVENT } from '~/utils/auth-client'
 import { clearMessageDetailCache } from '~/utils/messages/detail-cache'
+import { uploadDraftAttachmentFiles } from '~/utils/compose/attachment-upload'
+import { sniffMimeType } from '~/utils/compose/file-type-utils'
+import { planAttachmentDelivery } from '#lib/email/attachment-limits'
 
 const props = withDefaults(defineProps<{
   mode?: 'page' | 'popup'
@@ -55,7 +58,13 @@ const quotedHtml = ref<string | null>(null)
 const attachments = shallowRef<ComposeAttachment[]>([])
 // Attachments the draft already holds server-side (a forwarded message's files).
 const storedAttachments = ref<ComposeStoredAttachment[]>([])
-const attachmentPolicy = ref<ComposeAttachmentPolicy>({ maxMb: 25, cloudThresholdBytes: 3_000_000 })
+const attachmentPolicy = ref<ComposeAttachmentPolicy>({ maxMb: 100, multipartThresholdBytes: 1024 * 1024, mimeBudgetBytes: 14_936_000 })
+/** Upload progress (0 to 100) by attachment id, present only while that file is uploading. */
+const uploadProgress = ref<Record<string, number>>({})
+/** Why an attachment did not upload, by attachment id. */
+const uploadErrors = ref<Record<string, string>>({})
+/** What each pending file really is, read from its first bytes, by attachment id. */
+const detectedTypes = ref<Record<string, string>>({})
 const draggingFiles = ref(false)
 const modalMode = ref(false)
 const minimized = ref(false)
@@ -290,18 +299,11 @@ watch([attachments, bcc, cc, fromAddr, html, loadingDraft, quotedHtml, () => sel
       draftId.value = data.draft.id
       const pending = attachments.value.filter(attachment => !uploadedFiles.has(attachment.file) && !rejectedFiles.has(attachment.file))
       if (agentRevision.value !== null || pending.length === 0) return
-      const body = new FormData()
-      for (const attachment of pending) body.append('attachments', attachment.file)
-      const uploaded = await authFetch(`/api/drafts/${data.draft.id}/attachments`, { method: 'POST', body })
-      const result = (await uploaded.json()) as { attachments?: ComposeStoredAttachment[], error?: string }
-      if (!uploaded.ok) {
-        for (const attachment of pending) rejectedFiles.add(attachment.file)
-        showError(result.error || t('compose.error.draftAttachments'))
-        return
+      try {
+        await uploadAttachmentsToDraft(data.draft.id, pending)
+      } catch (error) {
+        showError(error instanceof Error ? error.message : t('compose.error.draftAttachments'))
       }
-      for (const attachment of pending) uploadedFiles.add(attachment.file)
-      storedAttachments.value = [...storedAttachments.value, ...(result.attachments ?? [])]
-      attachments.value = attachments.value.filter(attachment => !uploadedFiles.has(attachment.file))
     }).catch(() => {
       saveFailed.value = true
     })
@@ -345,26 +347,30 @@ async function onSubmit() {
   // can invalidate the approval snapshot.
   const isAgentDraft = draftId.value !== null && agentRevision.value !== null
   if (isAgentDraft) reviewInProgress = true
+  const flush = pendingSave
   if (saveTimer) clearTimeout(saveTimer)
   pendingSave = null
   loading.value = true
   await saveQueue
+  // A debounced save still waiting on its timer would leave this send's files behind.
+  if (flush && !reviewInProgress) await flush()
   const currentDraftId = draftIdCurrent
+  const remaining = attachments.value.filter(attachment => !uploadedFiles.has(attachment.file) && !rejectedFiles.has(attachment.file))
+  if (remaining.length > 0) {
+    try {
+      if (!currentDraftId) throw new Error(t('compose.error.sendFailed'))
+      await uploadAttachmentsToDraft(currentDraftId, remaining)
+    } catch (error) {
+      loading.value = false
+      return showError(error instanceof Error ? error.message : t('compose.error.sendFailed'))
+    }
+  }
   const unsentAttachments = attachments.value.filter(attachment => !uploadedFiles.has(attachment.file))
   const fullHtml = joinQuotedHtml(html.value, quotedHtml.value)
 
   if (isAgentDraft && draftId.value) {
     const id = draftId.value
     try {
-      if (attachments.value.length > 0) {
-        const body = new FormData()
-        for (const attachment of attachments.value) body.append('attachments', attachment.file)
-        const uploaded = await authFetch(`/api/drafts/${id}/attachments`, { method: 'POST', body })
-        const result = await uploaded.json() as { attachments?: ComposeStoredAttachment[], error?: string }
-        if (!uploaded.ok) throw new Error(result.error || t('compose.error.draftAttachments'))
-        storedAttachments.value = [...storedAttachments.value, ...(result.attachments ?? [])]
-        attachments.value = []
-      }
       const updated = await authFetch(`/api/drafts/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -607,8 +613,42 @@ function addAttachments(files: FileList | null | undefined) {
   if (nextCount > 10) return showError(t('compose.error.maxAttachments'))
   if (nextFiles.some(file => file.size > maxBytes)) return showError(t('compose.error.attachmentSize', { max: attachmentPolicy.value.maxMb }))
   if (totalSize > maxBytes) return showError(t('compose.error.totalSize', { max: attachmentPolicy.value.maxMb }))
-  attachments.value = [...attachments.value, ...nextFiles.map(file => ({ id: crypto.randomUUID(), file }))]
+  const added = nextFiles.map(file => ({ id: crypto.randomUUID(), file }))
+  attachments.value = [...attachments.value, ...added]
+  for (const { id, file } of added) void sniffMimeType(file).then((type) => { detectedTypes.value = { ...detectedTypes.value, [id]: type } })
   if (attachmentInput.value) attachmentInput.value.value = ''
+}
+
+function omitIds<T>(record: Record<string, T>, ids: string[]) {
+  return Object.fromEntries(Object.entries(record).filter(([id]) => !ids.includes(id)))
+}
+
+async function uploadAttachmentsToDraft(targetDraftId: string, files: ComposeAttachment[]) {
+  const pending = files.filter(attachment => !uploadedFiles.has(attachment.file) && !rejectedFiles.has(attachment.file))
+  const pendingIds = pending.map(attachment => attachment.id)
+  uploadErrors.value = omitIds(uploadErrors.value, pendingIds)
+  try {
+    for (const attachment of pending) {
+      uploadProgress.value = { ...uploadProgress.value, [attachment.id]: 0 }
+      // The stored type is what the file really is, not what its name claims.
+      const detected = detectedTypes.value[attachment.id] ?? await sniffMimeType(attachment.file)
+      const upload = detected === attachment.file.type ? attachment.file : new File([attachment.file], attachment.file.name, { type: detected })
+      const stored = await uploadDraftAttachmentFiles(targetDraftId, [upload], attachmentPolicy.value.multipartThresholdBytes, (_file, percent) => {
+        uploadProgress.value = { ...uploadProgress.value, [attachment.id]: percent }
+      })
+      uploadedFiles.add(attachment.file)
+      storedAttachments.value = [...storedAttachments.value, ...stored]
+      attachments.value = attachments.value.filter(item => item.file !== attachment.file)
+      uploadProgress.value = omitIds(uploadProgress.value, [attachment.id])
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : t('compose.error.draftAttachments')
+    const failed = pending.filter(attachment => !uploadedFiles.has(attachment.file))
+    uploadErrors.value = { ...uploadErrors.value, ...Object.fromEntries(failed.map(attachment => [attachment.id, message])) }
+    uploadProgress.value = omitIds(uploadProgress.value, pendingIds)
+    for (const attachment of failed) rejectedFiles.add(attachment.file)
+    throw error
+  }
 }
 
 function removeAttachment(id: string) {
@@ -671,8 +711,23 @@ const title = computed(() => {
 const sendLabel = computed(() => loading.value
   ? t('compose.preparing')
   : scheduledAt.value ? t('compose.schedule') : agentRevision.value !== null ? t('compose.reviewSend') : t('compose.send'))
-const cloudWarning = computed(() => [...attachments.value.map(item => item.file.size), ...storedAttachments.value.map(item => item.size)]
-  .some(size => size > attachmentPolicy.value.cloudThresholdBytes)
+type AttachmentChipItem = { id: string, name: string, size: number, type: string, stored: boolean }
+const chipItems = computed<AttachmentChipItem[]>(() => [
+  ...storedAttachments.value.map(item => ({ id: item.id, name: item.filename, size: item.size, type: item.type, stored: true })),
+  ...attachments.value.map(item => ({ id: item.id, name: item.file.name, size: item.file.size, type: detectedTypes.value[item.id] ?? item.file.type, stored: false })),
+])
+// Which files will go as download cards, using the same plan the send uses (the message text is not counted here).
+const linkedAttachmentIds = computed(() => {
+  const plan = planAttachmentDelivery('cloudflare', chipItems.value.map(item => item.size), 8192, attachmentPolicy.value.directMb)
+  return new Set(chipItems.value.filter((_, index) => plan[index]).map(item => item.id))
+})
+const directChips = computed(() => chipItems.value.filter(item => !linkedAttachmentIds.value.has(item.id)))
+const linkedChips = computed(() => chipItems.value.filter(item => linkedAttachmentIds.value.has(item.id)))
+function removeChip(item: AttachmentChipItem) {
+  if (item.stored) void removeStoredAttachment(item.id)
+  else removeAttachment(item.id)
+}
+const cloudWarning = computed(() => chipItems.value.some(item => item.size > attachmentPolicy.value.mimeBudgetBytes)
   ? t('compose.cloudWarning.will')
   : t('compose.cloudWarning.may'))
 const busy = computed(() => loading.value || loadingDraft.value)
@@ -824,33 +879,32 @@ const iconButton = 'rounded-md p-1.5 hover:bg-elevated disabled:pointer-events-n
         :placeholder="t('compose.bodyPlaceholder')"
       >
         <template #footer>
-          <div v-if="attachments.length > 0 || storedAttachments.length > 0">
-            <div class="flex min-w-0 flex-nowrap gap-2 overflow-x-auto overflow-y-hidden px-3 py-2">
-              <div
-                v-for="attachment in storedAttachments"
-                :key="attachment.id"
-                :title="t('compose.carriedOver')"
-                class="flex max-w-full shrink-0 items-center gap-2 rounded-lg bg-elevated px-2 py-1 text-xs"
-              >
-                <UIcon name="i-lucide-file-text" class="size-4 shrink-0 text-muted" />
-                <span class="max-w-48 truncate">{{ attachment.filename }}</span>
-                <span class="text-muted">{{ formatAttachmentSize(attachment.size) }}</span>
-                <button type="button" class="rounded-full p-1 text-muted hover:bg-accented hover:text-default" @click="removeStoredAttachment(attachment.id)">
-                  <UIcon name="i-lucide-x" class="size-3.5" />
-                  <span class="sr-only">{{ t('compose.removeAttachment') }}</span>
-                </button>
-              </div>
-              <div v-for="attachment in attachments" :key="attachment.id" class="flex max-w-full shrink-0 items-center gap-2 rounded-lg bg-elevated px-2 py-1 text-xs">
-                <UIcon name="i-lucide-file-text" class="size-4 shrink-0 text-muted" />
-                <span class="max-w-48 truncate font-medium">{{ attachment.file.name }}</span>
-                <span class="text-muted">{{ formatAttachmentSize(attachment.file.size) }}</span>
-                <button type="button" class="rounded-full p-1 text-muted hover:bg-accented hover:text-default" @click="removeAttachment(attachment.id)">
-                  <UIcon name="i-lucide-x" class="size-3.5" />
-                  <span class="sr-only">{{ t('compose.removeAttachment') }}</span>
-                </button>
-              </div>
+          <div v-if="chipItems.length > 0">
+            <div v-if="directChips.length > 0" class="flex min-w-0 flex-nowrap gap-2 overflow-x-auto overflow-y-hidden px-3 py-2">
+              <ComposeAttachmentChip
+                v-for="item in directChips"
+                :key="item.id"
+                :item="item"
+                :progress="uploadProgress[item.id]"
+                :error="uploadErrors[item.id]"
+                @remove="removeChip(item)"
+              />
             </div>
             <p class="px-3 pb-2 text-xs text-warning">{{ cloudWarning }}</p>
+          </div>
+        </template>
+        <template #body-end>
+          <!-- Link files end up one under another at the end of the message, so they are drawn there, one per line. -->
+          <div v-if="linkedChips.length > 0" class="flex shrink-0 flex-col items-start gap-2 px-4 pb-3">
+            <ComposeAttachmentChip
+              v-for="item in linkedChips"
+              :key="item.id"
+              :item="item"
+              linked
+              :progress="uploadProgress[item.id]"
+              :error="uploadErrors[item.id]"
+              @remove="removeChip(item)"
+            />
           </div>
         </template>
         <template #toolbar-start>

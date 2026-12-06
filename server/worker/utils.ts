@@ -152,8 +152,7 @@ export function settleFailedInboundMessage(msg: { attempts?: number; retry(optio
 /**
  * Queue handler step for a failed inbound message. On the final attempt (the queue drops the message after
  * it, and the sweeper deletes unreferenced raw mail) the raw object is copied to `dead/` and the message
- * acked. If the copy fails the message is retried as before. (Upstream also configures a dead-letter queue;
- * the fork does not, see docs/PORTING.md.)
+ * acked. If the copy fails, Cloudflare sends the job to the `mailflare-inbound-dlq` dead-letter queue.
  */
 export async function settleInboundFailure(
 	msg: { attempts: number; body: InboundQueueMessage; ack(): void; retry(options: { delaySeconds: number }): void },
@@ -167,7 +166,7 @@ export async function settleInboundFailure(
 		console.error("Inbound mail dead-lettered", { rawR2Key: msg.body.rawR2Key, deadKey: key, recipient: msg.body.to });
 		msg.ack();
 	} catch (deadError) {
-		console.error("Inbound archive copy failed", { rawR2Key: msg.body.rawR2Key, error: deadError });
+		console.error("Inbound archive copy failed; sending the job to the dead-letter queue", { rawR2Key: msg.body.rawR2Key, error: deadError });
 		settleFailedInboundMessage(msg, error);
 	}
 }

@@ -26,7 +26,9 @@ const { mailboxSchema } = await import(pathToFileURL(join(directory, "entry.mjs"
 
 test("mailbox local parts use the same characters as the other schemas", () => {
 	const input = (localPart) => ({ domainId: "d", localPart });
-	assert.equal(mailboxSchema.safeParse(input("john.doe+tag")).success, true);
+	assert.equal(mailboxSchema.safeParse(input("john.doe")).success, true);
+	// "+" is reserved for tags (upstream d62a8953).
+	assert.equal(mailboxSchema.safeParse(input("john.doe+tag")).success, false);
 	assert.equal(mailboxSchema.safeParse(input("bob smith")).success, false);
 	assert.equal(mailboxSchema.safeParse(input("a@b")).success, false);
 });

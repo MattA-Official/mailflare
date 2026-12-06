@@ -75,6 +75,7 @@ const visibleCount = ref(0)
 const actionsRef = ref<HTMLDivElement | null>(null)
 const sourceOpen = ref(false)
 const snoozeOpen = ref(false)
+const labelsOpen = ref(false)
 const listHref = computed(() => visibility.value.backHref)
 const autoAdvance = useAutoAdvance(() => props.messageId)
 
@@ -307,6 +308,9 @@ const inlineActions = computed<InlineAction[]>(() => {
     group: 'primary',
     destructive: canDeleteForever.value,
   })
+  if (props.mailboxId) {
+    actions.push({ id: 'labels', label: t('navigation.folders'), icon: 'i-lucide-tag', onSelect: () => { labelsOpen.value = true }, group: 'secondary' })
+  }
   if (notes) {
     const noteCount = notes.notes.value.length
     actions.push({
@@ -411,5 +415,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     </div>
     <MessagesMessageSourceDialog v-model:open="sourceOpen" :message-id="messageId" />
     <MessagesSnoozeModal v-model:open="snoozeOpen" :message-id="messageId" />
+    <LabelsMessageLabelsDialog v-if="mailboxId" v-model:open="labelsOpen" :message-id="messageId" :mailbox-id="mailboxId" />
   </div>
 </template>

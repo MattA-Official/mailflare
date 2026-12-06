@@ -7,7 +7,7 @@ import type { CustomFolderSummary, MessageFolderConfig } from '~/utils/messages/
 
 export function useCustomFolderConfig(folderId: MaybeRefOrGetter<string>) {
   const { selectedMailbox } = useSelectedMailbox()
-  const folderName = ref('Folder')
+  const folderName = ref('Label')
 
   watch(() => [toValue(folderId), selectedMailbox.value?.id] as const, ([id, mailboxId], _previous, onCleanup) => {
     if (!mailboxId) return

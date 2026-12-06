@@ -6,6 +6,7 @@ import { effectiveGroupIds, mailboxReachedGroupIds } from "#lib/groups/hierarchy
 import type { SessionUser } from "#lib/auth/types";
 import type { MailboxAccessLevel, MailboxPermission } from "./types";
 import { inboxPrincipalId } from "./principals";
+import { autoReplyWindowColumns } from "./auto-reply-window";
 
 const permissionRank: Record<MailboxPermission, number> = {
 	read_only: 1,
@@ -89,6 +90,7 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 		autoReplyEnabled: mailboxes.autoReplyEnabled,
 		autoReplySubject: mailboxes.autoReplySubject,
 		autoReplyBody: mailboxes.autoReplyBody,
+		...autoReplyWindowColumns(),
 		useAllDomains: mailboxes.useAllDomains,
 			avatarKey: mailboxes.avatarKey,
 			type: mailboxes.type,
@@ -127,6 +129,7 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 		autoReplyEnabled: mailboxes.autoReplyEnabled,
 		autoReplySubject: mailboxes.autoReplySubject,
 		autoReplyBody: mailboxes.autoReplyBody,
+		...autoReplyWindowColumns(),
 		useAllDomains: mailboxes.useAllDomains,
 			avatarKey: mailboxes.avatarKey,
 			type: mailboxes.type,
@@ -157,6 +160,7 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 			autoReplyEnabled: mailboxes.autoReplyEnabled,
 			autoReplySubject: mailboxes.autoReplySubject,
 			autoReplyBody: mailboxes.autoReplyBody,
+			...autoReplyWindowColumns(),
 			useAllDomains: mailboxes.useAllDomains,
 			avatarKey: mailboxes.avatarKey,
 			type: mailboxes.type,

@@ -17,6 +17,7 @@ import { getMailboxUpdateValues, selectMailboxById } from "./utils";
 import { canManageUserAccount } from "#lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "#lib/auth/origin";
 import { canManageSharedInboxAccess } from "./access/utils";
+import { updateWithoutMissingWindow } from "#lib/mailboxes/auto-reply-window";
 
 export async function GET(request: Request, { params }: MailboxRouteParams) {
 	const { id } = await params;
@@ -67,7 +68,12 @@ export async function PATCH(request: Request, { params }: MailboxRouteParams) {
 		return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
 	}
 
-	const updateValues = getMailboxUpdateValues(parsed.data);
+	const updateValues = getMailboxUpdateValues(parsed.data, existing);
+	const autoReplyStartAt = "autoReplyStartAt" in updateValues ? updateValues.autoReplyStartAt : existing.autoReplyStartAt;
+	const autoReplyEndAt = "autoReplyEndAt" in updateValues ? updateValues.autoReplyEndAt : existing.autoReplyEndAt;
+	if (autoReplyStartAt && autoReplyEndAt && autoReplyStartAt >= autoReplyEndAt) {
+		return NextResponse.json({ error: "The auto-reply end must be after its start" }, { status: 400 });
+	}
 	// Only the primary mailbox carries the account name; renaming any other
 	// mailbox writes to that mailbox alone.
 	if (tracksAccountIdentity(existing, existing.ownerEmail) && "displayName" in parsed.data) {
@@ -99,10 +105,10 @@ export async function PATCH(request: Request, { params }: MailboxRouteParams) {
 		}
 	}
 	if (Object.keys(updateValues).length > 0) {
-		await db
+		await updateWithoutMissingWindow(updateValues, (set) => db
 			.update(mailboxes)
-			.set(updateValues)
-			.where(eq(mailboxes.id, id));
+			.set(set)
+			.where(eq(mailboxes.id, id)));
 	}
 	// Fork-only: a shared inbox's hidden account carries the inbox's name, so invites and
 	// notifications sent on its behalf use the current one.

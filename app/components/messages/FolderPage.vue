@@ -28,6 +28,7 @@ import { dispatchMessageCountsDelta } from '~/utils/messages/row-actions-utils'
 import { getEmptyPageOffset } from '~/utils/messages/page-offset'
 import type { Message } from '~/types/messages'
 import type { MessageFolderConfig, RowMessageAction, SelectedMessage } from '~/utils/messages/types'
+import { setConversationLabel } from '~/utils/labels/client'
 
 const pageSize = 25
 
@@ -78,6 +79,7 @@ const { messages, isLoading, total, limit } = useMessages(
     offset: offset.value,
     read: unreadOnly.value ? 'unread' : 'all',
     group: grouped.value ? 'thread' : undefined,
+    labelId: props.config.labelId,
   }),
   () => !mailboxesLoading.value,
   () => props.config.folderId,
@@ -86,8 +88,9 @@ const { counts, isLoading: countsLoading } = useMessageCounts(() => selectedMail
 // Promotions with every mailbox off is empty by design; say so and point at the setting.
 const promotionsOff = computed(() => props.config.folder === 'promotions' && !mailboxesLoading.value && !countsLoading.value && !hasActivePromotions(counts.value.promotionModes))
 const hasActiveFilters = computed(() => !!query.value.trim())
-const folderCount = computed(() => (props.config.folderId
-  ? counts.value.customFolders[props.config.folderId]
+const labelKey = computed(() => props.config.labelId ?? props.config.folderId)
+const folderCount = computed(() => (labelKey.value
+  ? counts.value.customFolders[labelKey.value]
   : counts.value.folders[props.config.folder]))
 const titleTotal = computed(() => folderCount.value?.total ?? total.value)
 const titleUnread = computed(() => folderCount.value?.unread ?? 0)
@@ -111,7 +114,7 @@ function expandSelectedIds(ids: string[]) {
 // A split-layout list keeps this state in MessagesSplitLayout, which resets it when the list view
 // changes. Standalone lists (drafts) own it here.
 if (!usesSharedListState) {
-  watch(() => [query.value, selectedMailbox.value?.id, props.config.folder, props.config.folderId, unreadOnly.value, grouped.value], () => {
+  watch(() => [query.value, selectedMailbox.value?.id, props.config.folder, props.config.folderId, props.config.labelId, unreadOnly.value, grouped.value], () => {
     offset.value = 0
     selectedMessages.value = []
   })
@@ -129,7 +132,7 @@ useHead({
       ? title.value
       : formatEmailPageTitle({
           location: title.value,
-          inbox: props.config.folder === 'inbox' && !props.config.folderId,
+          inbox: props.config.folder === 'inbox' && !props.config.folderId && !props.config.labelId,
           total: titleTotal.value,
           unread: titleUnread.value,
           emailAddress: mailboxAddress.value,
@@ -229,6 +232,18 @@ async function runSelectedAction(action: BulkMessageAction, folderId?: string) {
   const ids = selectedIds.value
   if (ids.length === 0) return
   if (action === 'delete' && !(await confirmDestructive(getPermanentDeleteConfirmText(expandSelectedIds(ids).length, t)))) return
+  // A label goes on the conversation; the mail stays where it is.
+  if (action === 'folder' && folderId) {
+    pendingBulkAction.value = true
+    try {
+      await Promise.all(expandSelectedIds(ids).map(id => setConversationLabel(id, folderId, true)))
+      selectedMessages.value = []
+    }
+    finally {
+      pendingBulkAction.value = false
+    }
+    return
+  }
 
   pendingBulkAction.value = true
   const previousMessages = messages.value
@@ -408,7 +423,7 @@ function dragIdsFor(messageId: string) {
     </template>
 
     <template #body>
-      <MessagesDueFollowUps v-if="config.folder === 'inbox' && !config.folderId && offset === 0 && !mailboxesLoading" :mailbox-id="selectedMailbox?.id" />
+      <MessagesDueFollowUps v-if="config.folder === 'inbox' && !config.folderId && !config.labelId && offset === 0 && !mailboxesLoading" :mailbox-id="selectedMailbox?.id" />
       <div role="list" :aria-label="title" class="divide-y divide-default">
         <MessagesListRow
           v-for="message in messages"

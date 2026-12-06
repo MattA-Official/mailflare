@@ -124,6 +124,12 @@ export const mailboxes = sqliteTable(
 		autoReplyEnabled: bool("auto_reply_enabled").notNull().default(false),
 		autoReplySubject: text("auto_reply_subject").notNull().default("Out of office"),
 		autoReplyBody: text("auto_reply_body").notNull().default(""),
+		autoReplyStartAt: timestamp("auto_reply_start_at"),
+		autoReplyEndAt: timestamp("auto_reply_end_at"),
+		// Set when the responder is turned on; per-sender throttle rows older
+		// than this no longer count, so toggling it off and back on resets who
+		// has been replied to.
+		autoReplyActivatedAt: timestamp("auto_reply_activated_at"),
 		avatarKey: text("avatar_key"),
 		type: text("type", { enum: ["personal", "shared"] }).notNull().default("personal"),
 		useAllDomains: bool("use_all_domains").notNull().default(true),
@@ -266,6 +272,32 @@ export const folders = sqliteTable(
 		uniqueIndex("folders_mailbox_name_idx").on(t.mailboxId, t.name),
 		index("folders_user_idx").on(t.userId),
 		index("folders_mailbox_idx").on(t.mailboxId),
+	],
+);
+
+/**
+ * A folder row is a label: a named colour on a mailbox. Membership is the
+ * conversation, keyed like conversation notes, and applying one does not set
+ * `messages.folder_id` or take the mail out of the inbox.
+ */
+export const conversationLabels = sqliteTable(
+	"conversation_labels",
+	{
+		id: text("id").primaryKey(),
+		folderId: text("folder_id")
+			.notNull()
+			.references(() => folders.id, { onDelete: "cascade" }),
+		mailboxId: text("mailbox_id")
+			.notNull()
+			.references(() => mailboxes.id, { onDelete: "cascade" }),
+		threadKey: text("thread_key").notNull(),
+		createdAt: timestamp("created_at")
+			.notNull()
+			.$defaultFn(() => new Date()),
+	},
+	(t) => [
+		uniqueIndex("conversation_labels_folder_thread_idx").on(t.folderId, t.threadKey),
+		index("conversation_labels_mailbox_thread_idx").on(t.mailboxId, t.threadKey),
 	],
 );
 
@@ -1626,8 +1658,18 @@ export const appSettings = sqliteTable("app_settings", {
 	/** "release": update on a new package.json version; "commit": update on any new upstream commit. */
 	autoUpdateChannel: text("auto_update_channel", { enum: ["release", "commit"] }).notNull().default("release"),
 	autoUpdateDispatchedVersion: text("auto_update_dispatched_version"),
-	/** CalDAV/CardDAV endpoints (/dav/*) answer only when an administrator turns this on. */
+	/** Largest encoded message (MB) sent with its files attached; bigger files go as download cards. */
+	outboundDirectAttachMb: integer("outbound_direct_attach_mb").notNull().default(20),
+	/** Sentence above the Shared Files cards; off by default, the cards speak for themselves. */
+	sharedFilesNoticeEnabled: bool("shared_files_notice_enabled").notNull().default(false),
+	sharedFilesNoticeText: text("shared_files_notice_text"),
+	sharedFilesLinkDays: integer("shared_files_link_days").notNull().default(30),
+	sharedFilesNoticeLocale: text("shared_files_notice_locale"),
+	sharedFilesCardStyle: text("shared_files_card_style").notNull().default("card"),
+	/** CalDAV (calendar sync) endpoints under /dav/* answer only when an administrator turns this on. The column keeps its original name. */
 	davEnabled: bool("dav_enabled").notNull().default(false),
+	/** CardDAV (contacts sync) endpoints answer only when an administrator turns this on; migration 0115 copies `dav_enabled` into it. */
+	davContactsEnabled: bool("dav_contacts_enabled").notNull().default(false),
 	/** "off" ignores bounce and complaint events, "record" stores them, "enforce" also refuses to send to those recipients. */
 	suppressionMode: text("suppression_mode", { enum: ["off", "record", "enforce"] }).notNull().default("off"),
 	/** Resend webhook for email.bounced and email.complained; separate from the receiving webhook above. */
@@ -1888,6 +1930,7 @@ export const schema = {
 	contacts,
 	contactDetails,
 	folders,
+	conversationLabels,
 	apiKeys,
 	messages,
 	spamTokenStats,

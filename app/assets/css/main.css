@@ -69,3 +69,14 @@
     @apply safe-area;
   }
 }
+
+/* A label keeps the colour the user picked. Dark mode lifts that colour toward white so the chip stays bright.
+   (upstream globals.css) */
+.message-label-chip {
+  color: var(--label-color);
+  background-color: color-mix(in srgb, var(--label-color) 14%, transparent);
+}
+.dark .message-label-chip {
+  color: color-mix(in srgb, var(--label-color) 74%, white);
+  background-color: color-mix(in srgb, color-mix(in srgb, var(--label-color) 55%, white) 22%, transparent);
+}
