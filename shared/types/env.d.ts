@@ -47,6 +47,8 @@ interface CloudflareEnv {
 	AGENT_RATE_LIMIT?: RateLimit;
 	/** Per app-password budget for CalDAV and CardDAV (upstream's DAV_RATE_LIMIT). */
 	DAV_RATE_LIMIT?: RateLimit;
+	/** Per app-password budget for CalDAV and CardDAV writes (upstream's DAV_WRITE_RATE_LIMIT). */
+	DAV_WRITE_RATE_LIMIT?: RateLimit;
 	CF_TOKEN?: string;
 	/** The deployed Worker name; Email Routing rules point at it. */
 	CF_EMAIL_WORKER_NAME?: string;

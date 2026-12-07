@@ -540,7 +540,6 @@ function previewClass(event: CalendarEvent) {
         <template #leading>
           <UDashboardSidebarCollapse class="lg:hidden" />
           <CalendarUpcomingButton :events="events" @select="editEvent" />
-          <CalendarSectionNav />
         </template>
         <template #right>
           <AgentAssistantToggle />

@@ -11,7 +11,7 @@ import { folderColorKeys } from '#lib/folders/color-keys'
 import type { TranslationKey } from '#lib/i18n/types'
 import type { CalendarRepeat } from '#lib/calendar/types'
 import type { CalendarEvent, CalendarMailbox } from '~/types/calendar'
-import { addDays, calendarAnchorDay, defaultCalendarStart, isAllDay, eventEndAfterMinutes, formatLocalDateTime, rescheduleCalendarOccurrence, WEEKDAY_OPTIONS } from '~/utils/calendar/calendar'
+import { addDays, calendarAnchorDay, defaultCalendarStart, expandCalendarEvents, isAllDay, eventEndAfterMinutes, formatLocalDateTime, rescheduleCalendarOccurrence, WEEKDAY_OPTIONS } from '~/utils/calendar/calendar'
 import type { CalendarOccurrenceOverride, CalendarOccurrenceResponse } from '~/utils/calendar/calendar'
 
 const props = defineProps<{
@@ -36,6 +36,12 @@ const repeatInterval = ref(1)
 const repeatWeekday = ref<number | null>(null)
 const repeatWeek = ref<number | null>(null)
 const monthlyMode = ref<'day' | 'weekday'>('day')
+// When the repeat stops: "never", on a date (the last day, inclusive) or after a number of occurrences.
+const endsMode = ref<'never' | 'on' | 'after'>('never')
+const endsOn = ref('')
+const endsAfter = ref(12)
+// An edit leaves the end alone unless the user changed it, so a series ended elsewhere keeps its end.
+const endsTouched = ref(false)
 const reminderMinutes = ref<number | null>(null)
 const startsAt = ref('')
 // For an all-day event, both fields hold dates (with T00:00), and the end is the last day, inclusive.
@@ -87,7 +93,38 @@ const reminderValue = computed({
   get: () => reminderMinutes.value === null ? NO_REMINDER : String(reminderMinutes.value),
   set: (value: string) => { reminderMinutes.value = value === NO_REMINDER ? null : Number(value) },
 })
-const repeatItems = computed(() => (['none', 'daily', 'weekly', 'monthly', 'yearly', 'weekdays'] as const).map(value => ({ label: t(`calendar.repeat.${value}`), value })))
+// "custom" is a rule set in another app: offered only to keep it, never to choose.
+const repeatItems = computed(() => [
+  ...(['none', 'daily', 'weekly', 'monthly', 'yearly', 'weekdays'] as const).map(value => ({ label: t(`calendar.repeat.${value}`), value: value as CalendarRepeat })),
+  ...(editing.value?.repeat === 'custom' ? [{ label: t('calendar.repeat.custom'), value: 'custom' as CalendarRepeat }] : []),
+])
+const endsModeItems = computed(() => [
+  { label: t('calendar.customRepeat.never'), value: 'never' },
+  { label: t('calendar.customRepeat.on'), value: 'on' },
+  { label: t('calendar.customRepeat.after'), value: 'after' },
+])
+const endsModeValue = computed({
+  get: () => endsMode.value,
+  set: (value: string) => {
+    endsMode.value = value as 'never' | 'on' | 'after'
+    endsTouched.value = true
+    if (value === 'on' && !endsOn.value) endsOn.value = (parsedStart.value ? formatLocalDateTime(addDays(parsedStart.value, 30)) : '').slice(0, 10)
+  },
+})
+const endsOnValue = computed({
+  get: () => endsOn.value ? `${endsOn.value}T00:00` : '',
+  set: (value: string) => {
+    endsOn.value = value.slice(0, 10)
+    endsTouched.value = true
+  },
+})
+const endsAfterValue = computed({
+  get: () => endsAfter.value,
+  set: (value: number | null) => {
+    endsAfter.value = Number.isInteger(value) ? Math.min(999, Math.max(1, value as number)) : 1
+    endsTouched.value = true
+  },
+})
 const monthlyModeItems = computed(() => (['day', 'weekday'] as const).map(value => ({ label: t(`calendar.monthlyMode.${value}`), value })))
 const repeatWeekItems = computed(() => (['1', '2', '3', '4', '5', 'last'] as const).map(value => ({ label: t(`calendar.repeatWeek.${value}`), value: value === 'last' ? -1 : Number(value) })))
 const repeatWeekdayItems = computed(() => WEEKDAY_OPTIONS.map(day => ({ label: t(`weekday.${day}` as TranslationKey), value: day as number })))
@@ -139,6 +176,7 @@ function openNew(day: Date, startAt?: Date, endAt?: Date, wholeDays = false) {
   repeatWeekday.value = null
   repeatWeek.value = null
   monthlyMode.value = 'day'
+  resetEnds(null)
   reminderMinutes.value = null
   guests.value = []
   location.value = ''
@@ -162,6 +200,7 @@ function openEdit(event: CalendarEvent) {
   monthlyMode.value = hasNth ? 'weekday' : 'day'
   repeatWeekday.value = hasNth ? event.repeatWeekday ?? null : null
   repeatWeek.value = hasNth ? event.repeatWeek ?? null : null
+  resetEnds(event)
   location.value = event.location ?? ''
   description.value = event.description ?? ''
   allDay.value = isAllDay(event)
@@ -191,6 +230,38 @@ function setAllDay(value: boolean) {
   endsAt.value = formatLocalDateTime(new Date(start.getTime() + 60 * 60_000))
 }
 
+function resetEnds(event: CalendarEvent | null) {
+  // repeatUntil is exclusive: the series ends at midnight after its last day.
+  const until = event?.repeatUntil && event.repeat !== 'custom' ? new Date(event.repeatUntil) : null
+  endsMode.value = until ? 'on' : 'never'
+  endsOn.value = until ? formatLocalDateTime(new Date(until.getTime() - 1)).slice(0, 10) : ''
+  endsAfter.value = 12
+  endsTouched.value = false
+}
+
+/** When the repeat stops (exclusive): undefined leaves a rule set elsewhere alone, null means it never stops, a bad choice is "invalid". */
+function repeatEnd(start: Date, end: Date, interval: number, week: number | null, weekday: number | null, anchorDay: number | null): Date | null | undefined | 'invalid' {
+  if (repeat.value === 'custom') return undefined
+  if (repeat.value === 'none') return null
+  if (!endsTouched.value) return undefined
+  if (endsMode.value === 'never') return null
+  if (endsMode.value === 'on') {
+    const [year, month, day] = endsOn.value.split('-').map(Number)
+    if (!year || !month || !day) return 'invalid'
+    const next = parseUserDateTimeLocal(`${new Date(Date.UTC(year, month - 1, day + 1)).toISOString().slice(0, 10)}T00:00`)
+    return next && next > start ? next : 'invalid'
+  }
+  const count = Math.min(999, Math.max(1, endsAfter.value))
+  const series = { ...(editing.value ?? {}), id: 'ends-after', startsAt: start.toISOString(), endsAt: end.toISOString(), repeat: repeat.value, repeatDays: JSON.stringify(repeatDays.value), repeatInterval: interval, repeatWeekday: week == null ? null : weekday, repeatWeek: week, repeatAnchorDay: anchorDay, repeatUntil: null, rrule: null, excludedOccurrences: '[]', responseStatus: null } as unknown as CalendarEvent
+  const limit = new Date(start.getTime() + 400 * 366 * 86_400_000)
+  const starts = expandCalendarEvents([series], start, limit).map(occurrence => new Date(occurrence.startsAt))
+  return starts.length >= count ? new Date(starts[count - 1]!.getTime() + 1) : null
+}
+
+function sameDay(a: Date, b: Date) {
+  return formatLocalDateTime(a).slice(0, 10) === formatLocalDateTime(b).slice(0, 10)
+}
+
 function toggleRepeatDay(day: number) {
   repeatDays.value = repeatDays.value.includes(day) ? repeatDays.value.filter(value => value !== day) : [...repeatDays.value, day].sort((a, b) => a - b)
 }
@@ -207,9 +278,21 @@ async function save() {
       return
     }
     const movingToPast = Boolean(event && event.repeat !== 'none' && editedStart.getTime() < Date.now() && editedStart.getTime() !== new Date(event.startsAt).getTime())
-    const effectiveFrom = event && event.repeat !== 'none' && !movingToPast ? new Date() : null
+    // A custom repeat that stays custom is edited as a whole series (it cannot be split), so the edit moves the series by the same amount.
+    const keepsCustom = event?.repeat === 'custom' && repeat.value === 'custom'
+    const effectiveFrom = event && event.repeat !== 'none' && !movingToPast && !keepsCustom ? new Date() : null
     let savedStart = editedStart
     let savedEnd = editedEnd
+    if (event && keepsCustom && !movingToPast) {
+      if (!sameDay(editedStart, new Date(event.startsAt))) {
+        toast.add({ title: t('calendar.repeat.customDayLocked'), color: 'error' })
+        return
+      }
+      const shift = editedStart.getTime() - new Date(event.startsAt).getTime()
+      const seriesStart = new Date(event.seriesStartsAt ?? event.startsAt).getTime()
+      savedStart = new Date(seriesStart + shift)
+      savedEnd = new Date(seriesStart + shift + editedEnd.getTime() - editedStart.getTime())
+    }
     if (event && effectiveFrom) {
       const next = rescheduleCalendarOccurrence(event, editedStart, editedEnd, effectiveFrom, overridesFor(event))
       if (!next) {
@@ -230,6 +313,11 @@ async function save() {
     const repeatAnchorDay = event?.repeat === 'monthly' && startsAt.value.slice(0, 10) === formatLocalDateTime(new Date(event.startsAt)).slice(0, 10)
       ? event.repeatAnchorDay ?? calendarAnchorDay(event, new Date(event.seriesStartsAt ?? event.startsAt))
       : calendarAnchorDay(event, editedStart)
+    const repeatUntil = repeatEnd(savedStart, savedEnd, interval, week, weekday, repeatAnchorDay)
+    if (repeatUntil === 'invalid') {
+      toast.add({ title: t('calendar.customRepeat.endInvalid'), color: 'error' })
+      return
+    }
     const result = await api<{ inviteErrors?: string[] }>(event ? `/api/calendar/events/${event.id}` : '/api/calendar/events', {
       method: event ? 'PATCH' : 'POST',
       body: {
@@ -240,6 +328,7 @@ async function save() {
         repeat: repeat.value,
         repeatDays: repeatDays.value,
         repeatAnchorDay,
+        repeatUntil: repeatUntil === undefined ? undefined : repeatUntil?.toISOString() ?? null,
         repeatInterval: interval,
         repeatWeekday: weekday,
         repeatWeek: week,
@@ -366,7 +455,7 @@ function showDurations(event: FocusEvent) {
                 @click="toggleRepeatDay(day)"
               />
             </div>
-            <div v-if="repeat !== 'none'" class="flex items-center gap-2 px-2 pt-1 text-xs text-muted">
+            <div v-if="repeat !== 'none' && repeat !== 'custom'" class="flex items-center gap-2 px-2 pt-1 text-xs text-muted">
               <span>{{ t('calendar.repeatInterval') }}</span>
               <UInputNumber v-model="repeatInterval" :min="1" :max="999" size="xs" class="w-24" :aria-label="t('calendar.repeatInterval')" />
               <span>{{ t(`calendar.intervalUnit.${repeat}` as TranslationKey) }}</span>
@@ -377,6 +466,15 @@ function showDurations(event: FocusEvent) {
             <div v-if="nthWeekday" class="flex flex-wrap items-center gap-2 px-2 pt-1">
               <USelect v-model="repeatWeekValue" :items="repeatWeekItems" size="xs" :aria-label="t('calendar.repeatWeek')" class="w-28" />
               <USelect v-model="repeatWeekdayValue" :items="repeatWeekdayItems" size="xs" :aria-label="t('calendar.repeatWeekday')" class="w-36" />
+            </div>
+            <div v-if="repeat !== 'none' && repeat !== 'custom'" role="group" :aria-label="t('calendar.customRepeat.ends')" class="flex flex-wrap items-center gap-2 px-2 pt-1 text-xs text-muted">
+              <span>{{ t('calendar.customRepeat.ends') }}</span>
+              <USelect v-model="endsModeValue" :items="endsModeItems" size="xs" :aria-label="t('calendar.customRepeat.ends')" class="w-28" />
+              <AppDateTimeInput v-if="endsMode === 'on'" v-model="endsOnValue" date-only :label="t('calendar.customRepeat.on')" />
+              <template v-if="endsMode === 'after'">
+                <UInputNumber v-model="endsAfterValue" :min="1" :max="999" size="xs" class="w-24" :aria-label="t('calendar.customRepeat.after')" />
+                <span>{{ t('calendar.customRepeat.occurrences') }}</span>
+              </template>
             </div>
           </div>
         </div>

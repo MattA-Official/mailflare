@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "d15d572b-3875-4094-8c4b-912c6ea96599",
+  "id": "2e70b38c-935e-423f-abab-8467428e4e9b",
   "prevIds": [
     "c80be8bd-d235-4361-851c-b2dcb06998da"
   ],
@@ -2478,6 +2478,46 @@
     },
     {
       "table": "calendar_events",
+      "name": "rrule",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "calendar_events",
+      "name": "recurrence_id",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "calendar_events",
+      "name": "dav_object_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "calendar_events",
+      "name": "all_day",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "false",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "calendar_events",
       "name": "created_at",
       "type": "integer",
       "notNull": true,
@@ -2720,6 +2760,16 @@
       "table": "contacts",
       "name": "last_seen_at",
       "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "contacts",
+      "name": "dav_card_id",
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -3128,6 +3178,16 @@
     },
     {
       "table": "dav_changes",
+      "name": "resource_name",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "dav_changes",
       "name": "created_at",
       "type": "integer",
       "notNull": true,
@@ -3220,6 +3280,26 @@
       "table": "dav_collections",
       "name": "seeded_at",
       "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "dav_collections",
+      "name": "seed_started_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "dav_collections",
+      "name": "seed_cursor",
+      "type": "text",
       "notNull": false,
       "autoincrement": false,
       "default": null,
@@ -9957,6 +10037,20 @@
       "entityType": "indexes"
     },
     {
+      "table": "calendar_events",
+      "name": "calendar_events_dav_object_idx",
+      "columns": [
+        {
+          "value": "dav_object_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "calendar_invite_tombstones",
       "name": "calendar_invite_tombstones_user_idx",
       "columns": [
@@ -10030,6 +10124,20 @@
       "columns": [
         {
           "value": "user_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "contacts",
+      "name": "contacts_dav_card_idx",
+      "columns": [
+        {
+          "value": "dav_card_id",
           "isExpression": false
         }
       ],
@@ -10162,10 +10270,14 @@
     },
     {
       "table": "dav_calendar_objects",
-      "name": "dav_calendar_objects_user_idx",
+      "name": "dav_calendar_objects_user_size_idx",
       "columns": [
         {
           "value": "user_id",
+          "isExpression": false
+        },
+        {
+          "value": "size",
           "isExpression": false
         }
       ],
@@ -10212,10 +10324,14 @@
     },
     {
       "table": "dav_cards",
-      "name": "dav_cards_user_idx",
+      "name": "dav_cards_user_size_idx",
       "columns": [
         {
           "value": "user_id",
+          "isExpression": false
+        },
+        {
+          "value": "size",
           "isExpression": false
         }
       ],

@@ -30,8 +30,10 @@ export interface CalendarEvent {
   inviteMessageId?: string | null
   /** JSON map of guest address to accepted, tentative or declined. */
   attendeeResponses?: string | null
-  /** (fork) 1 for an all-day event, midnight to midnight. Read it with isAllDay(). */
-  allDay?: unknown
+  /** A whole-day event: starts at midnight of its first day and ends at midnight after its last. Read it with isAllDay(). */
+  allDay?: boolean | number
+  /** RFC 5545 rule of a custom repeat (set in another app); present exactly when `repeat` is "custom". */
+  rrule?: string | null
 }
 
 export type CalendarView = 'month' | 'week' | 'day'

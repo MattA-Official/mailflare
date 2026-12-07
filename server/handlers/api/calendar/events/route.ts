@@ -12,12 +12,11 @@ import { createCalendarInvitation } from "#lib/calendar/utils";
 import { normalizeCalendarColor } from "#lib/calendar/colors";
 import { normalizeReminderMinutes } from "#lib/calendar/reminder-utils";
 import { DEFAULT_REPEAT_DAYS, normalizeCalendarRepeat, normalizeCalendarRepeatDays, normalizeRepeatInterval, normalizeRepeatWeek, normalizeRepeatWeekday } from "#lib/calendar/recurrence";
+import { parseRepeatUntil } from "#lib/calendar/repeat-fields";
 import type { CalendarEventInput } from "./types";
 import { getRequestTimeZone, normalizeTimeZone } from "#lib/time/utils";
 import { chunkIds } from "#lib/calendar/chunks";
 import { authorizeCalendarRequest, calendarKeyCanSendInvitations } from "#lib/calendar/api-auth";
-import { loadAllDayEventIds, setAllDayEvent } from "#lib/calendar/all-day";
-import { readOptionalTable } from "#lib/database-errors";
 import { readJsonObject } from "#lib/http/request";
 
 export async function GET(request: Request) {
@@ -28,12 +27,7 @@ export async function GET(request: Request) {
 	const start = new Date(url.searchParams.get("start") ?? Date.now());
 	const end = new Date(url.searchParams.get("end") ?? start.getTime() + 31 * 86_400_000);
 	const db = getDb(env);
-	const [rows, allDay] = await Promise.all([
-		db.select().from(calendarEvents).where(and(eq(calendarEvents.userId, user.id), lt(calendarEvents.startsAt, end), or(gte(calendarEvents.endsAt, start), ne(calendarEvents.repeat, "none")))).orderBy(calendarEvents.startsAt),
-		loadAllDayEventIds(db, user.id),
-	]);
-	// (fork) allDay: 1 for all-day events.
-	const events = rows.map((event) => ({ ...event, allDay: allDay.has(event.id) ? 1 : 0 }));
+	const events = await db.select().from(calendarEvents).where(and(eq(calendarEvents.userId, user.id), lt(calendarEvents.startsAt, end), or(gte(calendarEvents.endsAt, start), ne(calendarEvents.repeat, "none")))).orderBy(calendarEvents.startsAt);
 	// Additive occurrence data for the expanders: moved/extra occurrences and per-occurrence guest replies.
 	const overrides: Record<string, Array<{ occurrenceMs: number; startsAt: Date; endsAt: Date }>> = {};
 	const occurrenceResponses: Record<string, Array<{ occurrenceMs: number; guest: string; status: string }>> = {};
@@ -43,9 +37,8 @@ export async function GET(request: Request) {
 		const responseRows: Array<{ eventId: string; occurrenceMs: number; guest: string; status: string }> = [];
 		for (const chunk of chunkIds(ids)) {
 			const [chunkOverrides, chunkResponses] = await Promise.all([
-				// (fork) Both tables come from a migration that may not be applied yet.
-				readOptionalTable(() => db.select().from(calendarEventOverrides).where(inArray(calendarEventOverrides.eventId, chunk)), []),
-				readOptionalTable(() => db.select().from(calendarOccurrenceResponses).where(inArray(calendarOccurrenceResponses.eventId, chunk)), []),
+				db.select().from(calendarEventOverrides).where(inArray(calendarEventOverrides.eventId, chunk)),
+				db.select().from(calendarOccurrenceResponses).where(inArray(calendarOccurrenceResponses.eventId, chunk)),
 			]);
 			overrideRows.push(...chunkOverrides);
 			responseRows.push(...chunkResponses);
@@ -71,6 +64,9 @@ export async function POST(request: Request) {
 	const repeatInterval = repeat === "weekdays" ? 1 : normalizeRepeatInterval(input.repeatInterval);
 	const repeatWeekday = normalizeRepeatWeekday(input.repeatWeekday);
 	const repeatWeek = normalizeRepeatWeek(input.repeatWeek);
+	const parsedUntil = parseRepeatUntil(input.repeatUntil);
+	if (parsedUntil === "invalid" || (parsedUntil && parsedUntil <= startsAt)) return NextResponse.json({ error: "Choose an end date after the event starts" }, { status: 400 });
+	const repeatUntil = repeat === "none" ? null : parsedUntil ?? null;
 	if (repeat !== "monthly" && (repeatWeekday != null || repeatWeek != null)) return NextResponse.json({ error: "Weekday repeats are only valid for monthly events" }, { status: 400 });
 	if (repeat === "monthly" && (repeatWeekday == null) !== (repeatWeek == null)) return NextResponse.json({ error: "Set both a weekday and a week for this repeat" }, { status: 400 });
 	// A listed-days repeat steps day by day, so its interval is always 1.
@@ -85,16 +81,13 @@ export async function POST(request: Request) {
 			throw error;
 		}
 	}
-	const event = { id: newId("evt"), userId: user.id, mailboxId: input.mailboxId ?? null, title: input.title.trim(), description: input.description?.trim() ?? "", location: input.location?.trim() ?? "", attendees: JSON.stringify(attendees), color: normalizeCalendarColor(input.color), repeat, repeatDays: JSON.stringify(repeatDays), repeatAnchorDay: repeat === "monthly" && Number.isInteger(input.repeatAnchorDay) && input.repeatAnchorDay! >= 1 && input.repeatAnchorDay! <= 31 ? input.repeatAnchorDay : null, repeatInterval, repeatWeekday, repeatWeek, eventSequence: 0, reminderMinutes: normalizeReminderMinutes(input.reminderMinutes), startsAt, endsAt };
+	const event = { id: newId("evt"), userId: user.id, mailboxId: input.mailboxId ?? null, title: input.title.trim(), description: input.description?.trim() ?? "", location: input.location?.trim() ?? "", attendees: JSON.stringify(attendees), color: normalizeCalendarColor(input.color), repeat, repeatDays: JSON.stringify(repeatDays), repeatAnchorDay: repeat === "monthly" && Number.isInteger(input.repeatAnchorDay) && input.repeatAnchorDay! >= 1 && input.repeatAnchorDay! <= 31 ? input.repeatAnchorDay : null, repeatInterval, repeatWeekday, repeatWeek, repeatUntil, allDay: input.allDay === true, eventSequence: 0, reminderMinutes: normalizeReminderMinutes(input.reminderMinutes), startsAt, endsAt };
 	const savedEvent = { ...event, timeZone: input.timeZone ? normalizeTimeZone(input.timeZone) : getRequestTimeZone(request, user.timeZone) };
 	await getDb(env).insert(calendarEvents).values(savedEvent);
-	// (fork) Before its migration the mark cannot be stored, and the event stays midnight to midnight.
-	const allDay = input.allDay === true && await setAllDayEvent(getDb(env), event.id, true);
 	let inviteErrors: string[] = [];
 	if (attendees.length && input.mailboxId) {
-		const calendarFile = createCalendarInvitation({ title: event.title, description: event.description, location: event.location, startsAt, endsAt, uid: event.id, organizer: input.from || undefined, attendees, sequence: 0, reminderMinutes: event.reminderMinutes, repeat, repeatDays, repeatAnchorDay: event.repeatAnchorDay, repeatUntil: null, repeatInterval, repeatWeekday, repeatWeek, excludedOccurrences: [], overrides: [], allDay, timeZone: savedEvent.timeZone });
+		const calendarFile = createCalendarInvitation({ title: event.title, description: event.description, location: event.location, startsAt, endsAt, uid: event.id, allDay: event.allDay, timeZone: savedEvent.timeZone, organizer: input.from || undefined, attendees, sequence: 0, reminderMinutes: event.reminderMinutes, repeat, repeatDays, repeatAnchorDay: event.repeatAnchorDay, repeatUntil, repeatInterval, repeatWeekday, repeatWeek, excludedOccurrences: [], overrides: [] });
 		inviteErrors = await sendToAttendees(attendees, (to) => sendEmail(env, { userId: user.id, mailboxId: input.mailboxId!, from: input.from ?? "", to, subject: `Invitation: ${event.title}`, text: event.description || `You are invited to ${event.title}.`, attachments: [{ filename: "invite.ics", type: "text/calendar; charset=utf-8", content: calendarFile }] }));
 	}
-	const created = { ...savedEvent, allDay: allDay ? 1 : 0 };
-	return NextResponse.json(inviteErrors.length ? { event: created, inviteErrors } : { event: created });
+	return NextResponse.json(inviteErrors.length ? { event: savedEvent, inviteErrors } : { event: savedEvent });
 }

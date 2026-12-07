@@ -23,7 +23,6 @@ await build({
 	platform: "node",
 	format: "esm",
 	target: "node22",
-	
 	external: ["better-sqlite3", "drizzle-orm", "drizzle-orm/*", "cloudflare:workers", "postal-mime", "mimetext"],
 	logLevel: "silent",
 });

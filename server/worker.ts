@@ -45,6 +45,7 @@ import {
 	MAILFLARE_FORWARDED_HEADER,
 } from "#lib/email/account-forwarding";
 import { processAgentDraftJob } from "#lib/agent/jobs/utils";
+import { ensurePendingColumns } from "#db/pending-columns";
 export { RealtimeHub } from "./realtime/hub";
 
 /** hub:db, hub:blob and hub:kv resolve bindings from globalThis.__env__ outside a request. */
@@ -55,6 +56,8 @@ function bindEnv(env: CloudflareEnv): CloudflareEnv {
 
 export default {
 	async fetch(request: Request, rawEnv: CloudflareEnv, ctx: ExecutionContext) {
+		// (fork) Leave out columns whose migration is not applied yet; see #db/pending-columns.
+		await ensurePendingColumns(rawEnv.DB);
 		// An mta-sts.<domain> host serves the policy file and nothing else of the app.
 		const requestUrl = new URL(request.url);
 		const blocked = guardMtaStsHost({ hostname: requestUrl.hostname, pathname: requestUrl.pathname, method: request.method });
@@ -100,6 +103,7 @@ export default {
 	},
 
 	async email(message: ForwardableEmailMessage, rawEnv: CloudflareEnv, ctx: ExecutionContext) {
+		await ensurePendingColumns(rawEnv.DB);
 		const env = bindEnv(rawEnv);
 		try {
 			if (message.rawSize > 25 * 1024 * 1024) {
@@ -158,6 +162,7 @@ export default {
 	},
 
 	async queue(batch: MessageBatch, rawEnv: CloudflareEnv): Promise<void> {
+		await ensurePendingColumns(rawEnv.DB);
 		const env = bindEnv(rawEnv);
 		// One budget per batch, so the reverse lookups of every DMARC report in it stay within the invocation's subrequests.
 		const reportBudget = createBatchBudget();
@@ -191,6 +196,7 @@ export default {
 	},
 
 	async scheduled(controller: ScheduledController, rawEnv: CloudflareEnv, ctx: ExecutionContext) {
+		await ensurePendingColumns(rawEnv.DB);
 		const env = bindEnv(rawEnv);
 		const now = new Date(controller.scheduledTime);
 		// Both crons run the frequent jobs; the daily ones belong to 02:00 UTC alone (#lib/scheduled/jobs).

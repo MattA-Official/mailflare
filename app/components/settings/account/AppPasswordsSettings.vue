@@ -4,6 +4,7 @@
 // right after creation. Ported from upstream's src/components/settings/app-passwords-settings.tsx.
 import QRCode from 'qrcode'
 import { ClientRequestError } from '#lib/http/client-error'
+import { APPLE_PROFILE_FILE_NAME, buildAppleProfile } from '#lib/dav/apple-profile-utils'
 import type { TranslationKey } from '#lib/i18n/types'
 import { formatUserDate } from '#lib/time/utils'
 import type { AppPasswordList, AppPasswordSummary, CreatedAppPassword } from '~/types/settings/app-passwords'
@@ -40,6 +41,8 @@ const copied = computed(() => (copiedValue.value === null ? null : copiedLabel.v
 const qr = ref<string | null>(null)
 const server = window.location.origin
 
+// The address calendar and contacts apps use: APP_URL when set, else this page's origin.
+const davOrigin = computed(() => list.value?.dav?.origin ?? server)
 const jmapSessionUrl = computed(() => list.value?.jmapSessionUrl ?? `${server}/jmap/session`)
 const protocols = computed(() => chosenProtocols.value ?? list.value?.availableProtocols ?? [])
 const mailboxIds = computed(() => chosenMailboxIds.value ?? (mailboxes.value.length <= MAX_KEY_MAILBOXES
@@ -97,6 +100,22 @@ async function revoke(item: AppPasswordSummary) {
   }
 }
 
+// Built here from the one-time reveal and never sent anywhere.
+function downloadProfile() {
+  const dav = list.value?.dav
+  if (!created.value || !dav) return
+  const xml = buildAppleProfile({ origin: davOrigin.value, userId: dav.userId, username: dav.email, password: created.value.key, calendar: dav.calendarEnabled && dav.calendarSync, contacts: dav.contactsSync, uuid: () => crypto.randomUUID() })
+  const url = URL.createObjectURL(new Blob([xml], { type: 'application/x-apple-aspen-config' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = APPLE_PROFILE_FILE_NAME
+  // Some browsers (Firefox, Safari) ignore a click on a link that is not in the page.
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 function copy(label: string, value: string) {
   copiedLabel.value = label
   void copyText(value)
@@ -136,6 +155,12 @@ function protocolLabel(protocol: string) {
         <img :src="qr" :alt="t('emailClients.qrAlt')" width="240" height="240">
         <p class="text-center text-xs text-neutral-500">
           {{ t('emailClients.qrHint') }}
+        </p>
+      </div>
+      <div v-if="created.protocols.includes('dav') && list?.dav && davOrigin.startsWith('https:')" class="space-y-1">
+        <UButton color="neutral" variant="outline" icon="i-lucide-download" :label="t('appPasswords.dav.profileDownload')" @click="downloadProfile" />
+        <p class="text-xs text-muted">
+          {{ t('appPasswords.dav.profileHint') }}
         </p>
       </div>
       <p class="text-xs text-muted">
@@ -193,6 +218,8 @@ function protocolLabel(protocol: string) {
       </fieldset>
     </form>
     <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" />
+
+    <SettingsAccountDavSyncPanel v-if="list?.dav" :dav="list.dav" :origin="davOrigin" :copied="copied" @copy="copy" />
 
     <section aria-labelledby="app-passwords-list-title" class="space-y-3">
       <h2 id="app-passwords-list-title" class="text-sm font-semibold text-highlighted">
