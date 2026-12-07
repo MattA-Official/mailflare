@@ -155,11 +155,10 @@ function goToEvent(event: { id: string }) {
 
   <UDashboardPanel id="booking">
     <template #header>
-      <UDashboardNavbar :ui="{ title: 'hidden' }">
+      <UDashboardNavbar :title="t('booking.title')">
         <template #leading>
           <UDashboardSidebarCollapse class="lg:hidden" />
           <CalendarUpcomingButton @select="goToEvent" />
-          <CalendarSectionNav />
         </template>
         <template #right>
           <UButton
@@ -172,7 +171,7 @@ function goToEvent(event: { id: string }) {
             :aria-label="t('booking.openPage', { name: username })"
             class="max-sm:hidden"
           />
-          <!-- Icon only on phones, where the header also holds the Bookings/Calendar switch. -->
+          <!-- Icon only on phones, where the header is narrow. -->
           <UButton icon="i-lucide-plus" :aria-label="t('booking.newEvent')" :disabled="!currentUserId" @click="startCreate">
             <span class="max-sm:hidden">{{ t('booking.newEvent') }}</span>
           </UButton>
@@ -185,12 +184,6 @@ function goToEvent(event: { id: string }) {
 
     <template #body>
       <section :aria-label="t('booking.events')" class="mx-auto w-full max-w-5xl space-y-3">
-        <h1 class="sr-only">
-          {{ t('booking.title') }}
-        </h1>
-        <p class="pb-3 text-sm text-muted">
-          {{ t('booking.description') }}
-        </p>
 
         <div v-if="loading" role="status" :aria-label="t('booking.loading')" class="space-y-3">
           <span class="sr-only">{{ t('booking.loadingEllipsis') }}</span>

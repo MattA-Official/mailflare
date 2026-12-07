@@ -118,7 +118,6 @@ test("Email/set does not create a partial draft if a structured attachment is mi
 test("Email/set rejects an oversized upload before reading or saving it", async (t) => {
 	const { ctx, sqlite } = await fixture(t);
 	ctx.env.BUCKET.get = async () => ({
-		// Above the 100 MB default upload cap (raised from 50 MB upstream in 0955fb28).
 		size: 101_000_000,
 		arrayBuffer() { assert.fail("The oversized upload should not be read"); },
 	});

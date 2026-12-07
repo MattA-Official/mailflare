@@ -1,5 +1,7 @@
 import { drizzle } from "drizzle-orm/d1";
 import { schema } from "#db/schema";
+// (fork) Patches Drizzle for columns whose migration may not be applied yet.
+import "#db/pending-columns";
 
 export type AppDatabase = ReturnType<typeof createDb>;
 

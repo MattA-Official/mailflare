@@ -1,4 +1,5 @@
 import bundle from "./bundle.json";
+import { resetPendingColumns } from "#db/pending-columns";
 import type { BundledMigration, MigrationNameRow, MigrationResult, MigrationStatus } from "./types";
 
 // Generated from server/db/migrations/sqlite by scripts/generate-migration-bundle.mjs.
@@ -55,5 +56,7 @@ export async function applyPendingMigrations(db: D1Database): Promise<MigrationR
 		}
 	}
 
+	// (fork) Use the new columns from the next request on.
+	resetPendingColumns();
 	return { ...(await getMigrationStatus(db)), applied };
 }

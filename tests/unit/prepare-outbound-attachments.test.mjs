@@ -12,11 +12,10 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 
 // The database-backed collaborators are replaced; everything else (planner, notice, i18n) is the real code.
 const stubs = {
+	"attachment-policy": `export async function getDirectAttachMb(env) { return env.directAttachMb ?? 20; }
+		export async function getSharedFilesSettings() { return { sharedFilesNoticeEnabled: false, sharedFilesNoticeText: null, sharedFilesLinkDays: 30, sharedFilesNoticeLocale: null, sharedFilesCardStyle: "card", }; }`,
 	"shared-attachments": `export const SHARED_ATTACHMENT_LINK_DAYS = 30;
 		export async function getOrCreateSharedAttachmentUrl(env, id, origin) { env.linked.push(id); return \`\${origin}/api/shared-files/link_\${id}\`; }`,
-	// Fork: upstream falls back to a local SQLite file when there is no binding; here the settings are the defaults.
-	"attachment-policy": `export async function getDirectAttachMb(env) { return env.directMb ?? 20; }
-		export async function getSharedFilesSettings() { return { sharedFilesNoticeEnabled: false, sharedFilesNoticeText: null, sharedFilesLinkDays: 30, sharedFilesNoticeLocale: null, sharedFilesCardStyle: "card" }; }`,
 };
 await build({
 	entryPoints: [join(root, "server/lib/email/cloud-attachment-utils.ts")],
@@ -63,9 +62,9 @@ for (const provider of ["resend", "ses"]) {
 	});
 }
 
-test("Cloudflare attaches a 15.9 MB PDF that used to become a download link", async () => {
-	// Fork: with the direct-attach limit at its 25 MB maximum. At the 20 MB default the encoded PDF (about 21 MB) is a link.
-	const env = makeEnv({ directMb: 25 });
+test("Cloudflare attaches a 15.9 MB PDF when the administrator allows 25 MB attached", async () => {
+	// Encoded it is about 21.5 MB: over the 20 MB default, inside Cloudflare's limit.
+	const env = makeEnv({ directAttachMb: 25 });
 	const pdf = file("report.pdf", 15_900_000, "att_pdf");
 	const out = await prepareOutboundAttachments(env, "cloudflare", [pdf], message);
 	assert.deepEqual(out.attachments, [pdf]);

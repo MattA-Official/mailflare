@@ -235,9 +235,9 @@ test("an alias cannot take an address another mailbox receives on all domains", 
 		UPDATE mailboxes SET use_all_domains=1 WHERE id='m-sam';
 	`);
 	const path = "/api/mailboxes/m-owner/aliases";
-	for (const localPart of ["sam", "s.am"]) {
-		const taken = await aliases.POST(f.request("primary", path, "POST", { localPart, domainId: "three" }), context("m-owner"));
-		assert.equal(taken.status, 409);
+	for (const [localPart, status] of [["sam", 409], ["s.am", 409], ["sam+billing", 400]]) {
+		const refused = await aliases.POST(f.request("primary", path, "POST", { localPart, domainId: "three" }), context("m-owner"));
+		assert.equal(refused.status, status, localPart);
 	}
 	// "+" is reserved for tags (upstream d62a8953).
 	assert.equal((await aliases.POST(f.request("primary", path, "POST", { localPart: "sam+billing", domainId: "three" }), context("m-owner"))).status, 400);

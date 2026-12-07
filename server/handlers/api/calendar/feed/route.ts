@@ -6,8 +6,7 @@ import { authenticateApiKeyValue } from "#lib/api/key-auth";
 import { calendarAccessError } from "#lib/calendar/api-auth";
 import { buildCalendarFeed, type FeedOccurrenceOverride } from "#lib/calendar/feed";
 import { chunkIds } from "#lib/calendar/chunks";
-import { loadAllDayEventIds } from "#lib/calendar/all-day";
-import { readOptionalTable } from "#lib/database-errors";
+import { isOffCalendarResponse } from "#lib/calendar/response-status";
 
 /**
  * Read-only iCalendar subscription. Google Calendar, Outlook and Apple Calendar fetch a URL without
@@ -23,14 +22,13 @@ export async function GET(request: Request) {
 	if (!key || key.scopes.length !== 1 || key.scopes[0] !== "calendar:read") return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });
 	const denied = calendarAccessError(key.user);
 	if (denied) return denied;
-	const db = getDb(env);
-	const [events, allDay] = await Promise.all([db.select().from(calendarEvents).where(eq(calendarEvents.userId, key.user.id)).orderBy(calendarEvents.startsAt), loadAllDayEventIds(db, key.user.id)]);
-	// Invitations still waiting for an answer are not on the calendar yet, so other apps do not see them.
-	const visible = events.filter((event) => event.responseStatus !== "needs-action").map((event) => ({ ...event, repeat: event.repeat, allDay: allDay.has(event.id) }));
+	const events = await getDb(env).select().from(calendarEvents).where(eq(calendarEvents.userId, key.user.id)).orderBy(calendarEvents.startsAt);
+	// Invitations still waiting for an answer, and declined or cancelled events, are not on the calendar, so other apps do not see them.
+	const visible = events.filter((event) => !isOffCalendarResponse(event.responseStatus)).map((event) => ({ ...event, repeat: event.repeat }));
 	const overrides = new Map<string, FeedOccurrenceOverride[]>();
 	if (visible.length) {
 		for (const chunk of chunkIds(visible.map((event) => event.id))) {
-			const rows = await readOptionalTable(() => getDb(env).select().from(calendarEventOverrides).where(inArray(calendarEventOverrides.eventId, chunk)), []);
+			const rows = await getDb(env).select().from(calendarEventOverrides).where(inArray(calendarEventOverrides.eventId, chunk));
 			for (const row of rows) {
 				const list = overrides.get(row.eventId) ?? [];
 				list.push({ occurrenceMs: row.occurrenceMs, startsAt: row.startsAt, endsAt: row.endsAt });

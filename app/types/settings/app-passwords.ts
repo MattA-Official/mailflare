@@ -17,6 +17,25 @@ export type AppPasswordList = {
   availableProtocols: string[]
   /** Full `/jmap/session` URL from APP_URL or the request origin, for apps that do not do /.well-known discovery. */
   jmapSessionUrl?: string
+  /** What the page needs to explain calendar and contacts sync and to build its addresses. */
+  dav: DavStatus
+}
+
+export type DavStatus = {
+  /** Either of the two administrator switches is on. */
+  enabled: boolean
+  /** CalDAV (calendar sync) switch. */
+  calendarSync: boolean
+  /** CardDAV (contacts sync) switch. */
+  contactsSync: boolean
+  userId: string
+  /** The account address, a sensible username for the device. */
+  email: string
+  /** Off for this user means the calendar part answers 403 while contacts still sync. */
+  calendarEnabled: boolean
+  isAdmin: boolean
+  /** APP_URL or the request origin: the address devices use. */
+  origin?: string
 }
 
 export type NewAppPassword = {

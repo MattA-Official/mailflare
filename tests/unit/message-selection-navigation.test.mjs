@@ -183,18 +183,18 @@ test("the folder list stays mounted while reading and after returning to the fol
 
 	const list = container.querySelector('[role="list"]');
 	assert.ok(list, "the folder list is rendered by the layout");
-	assert.equal(list.closest('[aria-hidden="true"]'), null, "the list is exposed while no message is open");
+	assert.ok(list.closest('[aria-hidden="true"]') === null, "the list is exposed while no message is open");
 
 	await act(() => navigate("/inbox/m1"));
 
-	assert.equal(container.querySelector('[role="list"]'), list, "opening a message does not remount the list");
+	assert.ok(container.querySelector('[role="list"]') === list, "opening a message does not remount the list");
 	assert.ok(container.querySelector('[data-testid="message-detail"]'), "the message detail is shown");
-	assert.equal(list.closest('[aria-hidden="true"]'), null, "the split list stays interactive");
+	assert.ok(list.closest('[aria-hidden="true"]') === null, "the split list stays interactive");
 
 	await act(() => navigate("/inbox"));
 
-	assert.equal(container.querySelector('[role="list"]'), list, "returning to the folder does not remount the list");
-	assert.equal(container.querySelector('[data-testid="message-detail"]'), null, "the message detail is closed");
+	assert.ok(container.querySelector('[role="list"]') === list, "returning to the folder does not remount the list");
+	assert.ok(container.querySelector('[data-testid="message-detail"]') === null, "the message detail is closed");
 });
 
 test("a single-column reader keeps the list mounted but hidden", async () => {
@@ -205,12 +205,12 @@ test("a single-column reader keeps the list mounted but hidden", async () => {
 
 	await act(() => navigate("/inbox/m1"));
 
-	assert.equal(container.querySelector('[role="list"]'), list, "opening a message does not remount the list");
+	assert.ok(container.querySelector('[role="list"]') === list, "opening a message does not remount the list");
 	assert.ok(list.closest('[aria-hidden="true"]'), "the hidden list is kept out of the accessibility tree");
 	assert.ok(container.querySelector('[data-testid="message-detail"]'), "the message detail covers the reader");
 
 	await act(() => navigate("/inbox"));
 
-	assert.equal(container.querySelector('[role="list"]'), list, "returning to the folder keeps the same list");
-	assert.equal(list.closest('[aria-hidden="true"]'), null, "the list is exposed again");
+	assert.ok(container.querySelector('[role="list"]') === list, "returning to the folder keeps the same list");
+	assert.ok(list.closest('[aria-hidden="true"]') === null, "the list is exposed again");
 });

@@ -278,13 +278,10 @@ Tick in the PR that lands it. Add rows for anything discovered.
   suggestions add colleagues (below saved and written-to contacts, above senders only heard from) and,
   in compose, groups, which add every direct member.
 
-- (fork) All-day events (Matt, 2026-11-15). Upstream has none of its own; incoming all-day invites
-  were already stored midnight to midnight. The mark lives in its own table, `calendar_event_all_day`
-  (migration `20261115173626_calendar_all_day`), not a column on `calendar_events`, because Drizzle 1.0
-  names every schema column in every insert, so a new column would break all event saves until the
-  migration is applied. `server/lib/calendar/all-day.ts` treats a missing table as "no all-day events"
-  and skips the mark on write. `GET /api/calendar/events` adds `allDay: 0 | 1` to each event and
-  POST/PATCH accept `allDay: boolean`; the iCalendar feed and sent invitations use `VALUE=DATE`.
+- (fork) All-day events (Matt, 2026-11-15) were the fork's own until upstream added them in 08c95b08. The
+  fork's side table `calendar_event_all_day` is gone: migration `20261207070656_calendar_all_day_column`
+  copies its marks into upstream's `calendar_events.all_day` (0116) and drops it. The API now answers
+  `allDay: boolean`, as upstream does.
 
 - (11) No licences. `/api/licenses/*` is gone, there is no licence indicator (workstream 1) and no
   licences page (workstream 8). Every licensed feature is on: `canForwardEmail`, `canCreateShared` and
@@ -679,6 +676,37 @@ Tick in the PR that lands it. Add rows for anything discovered.
   design-system Heading/Field changes, and unused-export clean-ups (271ae1ed, 059865f2) for React files the
   fork does not have. Translations whose placeholders no longer match English were dropped so English shows.
 
+- (upstream 0955fb28..8ff3d2b) CalDAV/CardDAV writes, custom repeats (RRULE), repeat end options and all-day
+  events (63930da7..08c95b08). Migrations 0116 to 0118 add columns to `calendar_events`, `dav_changes`,
+  `contacts` and `dav_collections`. Until they are applied, `#db/pending-columns` (fork-only) keeps every
+  calendar and contact write working: the worker entry checks once per isolate (again each minute while
+  any is missing) which of those columns exist, inserts and updates leave the missing ones out, and reads
+  map D1's column-name literal to the default. All-day events show as midnight-to-midnight events and
+  CalDAV/CardDAV writes find nothing to update until then. Applying migrations clears the check.
+- (upstream 8c932a72) Contacts API edits mirror into the address book; the Gravatar import upstream added
+  to contact creation stays out (Matt's earlier decision). The fork's keep-row-on-delete logic runs after
+  the card is removed.
+- (upstream 53d9137b, 4a28a2eb) App passwords shows the calendar and contacts sync panel
+  (`DavSyncPanel.vue`) and offers the Apple profile download after a DAV password is created.
+- (upstream 6e77ea71) Bookings moved from the calendar header switch to the apps menu, as upstream did; the
+  booking page shows its title in the top bar. `DAV_WRITE_RATE_LIMIT` (namespace 1005) is bound.
+- Tests: the fork's `dav-reports` budget is 13 statements (one more read of the CardDAV switch); the React
+  test of the sync panel is not ported; upstream's tests that compared node:sqlite rows copy them first.
+- Not ported from 0955fb28..8ff3d2b: the Hugeicons-to-Phosphor switch (bff05074; the fork uses Lucide via
+  Nuxt UI), PostgreSQL/MySQL migrations, `docs/caldav-carddav.md` and `scripts/dav-smoke.mjs` (Node self-host
+  material), and the React-only dead-code removals (3087c215).
+
+### UI backlog from upstream 0955fb28..8ff3d2b
+
+- Custom repeat dialog (75d1a342, 08c95b08): upstream's editor builds a custom rule (every N units,
+  monthly by weekday, ends never/on/after) in a dialog. The fork's editor already sets interval and
+  monthly mode inline and now has the end options inline; rules made in another app show as "Custom
+  repeat" and are kept, but cannot be edited here.
+- Admin settings search and the unified top header (6e77ea71): a search box filtering admin settings
+  cards (`admin-search-utils.ts`, `use-settings-filter.ts`).
+- Starred and label view fixes, assistant toggle and composer bar (790bcb80), and the inbox start-up and
+  note preview request reductions (6465bbe5): React-side changes to check against the Vue pages.
+
 ### UI backlog from upstream 4bfd814..df2bcf4
 
 - Message reader request reduction (c8eba9b): the reader asking `/api/messages/:id?view=reader` for the
@@ -717,8 +745,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 
 ## Following upstream
 
-Last ported upstream commit: `0955fb2` feat(attachments): send oversized files as download cards and raise the upload cap (#554) (2026-12-06)
-<!-- upstream-ported: 0955fb28e0876ccac2ada98f7a9499c5c5280f67 -->
+Last ported upstream commit: `8ff3d2b` improve menu style (2026-12-07)
+<!-- upstream-ported: 8ff3d2b3276f89d86a5a182f064777ec65134120 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
