@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "9ba3bd1d-b419-4a96-80af-79da13794295",
+  "id": "c1d6a26b-49b6-45b2-8069-36c82de177cf",
   "prevIds": [
     "2e70b38c-935e-423f-abab-8467428e4e9b"
   ],
@@ -11403,6 +11403,36 @@
         {
           "value": "thread_id",
           "isExpression": false
+        },
+        {
+          "value": "id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "messages",
+      "name": "messages_starred_idx",
+      "columns": [
+        {
+          "value": "mailbox_id",
+          "isExpression": false
+        },
+        {
+          "value": "starred",
+          "isExpression": false
+        },
+        {
+          "value": "\"created_at\" desc",
+          "isExpression": true
+        },
+        {
+          "value": "\"id\" desc",
+          "isExpression": true
         }
       ],
       "isUnique": false,

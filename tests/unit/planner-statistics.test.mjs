@@ -28,8 +28,8 @@ async function fixture(t) {
 
 test("the daily job gives the planner statistics, and the lookups find their own index", async (t) => {
 	const { env, sqlite, plan } = await fixture(t);
-	// The problem being fixed: with no statistics, neither lookup uses the index that serves it.
-	assert.doesNotMatch(plan(LOOKUPS.thread), /messages_thread_idx/);
+	// The problem being fixed: with no statistics, the lookup does not use the index that serves it.
+	// Fork: since 0119 `messages_thread_idx` covers `id`, so SQLite picks it even without statistics; only the raw lookup shows the problem.
 	assert.doesNotMatch(plan(LOOKUPS.raw), /messages_raw_r2_key_idx/);
 	const before = { folderPage: plan(LOOKUPS.folderPage), counts: plan(LOOKUPS.counts) };
 

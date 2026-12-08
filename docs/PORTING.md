@@ -696,6 +696,26 @@ Tick in the PR that lands it. Add rows for anything discovered.
   Nuxt UI), PostgreSQL/MySQL migrations, `docs/caldav-carddav.md` and `scripts/dav-smoke.mjs` (Node self-host
   material), and the React-only dead-code removals (3087c215).
 
+- (upstream 8ff3d2b..12ab561) Faster inbox, counts and message open (9fb81534, e43f8721): counts run their
+  queries in parallel, label lookups start from the labels, and `getMessageWithAccess` reads a message and its
+  mailbox in one query. In the fork that join selects the mailbox through `mailboxRowColumns()`, so the 0112
+  columns cannot fail it, and the shared-inbox check stays the fork's (groups, no team-sharing switch).
+  Migration 0119 only adds indexes (`messages_starred_idx`, a covering `messages_thread_idx`), so nothing
+  waits on it; `planner-statistics` no longer expects the thread lookup to miss its index without statistics.
+- (upstream 332612e5) On phones, fields use 16px text so iOS does not zoom on focus, and the compose sheet
+  measures `documentElement.clientHeight` so it stays above the keyboard.
+- Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
+  section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
+
+### UI backlog from upstream 8ff3d2b..12ab561
+
+- Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): rows split by dividers, autosave instead of Save
+  buttons, choice pickers, a settings search and an Appearance page.
+- Reply, forward and reader toolbar redesign with a reply bar under the message (adc3e1fb).
+- Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
+  composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
+- Mobile toasts and Compose button placement (c89ce3d8).
+
 ### UI backlog from upstream 0955fb28..8ff3d2b
 
 - Custom repeat dialog (75d1a342, 08c95b08): upstream's editor builds a custom rule (every N units,
@@ -745,8 +765,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 
 ## Following upstream
 
-Last ported upstream commit: `8ff3d2b` improve menu style (2026-12-07)
-<!-- upstream-ported: 8ff3d2b3276f89d86a5a182f064777ec65134120 -->
+Last ported upstream commit: `12ab561` Merge pull request #421 from weidhaus/fix/ios-focus-zoom-compose-sheet (2026-12-08)
+<!-- upstream-ported: 12ab561edfafdcd7ab913216e0e5cf353a50bcd7 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
