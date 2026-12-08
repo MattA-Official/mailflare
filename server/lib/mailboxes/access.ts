@@ -1,12 +1,12 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { AppDatabase } from "#db";
-import { domains, groupMembers, mailboxAccess, mailboxGroupAccess, mailboxes, users } from "#db/schema";
+import { domains, groupMembers, mailboxAccess, mailboxGroupAccess, mailboxes, messages, users } from "#db/schema";
 import { getAccountStatus } from "#lib/accounts/deletion-utils";
 import { effectiveGroupIds, mailboxReachedGroupIds } from "#lib/groups/hierarchy";
 import type { SessionUser } from "#lib/auth/types";
 import type { MailboxAccessLevel, MailboxPermission } from "./types";
 import { inboxPrincipalId } from "./principals";
-import { autoReplyWindowColumns } from "./auto-reply-window";
+import { autoReplyWindowColumns, mailboxRowColumns } from "./auto-reply-window";
 
 const permissionRank: Record<MailboxPermission, number> = {
 	read_only: 1,
@@ -25,7 +25,33 @@ export async function getMailboxAccessLevel(
 	mailboxId: string,
 ): Promise<MailboxAccessLevel | null> {
 	const [mailbox] = await db.select().from(mailboxes).where(eq(mailboxes.id, mailboxId)).limit(1);
-	if (!mailbox || mailbox.disabled) return null;
+	return mailbox ? resolveMailboxAccess(db, user, mailbox) : null;
+}
+
+/** A message and the user's access to its mailbox, read in one query. Null when there is no access. */
+export async function getMessageWithAccess(
+	db: AppDatabase,
+	user: Pick<SessionUser, "id" | "role">,
+	messageId: string,
+) {
+	const [row] = await db
+		// (fork) The mailbox columns from a pending migration are selected so a missing one cannot fail the join.
+		.select({ message: messages, mailbox: mailboxRowColumns() })
+		.from(messages)
+		.innerJoin(mailboxes, eq(mailboxes.id, messages.mailboxId))
+		.where(eq(messages.id, messageId))
+		.limit(1);
+	if (!row) return null;
+	const access = await resolveMailboxAccess(db, user, row.mailbox);
+	return access ? { message: row.message, access } : null;
+}
+
+async function resolveMailboxAccess(
+	db: AppDatabase,
+	user: Pick<SessionUser, "id" | "role">,
+	mailbox: MailboxAccessLevel["mailbox"],
+): Promise<MailboxAccessLevel | null> {
+	if (mailbox.disabled) return null;
 
 	const isOwner = mailbox.userId === user.id;
 	if (isOwner) return buildAccess(mailbox, "full_access", true);
@@ -79,7 +105,7 @@ export async function listMailboxSenders(db: AppDatabase, mailbox: Pick<MailboxA
 }
 
 export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<SessionUser, "id" | "email" | "role">) {
-	const ownedRows = await db
+	const ownedQuery = db
 		.select({
 			id: mailboxes.id,
 			userId: mailboxes.userId,
@@ -105,6 +131,7 @@ export async function listAccessibleMailboxes(db: AppDatabase, user: Pick<Sessio
 		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.leftJoin(users, eq(mailboxes.userId, users.id))
 		.where(and(eq(mailboxes.userId, user.id), eq(mailboxes.disabled, false)));
+	const ownedRows = await ownedQuery;
 	const owned = ownedRows
 		.map((row) => {
 			const { avatarKey, ownerLastSignInAt, ownerDisabled, ownerDeletedAt, ...mailbox } = row;
