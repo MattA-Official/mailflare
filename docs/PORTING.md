@@ -765,8 +765,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 
 ## Following upstream
 
-Last ported upstream commit: `12ab561` Merge pull request #421 from weidhaus/fix/ios-focus-zoom-compose-sheet (2026-12-08)
-<!-- upstream-ported: 12ab561edfafdcd7ab913216e0e5cf353a50bcd7 -->
+Last ported upstream commit: `25f2bf3` docs: add the 0.5.8 changelog (2026-12-09)
+<!-- upstream-ported: 25f2bf360e447e683b3635215301d2ed289c7571 -->
 
 The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
