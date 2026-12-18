@@ -18,6 +18,7 @@ const mocks = {
 	"#lib/cloudflare": "export function getEnv(){return {}}",
 	"#lib/auth/cookies": "export async function requireUser(){return globalThis.maskedAliasUser}",
 	"#lib/mailboxes/access": "export async function getMailboxAccessLevel(){return globalThis.maskedAliasAccess} export async function listAccessibleMailboxes(){return []}",
+	"#lib/apps/gate": "export const appGate = (_id, handler) => handler;",
 	"#lib/mailboxes/settings-access": "export async function getMailboxSettingsAccess(){return {canManage:true}}",
 	"#lib/cloudflare-api": `export async function ensureEmailRoutingRuleToWorker(env,zoneId,address){(globalThis.ensuredRoutes??=[]).push(address)}
 		export async function deleteEmailRoutingRuleForAddress(env,zoneId,address){(globalThis.deletedRoutes??=[]).push(address)}`,
@@ -29,7 +30,7 @@ await build({
 			export * as routing from './server/lib/email/routing';
 			export * as addresses from './server/lib/mailboxes/domain-addresses';
 			export * as sender from './server/lib/email/sender';
-			export * as aliasesRoute from './server/handlers/api/mailboxes/[id]/aliases/route';
+			export * as aliasesRoute from './packages/plugin-app-email/src/routes/mailboxes/[id]/aliases/route';
 			export * as schema from './server/db/schema';
 		`,
 		resolveDir: project,
@@ -44,7 +45,8 @@ await build({
 	plugins: [{
 		name: "test-mocks",
 		setup(builder) {
-			builder.onResolve({ filter: /^(next\/server|#db|#lib\/(cloudflare|auth\/cookies|mailboxes\/access|mailboxes\/settings-access|cloudflare-api))$/ }, (args) => ({ path: args.path, namespace: "mock" }));
+			builder.onResolve({ filter: /^(next\/server|#db|#lib\/(cloudflare|apps\/gate|auth\/cookies|mailboxes\/access|mailboxes\/settings-access|cloudflare-api))$/ }, (args) => ({ path: args.path, namespace: "mock" }));
+			builder.onResolve({ filter: /\/settings-access$/ }, () => ({ path: "#lib/mailboxes/settings-access", namespace: "mock" }));
 			builder.onLoad({ filter: /.*/, namespace: "mock" }, (args) => ({ contents: mocks[args.path], loader: "js" }));
 		},
 	}],

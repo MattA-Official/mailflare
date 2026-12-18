@@ -3,8 +3,8 @@ import { test } from "vitest";
 import { as, call, loadRoutes, request, seed } from "./promotions-route-harness.mjs";
 
 const m = await loadRoutes("promotions-navigation", `
-	export * as navigation from "./server/handlers/api/messages/navigation/route.ts";
-	export * as list from "./server/handlers/api/messages/route.ts";
+	export * as navigation from "./packages/plugin-app-email/src/routes/messages/navigation/route.ts";
+	export * as list from "./packages/plugin-app-email/src/routes/messages/route.ts";
 	export { categoryScopeCondition } from "./server/lib/promotions/settings.ts";
 	export { getDb } from "./server/db/index.ts";
 	export { messages } from "./server/db/schema/index.ts";

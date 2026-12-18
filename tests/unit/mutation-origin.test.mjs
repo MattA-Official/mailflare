@@ -78,6 +78,8 @@ const EXEMPT = {
 	"backups/recover/route.ts": "recovery after a failed restore, when no account may be left: proves a server secret and checks the origin",
 	"seed/route.ts": "development seeding, refuses outside a fresh dev database",
 	"backups/recover/route.ts": "pre-session recovery form: same-origin check plus BACKUP_RECOVERY_SECRET, rate limited",
+	"jmap/route.ts": "JMAP: API key or app password (Basic or Bearer), never the session cookie",
+	"well-known/jmap/route.ts": "JMAP discovery: API key or app password, never the session cookie",
 };
 const exemptReason = (relative) => Object.entries(EXEMPT).find(([prefix]) => relative === prefix || (prefix.endsWith("/") && relative.startsWith(prefix)))?.[1];
 // Handlers that read the session cookie themselves instead of through getCurrentUser must carry their own check.
@@ -142,7 +144,7 @@ test("the exemption list names real handlers", () => {
 
 test("every cookie-authenticated mutation handler resolves its user through the guarded session helper", () => {
 	assert.ok(handlers.length > 100, "the walk found the handlers");
-	const resolver = /\b(getCurrentUser|requireUser|requireSessionUser|authorizeAdminRequest)\(/;
+	const resolver = /\b(getCurrentUser|requireUser|requireSessionUser|authorizeAdminRequest|requireSharingUser)\(/;
 	const problems = [];
 	for (const { file, relative, methods } of handlers) {
 		if (exemptReason(relative)) continue;
@@ -157,8 +159,9 @@ test("every cookie-authenticated mutation handler resolves its user through the 
 	assert.deepEqual(problems, []);
 });
 
-test("the admin wrapper counted as a guarded resolver really calls requireUser, and the weak same-origin helper is gone", () => {
+test("the wrappers counted as guarded resolvers really call requireUser, and the weak same-origin helper is gone", () => {
 	assert.match(readFileSync(join(api, "admin", "migrations", "utils.ts"), "utf8"), /export async function authorizeAdminRequest[\s\S]*?requireUser\(env, request\)/);
+	assert.match(readFileSync(join(root, "server", "lib", "mailboxes", "sharing.ts"), "utf8"), /export async function requireSharingUser[\s\S]*?requireUser\(env, request\)/);
 	assert.doesNotMatch(readFileSync(join(root, "server", "lib", "auth", "accounts.ts"), "utf8"), /isSameOrigin\b/);
 	for (const file of walk(api)) assert.doesNotMatch(readFileSync(file, "utf8"), /headers\.get\("Origin"\)\s*!==\s*new URL\(request\.url\)\.origin/, `${file} compares Origin to request.url itself`);
 });

@@ -19,3 +19,4 @@ server/generated/
 public/app-icons/
 packages/*/.guard
 packages/*/server/api/
+packages/*/server/routes/

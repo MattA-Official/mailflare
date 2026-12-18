@@ -16,7 +16,7 @@ await build({
 			export { clearApiKeyVerificationCache } from "./server/lib/api/find-api-key.ts";
 			export { authenticateApiRequest } from "./server/lib/api/key-auth.ts";
 			export { authenticateAppPassword, authenticateAppPasswordRequest, availableAppPasswordProtocols, isSecureAppPasswordTransport } from "./server/lib/auth/app-passwords.ts";
-			export { handleJmapRequest } from "./server/lib/jmap/handler.ts";
+			export { handleJmapRequest } from "./packages/plugin-app-email/src/jmap/handler.ts";
 			export { appPasswordGuessKey } from "./server/lib/auth/app-passwords.ts";
 			export { deleteUserSessions } from "./server/lib/auth/session.ts";
 			export { API_KEY_SCOPES, APP_PASSWORD_PROTOCOLS } from "./server/lib/api/scopes.ts";

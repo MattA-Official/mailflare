@@ -19,7 +19,7 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
 	stdin: {
-		contents: `export { SUPPORTED_CAPABILITIES, validateRequest } from "./server/lib/jmap/processor.ts";`,
+		contents: `export { SUPPORTED_CAPABILITIES, validateRequest } from "./packages/plugin-app-email/src/jmap/processor.ts";`,
 		resolveDir: root,
 		sourcefile: "jmap-capabilities-test-entry.js",
 	},

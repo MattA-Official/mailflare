@@ -4,12 +4,12 @@ import { test, onTestFinished } from "vitest";
 import { DELEGATE, OWNER, as, call, loadRoutes, request, seed } from "./promotions-route-harness.mjs";
 
 const m = await loadRoutes("promotions-subscriptions-api", `
-	export * as list from "./server/handlers/api/subscriptions/route.ts";
-	export * as trash from "./server/handlers/api/subscriptions/trash/route.ts";
-	export * as unsubscribe from "./server/handlers/api/messages/[messageId]/unsubscribe/route.ts";
+	export * as list from "./packages/plugin-app-email/src/routes/subscriptions/route.ts";
+	export * as trash from "./packages/plugin-app-email/src/routes/subscriptions/trash/route.ts";
+	export * as unsubscribe from "./packages/plugin-app-email/src/routes/messages/[messageId]/unsubscribe/route.ts";
 	export { MAX_SWEEP_ROWS, SWEEP_WINDOW_DAYS } from "./server/lib/promotions/subscriptions-utils.ts";
 `, {
-	"#lib/security/public-url": "export const isPublicHttpsUrl = () => true; export async function assertResolvesPublic() {}",
+	"#lib/security/public-url": "export const isPublicHttpsUrl = () => true; export const PUBLIC_HTTPS_URL_MESSAGE = \"\"; export async function assertResolvesPublic() {}",
 	"#lib/email/outbound-provider": "export async function getOutboundProviderConfig() { return {}; } export async function sendThroughProvider() { if (globalThis.__mailFails) throw new Error('smtp down'); globalThis.__sent = (globalThis.__sent ?? 0) + 1; }",
 });
 const DAY = 86_400;

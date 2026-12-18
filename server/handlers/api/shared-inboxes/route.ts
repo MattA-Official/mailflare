@@ -7,7 +7,7 @@ import { getDb } from "#db";
 import { domains, groups, mailboxAccess, mailboxGroupAccess, mailboxManagers, mailboxes, users } from "#db/schema";
 import { getAccountPurgeDate } from "#lib/accounts/deletion-utils";
 import { canManageSharedInbox } from "#lib/groups/permissions";
-import { requireSharingUser } from "#handlers/api/mailboxes/[id]/access/utils";
+import { requireSharingUser } from "#lib/mailboxes/sharing";
 
 export async function GET(request: Request) {
 	const access = await requireSharingUser(request);

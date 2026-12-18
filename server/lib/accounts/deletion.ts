@@ -1,14 +1,12 @@
 import { and, eq, inArray, isNotNull, lte } from "drizzle-orm";
 import { getDb } from "#db";
-import { domains, mailboxes, messageAttachments, messages, sessions, users } from "#db/schema";
+import { domains, sessions, users } from "#db/schema";
 import { canManageDomains, canManageUsers, isPrimaryAdmin } from "#lib/auth/admin";
 import type { SessionUser } from "#lib/auth/types";
 import { emitAccountEvent } from "#lib/apps/registers";
-import { removeMailboxDomainRouting } from "#lib/mailboxes/domain-addresses";
 import { avatarKeyFor } from "#handlers/api/profile/avatar/utils";
 import { getAccountPurgeCutoff } from "./deletion-utils";
 import type { DeleteAccountsInput, DeleteAccountsResult } from "./deletion-types";
-import { deleteUnreferencedObjects } from "#lib/drive/shared-objects";
 import { isPersonAccountId } from "#lib/accounts/kind";
 
 const CHUNK = 50;
@@ -93,25 +91,8 @@ export async function restoreAccount(env: CloudflareEnv, actor: SessionUser, id:
 async function purgeAccount(env: CloudflareEnv, account: typeof users.$inferSelect): Promise<void> {
 	const db = getDb(env);
 	// Each app cleans up what only it owns, before the rows it looks them up by go away. A failure is recorded and
-	// never stops the purge: the account must stay deletable whatever one app does. Until an app moves into its
-	// package (docs/PORTING.md, "Apps and plugins"), its clean-up below still runs here.
+	// never stops the purge: the account must stay deletable whatever one app does.
 	await emitAccountEvent(env, "user.deleted", { userId: account.id });
-	const owned = await db.select().from(mailboxes).where(eq(mailboxes.userId, account.id));
-	for (const mailbox of owned) {
-		try {
-			await removeMailboxDomainRouting(env, db, mailbox);
-		} catch (error) {
-			console.error("Account purge: could not remove routing", { mailboxId: mailbox.id, error });
-		}
-	}
-	for (const mailbox of owned) {
-		const raw = await db.select({ key: messages.rawR2Key }).from(messages).where(and(eq(messages.mailboxId, mailbox.id), isNotNull(messages.rawR2Key)));
-		const attachments = await db.select({ id: messageAttachments.id, key: messageAttachments.r2Key }).from(messageAttachments).innerJoin(messages, eq(messages.id, messageAttachments.messageId)).where(eq(messages.mailboxId, mailbox.id));
-		const rawKeys = raw.map((row) => row.key).filter((key): key is string => !!key);
-		for (const group of chunks(rawKeys, 500)) await env.BUCKET.delete(group);
-		// Another user's Drive item may share an attachment object.
-		await deleteUnreferencedObjects(env, db, attachments.map((row) => row.key), { attachmentIds: attachments.map((row) => row.id) });
-	}
 	await env.BUCKET.delete(account.avatarKey ?? avatarKeyFor(account.id));
 	await db.delete(users).where(eq(users.id, account.id));
 }

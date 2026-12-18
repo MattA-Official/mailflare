@@ -67,11 +67,19 @@ for (const area of AREAS) {
   }
 }
 
+// Keys of an app's route table that upstream mounts outside /api (src/app/jmap, src/app/.well-known/jmap).
+const OUTSIDE_API = {
+  'jmap': ['jmap', '[[...segments]]'],
+  'well-known/jmap': ['.well-known', 'jmap'],
+}
+
 const packagesDir = join(root, 'packages')
 for (const name of existsSync(packagesDir) ? readdirSync(packagesDir).sort() : []) {
   const pkg = join(packagesDir, name)
   const toDir = join(pkg, 'server', 'api')
+  const rootDir = join(pkg, 'server', 'routes')
   clean(toDir)
+  clean(rootDir)
   const routesFile = join(pkg, 'src', 'routes.ts')
   // Only an app that exports `./routes` has a route table there (upstream's `appRoutes`); a plugin's own
   // src/routes.ts is its `PluginRoute[]`, served under /api/plugins/<id>/.
@@ -81,7 +89,8 @@ for (const name of existsSync(packagesDir) ? readdirSync(packagesDir).sort() : [
   for (const route of parseRoutesFile(readFileSync(routesFile, 'utf8'), relative(root, routesFile))) {
     const modulePath = resolve(srcDir, route.module)
     if (![`${modulePath}.ts`, `${modulePath}.tsx`, join(modulePath, 'index.ts')].some(existsSync)) throw new Error(`${relative(root, routesFile)}: ${route.module} does not exist`)
-    writeStubs(toDir, route.path.split('/').filter(Boolean), (target) => {
+    const outside = OUTSIDE_API[route.path]
+    writeStubs(outside ? rootDir : toDir, outside ?? route.path.split('/').filter(Boolean), (target) => {
       const path = relative(dirname(target), modulePath).replace(/\\/g, '/')
       return path.startsWith('.') ? path : `./${path}`
     })

@@ -6,14 +6,7 @@ import { runScheduledDatabaseBackup } from "#lib/backups/runner";
 import { runDavChangeRetention } from "#lib/dav/changes";
 import { runDeliverabilityDaily } from "#lib/deliverability/daily";
 import { runDomainDeletions } from "#lib/domains/deletion";
-import { sweepOrphanedRawMail } from "#lib/email/raw-sweeper";
-import { runTrashRetention } from "#lib/email/trash-retention";
-import { runFollowUpReminders } from "#lib/follow-ups/service";
 import { sweepImportJobs } from "#lib/import/jobs";
-import { runJmapChangeRetention } from "#lib/jmap/changes";
-import { pruneJmapQueryCache } from "#lib/jmap/query-cache-store";
-import { pruneExpiredMessageActionUndoClaims } from "#lib/messages/actions/claims";
-import { runPromotionsBackfill } from "#lib/promotions/backfill";
 import type { ScheduledJob } from "./jobs-types";
 import { refreshPlannerStatistics } from "./planner-statistics";
 
@@ -28,16 +21,11 @@ import { refreshPlannerStatistics } from "./planner-statistics";
 export function frequentJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
 	return [
 		{ name: "Agent maintenance", run: () => runAgentMaintenance(env) },
-		{ name: "Trash retention", run: () => runTrashRetention(env, now) },
 		{ name: "Scheduled domain removals", run: () => runDomainDeletions(env, now) },
-		{ name: "Follow-up reminders", run: () => runFollowUpReminders(env, now) },
-		// Its daily row budget assumes one run per five minutes.
-		{ name: "Promotions backfill", run: () => runPromotionsBackfill(env, now), everyFiveMinutes: true },
 		{ name: "Import job sweep", run: () => sweepImportJobs(env, now) },
-		{ name: "Undo claim prune", run: () => pruneExpiredMessageActionUndoClaims(env, now) },
 		// Takes a small slice per run (one collection, 90 rows), so it runs on every tick.
 		{ name: "DAV change retention", run: () => runDavChangeRetention(env, now) },
-		// Recurring tasks the apps register (`app.jobs`); only apps that are built and on run.
+		// Recurring tasks the apps register (`app.jobs`: Email, Calendar, Contacts, Drive); only apps that are built and on run.
 		{ name: "App jobs", run: () => runAppJobs(env, now, "frequent") },
 		{ name: "App jobs (every five minutes)", run: () => runAppJobs(env, now, "spaced"), everyFiveMinutes: true },
 	];
@@ -49,10 +37,7 @@ export function dailyJobs(env: CloudflareEnv, now: Date): ScheduledJob[] {
 		{ name: "Scheduled backup", run: () => runScheduledDatabaseBackup(env, now) },
 		{ name: "Account retention", run: () => runAccountRetention(env, now) },
 		{ name: "Expired auth row purge", run: () => purgeExpiredAuthRows(env, now) },
-		{ name: "JMAP change retention", run: () => runJmapChangeRetention(env, now) },
 		{ name: "Deliverability daily job", run: () => runDeliverabilityDaily(env, now) },
-		{ name: "Raw mail sweep", run: () => sweepOrphanedRawMail(env, now) },
-		{ name: "JMAP query cache prune", run: () => pruneJmapQueryCache(env, now) },
 		{ name: "Query planner statistics", run: () => refreshPlannerStatistics(env) },
 		{ name: "App daily jobs", run: () => runAppJobs(env, now, "daily") },
 	];

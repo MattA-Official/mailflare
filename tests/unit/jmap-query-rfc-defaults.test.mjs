@@ -15,7 +15,7 @@ await build({
 			export { SqliteDatabase } from "./tests/unit/helpers/sqlite-database.mjs";
 			export { applyMigrations } from "./tests/unit/helpers/migrate.mjs";
 			export { getDb } from "./server/db/index.ts";
-			export { processRequest } from "./server/lib/jmap/processor.ts";
+			export { processRequest } from "./packages/plugin-app-email/src/jmap/processor.ts";
 		`,
 		resolveDir: root,
 		sourcefile: "jmap-query-rfc-entry.ts",

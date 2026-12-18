@@ -21,7 +21,7 @@ const mocks = {
 };
 await build({
 	entryPoints: {
-		route: join(root, "server/handlers/api/messages/route.ts"),
+		route: join(root, "packages/plugin-app-email/src/routes/messages/route.ts"),
 		inBatches: join(root, "server/lib/db-params.ts"),
 		schema: join(root, "server/db/schema/index.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
@@ -37,7 +37,6 @@ await build({
 	plugins: [{
 		name: "message-route-fixtures",
 		setup(builder) {
-			builder.onResolve({ filter: /^next\/server$/ }, () => ({ path: "next/server.js", external: true }));
 			builder.onResolve({ filter: /^#lib\// }, (args) => args.path in mocks ? { path: args.path, namespace: "mock" } : undefined);
 			builder.onLoad({ filter: /.*/, namespace: "mock" }, (args) => ({ contents: mocks[args.path], loader: "js" }));
 		},

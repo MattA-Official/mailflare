@@ -42,7 +42,7 @@ await build({
 	logLevel: "silent",
 });
 
-// The real tool handlers of src/lib/mcp/server.ts run against a recording MCP
+// The real tool handlers of server/lib/mcp/server.ts and the Email app's tools run against a recording MCP
 // server and stubs for everything outside the note tools, so the scope checks
 // execute exactly as shipped without a JSON-RPC transport.
 const mcpMocks = {
@@ -53,11 +53,9 @@ const mcpMocks = {
 		}
 		export const createMcpHandler = (factory) => factory();
 	`,
-	"#lib/agent/tools": `export const EMAIL_TOOL_NAMES = []; export const emailToolDescriptions = { edit_draft: "" }; export const emailToolSchemas = { edit_draft: { shape: {} } }; export const runEmailTool = () => { throw new Error("not under test"); };`,
 	"#lib/agent/edit-draft": `export const editAgentDraft = () => { throw new Error("not under test"); };`,
 	"#lib/agent/approvals/utils": `export const requestAgentSend = () => { throw new Error("not under test"); }; export const getAgentSendRequest = () => { throw new Error("not under test"); }; export const confirmAgentSend = () => { throw new Error("not under test"); };`,
-	"#lib/email/scheduled": `export const cancelScheduledSend = () => { throw new Error("not under test"); }; export const getScheduledTime = () => { throw new Error("not under test"); };`,
-	"#lib/tools/registry": `export const registerPluginMcpTools = async () => {};`,
+	"#lib/email/scheduled": `export const cancelScheduledSend = () => { throw new Error("not under test"); }; export const getScheduledTime = () => { throw new Error("not under test"); }; export const scheduledMessageCondition = () => undefined;`,
 	"./admin-tools": `export const registerAdminMcpTools = () => {};`,
 };
 await build({

@@ -24,14 +24,14 @@ await build({
 			export { deleteAccounts } from "./server/lib/accounts/deletion.ts";
 			export * as membersRoute from "./server/handlers/api/groups/[id]/members/route.ts";
 			export * as groupsRoute from "./server/handlers/api/groups/route.ts";
-			export * as accessRoute from "./server/handlers/api/mailboxes/[id]/access/route.ts";
-			export * as summaryRoute from "./server/handlers/api/mailboxes/[id]/access-summary/route.ts";
-			export * as detail from "./server/handlers/api/mailboxes/[id]/route.ts";
+			export * as accessRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/access/route.ts";
+			export * as summaryRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/access-summary/route.ts";
+			export * as detail from "./packages/plugin-app-email/src/routes/mailboxes/[id]/route.ts";
 			export * as domainRoute from "./server/handlers/api/domains/[id]/route.ts";
 			export * as accountsRoute from "./server/handlers/api/accounts/route.ts";
 			export * as sharedInboxesRoute from "./server/handlers/api/shared-inboxes/route.ts";
 			export * as restoreRoute from "./server/handlers/api/shared-inboxes/[id]/restore/route.ts";
-			export * as inboxSettingsRoute from "./server/handlers/api/mailboxes/[id]/inbox-settings/route.ts";
+			export * as inboxSettingsRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/inbox-settings/route.ts";
 		`,
 		resolveDir: root,
 		sourcefile: "inbox-principals-test-entry.ts",

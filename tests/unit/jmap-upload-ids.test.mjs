@@ -15,8 +15,8 @@ async function bundle(entry, outfile) {
 	return import(pathToFileURL(join(outDir, outfile)).href);
 }
 
-const { storeUpload, readUpload, readBlob } = await bundle("server/lib/jmap/blobs.ts", "blobs.mjs");
-const { decodeBlobId } = await bundle("server/lib/jmap/ids.ts", "ids.mjs");
+const { storeUpload, readUpload, readBlob } = await bundle("packages/plugin-app-email/src/jmap/blobs.ts", "blobs.mjs");
+const { decodeBlobId } = await bundle("packages/plugin-app-email/src/jmap/ids.ts", "ids.mjs");
 // (fork) An in-memory stand-in for R2; upstream used its Node FileBucket, which the fork does not have.
 function memoryBucket() {
 	const objects = new Map();

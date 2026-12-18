@@ -24,7 +24,7 @@ async function bundle(entry, outfile) {
 	return import(pathToFileURL(join(outDir, outfile)).href);
 }
 
-const changes = await bundle("server/lib/jmap/changes-utils.ts", "changes-utils.mjs");
+const changes = await bundle("packages/plugin-app-email/src/jmap/changes-utils.ts", "changes-utils.mjs");
 const push = await bundle("server/lib/push/native-crypto.ts", "native-crypto.mjs");
 
 test("JMAP states round-trip and reject other formats", () => {

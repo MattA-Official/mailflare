@@ -21,15 +21,15 @@ await build({
 			export * as groupsRoute from "./server/handlers/api/groups/route.ts";
 			export * as groupRoute from "./server/handlers/api/groups/[id]/route.ts";
 			export * as membersRoute from "./server/handlers/api/groups/[id]/members/route.ts";
-			export * as groupAccessRoute from "./server/handlers/api/mailboxes/[id]/group-access/route.ts";
-			export * as accessRoute from "./server/handlers/api/mailboxes/[id]/access/route.ts";
-			export * as detail from "./server/handlers/api/mailboxes/[id]/route.ts";
+			export * as groupAccessRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/group-access/route.ts";
+			export * as accessRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/access/route.ts";
+			export * as detail from "./packages/plugin-app-email/src/routes/mailboxes/[id]/route.ts";
 			export * as mineRoute from "./server/handlers/api/groups/mine/route.ts";
-			export * as summaryRoute from "./server/handlers/api/mailboxes/[id]/access-summary/route.ts";
+			export * as summaryRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/access-summary/route.ts";
 			export * as driveSharesRoute from "./packages/plugin-app-drive/src/routes/drive/items/[id]/shares/route.ts";
 			export * as driveItemsRoute from "./packages/plugin-app-drive/src/routes/drive/items/route.ts";
 			export { getDriveRole, getDriveItem } from "./server/lib/drive/access.ts";
-			export * as managersRoute from "./server/handlers/api/mailboxes/[id]/managers/route.ts";
+			export * as managersRoute from "./packages/plugin-app-email/src/routes/mailboxes/[id]/managers/route.ts";
 			export { deleteAccounts } from "./server/lib/accounts/deletion.ts";
 			export * as subgroupsRoute from "./server/handlers/api/groups/[id]/subgroups/route.ts";
 		`,

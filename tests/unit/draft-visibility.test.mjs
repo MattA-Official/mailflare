@@ -7,12 +7,12 @@ const { app, newDatabase } = await loadApp("draft-visibility", `
 	export { getMessageWithBodyForUser, getMessageMetadataForUser } from "./server/lib/email/inbound.ts";
 	export { getAttachmentForUser } from "./server/lib/email/attachments.ts";
 	export { getMessageThreadForUser } from "./server/lib/email/thread-view.ts";
-	export { emailGet, emailQuery } from "./server/lib/jmap/emails.ts";
-	export { readBlob } from "./server/lib/jmap/blobs.ts";
-	export { currentChangeScope, emailChangesSince, mailboxChangesSince, threadChangesSince } from "./server/lib/jmap/changes.ts";
-	export { buildAllMailboxes } from "./server/lib/jmap/mailboxes.ts";
+	export { emailGet, emailQuery } from "./packages/plugin-app-email/src/jmap/emails.ts";
+	export { readBlob } from "./packages/plugin-app-email/src/jmap/blobs.ts";
+	export { currentChangeScope, emailChangesSince, mailboxChangesSince, threadChangesSince } from "./packages/plugin-app-email/src/jmap/changes.ts";
+	export { buildAllMailboxes } from "./packages/plugin-app-email/src/jmap/mailboxes.ts";
 	export { cancelScheduledSend } from "./server/lib/email/scheduled.ts";
-	export { attachmentBlobId, messageBlobId } from "./server/lib/jmap/ids.ts";
+	export { attachmentBlobId, messageBlobId } from "./packages/plugin-app-email/src/jmap/ids.ts";
 `);
 
 // 'author' (send_on_behalf) wrote the draft in the shared mailbox; 'delegate' can only read it.
@@ -57,7 +57,7 @@ test("JMAP hides another user's draft from queries and gets", async (t) => {
 });
 
 test("the REST list applies the draft predicate", () => {
-	const source = readFileSync(new URL("../../server/handlers/api/messages/route.ts", import.meta.url), "utf8");
+	const source = readFileSync(new URL("../../packages/plugin-app-email/src/routes/messages/route.ts", import.meta.url), "utf8");
 	assert.match(source, /conditions\.push\(draftsVisibleTo\(user\.id\)\)/);
 });
 

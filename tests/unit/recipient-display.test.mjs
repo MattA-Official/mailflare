@@ -7,7 +7,7 @@ import { test } from "vitest";
 import Database from "better-sqlite3";
 import { root } from "./helpers/paths.mjs";
 
-const display = await import("../../server/lib/email/recipient-display.ts");
+const display = await import("../../packages/plugin-app-email/src/system/lib/email/recipient-display.ts");
 const thread = await import("../../app/utils/messages/conversation-thread-utils.ts");
 const contacts = await import("../../server/lib/contacts/utils.ts");
 const notifications = await import("../../server/lib/email/inbound-notification.ts");

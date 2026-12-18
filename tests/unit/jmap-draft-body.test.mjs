@@ -4,8 +4,8 @@ import { memoryBucket } from "./helpers/memory-bucket.mjs";
 import { loadApp, sharedMailboxSeed } from "./helpers/real-db.mjs";
 
 const { app, newDatabase } = await loadApp("jmap-draft-body", `
-	export { storeUpload } from "./server/lib/jmap/blobs.ts";
-	export { processRequest } from "./server/lib/jmap/processor.ts";
+	export { storeUpload } from "./packages/plugin-app-email/src/jmap/blobs.ts";
+	export { processRequest } from "./packages/plugin-app-email/src/jmap/processor.ts";
 `);
 
 async function fixture(t) {

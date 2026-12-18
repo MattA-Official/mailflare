@@ -13,6 +13,7 @@ after(() => {
 	delete globalThis.messagesRouteFixture;
 });
 const mocks = {
+	"#lib/apps/gate": "export const appGate = (_id, handler) => handler;",
 	"#lib/cloudflare": "export function getEnv() { return globalThis.messagesRouteFixture.env; }",
 	"#lib/auth/cookies": "export async function getCurrentUser() { return globalThis.messagesRouteFixture.user; }",
 	"#lib/contacts/service": "export function getContactDisplayNameMap(env, userId, addresses) { return globalThis.messagesRouteFixture.contacts(userId, addresses); }",
@@ -20,7 +21,7 @@ const mocks = {
 };
 await build({
 	entryPoints: {
-		route: join(root, "server/handlers/api/messages/route.ts"),
+		route: join(root, "packages/plugin-app-email/src/routes/messages/route.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 		migrate: join(root, "tests/unit/helpers/migrate.mjs"),
 	},
@@ -35,7 +36,6 @@ await build({
 	plugins: [{
 		name: "message-route-fixtures",
 		setup(builder) {
-			builder.onResolve({ filter: /^next\/server$/ }, () => ({ path: "next/server.js", external: true }));
 			builder.onResolve({ filter: /^#lib\// }, (args) => args.path in mocks ? { path: args.path, namespace: "mock" } : undefined);
 			builder.onLoad({ filter: /.*/, namespace: "mock" }, (args) => ({ contents: mocks[args.path], loader: "js" }));
 		},

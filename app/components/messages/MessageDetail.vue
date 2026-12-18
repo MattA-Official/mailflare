@@ -26,7 +26,7 @@ import {
 } from '~/utils/messages/detail-utils'
 import { markMessageRead } from '~/utils/messages/mark-read'
 import { authFetch } from '~/utils/auth-client'
-import { formatRecipientAddressList, type RecipientAddressStyle } from '#lib/email/recipient-display'
+import { formatRecipientAddressList, type RecipientAddressStyle } from '../../../packages/plugin-app-email/src/system/lib/email/recipient-display'
 import type { NoteEmail } from '~/composables/messages/useConversationNotes'
 import { getConversationSender } from '~/utils/messages/conversation-thread-utils'
 import type { MessageAttachment, MessageDetailResponse } from '~/utils/messages/types'
