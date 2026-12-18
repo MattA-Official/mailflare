@@ -10,8 +10,8 @@
  * - `resolvePlugins()` for nuxt.config.ts, which extends the Nuxt layer of every app in the build (an app left out
  *   brings no pages, components or handlers);
  * - run as a script (`bun run plugins:resolve`, part of `prepare:gen`): checks the import rules and writes
- *   `server/generated/plugins/` (alias `#plugins`, upstream's `src/plugins/generated*`: `generated.ts`, `catalog.json`
- *   and `generated-migrations.json`), gitignored.
+ *   `server/generated/plugins/` (alias `#plugins`, upstream's `src/plugins/generated*`: `generated.ts`, `generated-video.ts`,
+ *   `catalog.json` and `generated-migrations.json`), gitignored.
  */
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
@@ -41,6 +41,8 @@ export function readCatalog(root = defaultRoot) {
 			directory: join(packagesDir, directory),
 			dependencies: Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies }),
 			layer: existsSync(join(packagesDir, directory, "nuxt.config.ts")),
+			// A package that exports `./video` brings a video provider for the Calls app (upstream's `videoProvider`).
+			videoProvider: !!pkg.exports?.["./video"],
 		}];
 	});
 }
@@ -84,7 +86,7 @@ export function resolvePlugins({ root = defaultRoot, env = process.env, warn = c
 async function guardImports(root, plugin) {
 	const { build } = await import("esbuild");
 	const violations = [];
-	const entries = [join(plugin.directory, "src", "index.ts")].filter((file) => existsSync(file));
+	const entries = [join(plugin.directory, "src", "index.ts"), ...(plugin.videoProvider ? [join(plugin.directory, "src", "video.ts")] : [])].filter((file) => existsSync(file));
 	if (!entries.length) return;
 	const coreDependencies = plugin.kind === "app" ? Object.keys(readJson(join(root, "package.json")).dependencies ?? {}) : [];
 	await build({
@@ -187,6 +189,12 @@ export const plugins: PluginDefinition[] = [${selected.map((plugin) => identifie
 			capabilities: capabilities ?? [],
 		};
 	});
+	const video = selected.filter((plugin) => plugin.videoProvider);
+	writeFileSync(join(output, "generated-video.ts"), `// Written by scripts/resolve-plugins.mjs. Video providers for the Calls app. Server only.
+import type { VideoProvider } from "@mailflare/plugin-sdk/video";
+${video.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}/video";\n`).join("")}
+export const videoProviders: VideoProvider[] = [${video.map((plugin) => identifier(plugin.id)).join(", ")}];
+`);
 	// The plugin migrations ledger (server/lib/plugins/migrations.ts) runs these for the apps in the build.
 	const migrationPlugins = selected.filter((plugin) => plugin.tables?.length).map((plugin) => ({ id: plugin.id, tables: plugin.tables, migrations: migrationFiles.get(plugin.id) }));
 	writeFileSync(join(output, "generated-migrations.json"), `${JSON.stringify({ plugins: migrationPlugins }, null, "\t")}\n`);

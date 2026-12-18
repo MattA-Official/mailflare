@@ -776,7 +776,8 @@ https://claude.ai/artifact/YDtszGSR41eCvmynVCFE9W. Status:
 | 3 Contacts | handlers, import, CardDAV area and screens in `packages/plugin-app-contacts`; `dav.areas` register | Done (below) |
 | 4 Calendar + Booking | handlers, reminders, tools (tools register), `calendar.v1`, Booking's own `bookings`, screens in `packages/plugin-app-{calendar,booking}` | Done (below) |
 | 5 Drive | handlers, registers and screens in `packages/plugin-app-drive`, with shared drives | Done (below) |
-| 6 Calls, 7 Email + Launcher + landing, 8 per-app backup and catching up | in that order | To do |
+| 6 Calls | Calls app, `meetings` service, Cloudflare Realtime provider, "Add a video call" on events, `/system/[appId]` | Done (below) |
+| 7 Email + Launcher + landing, 8 per-app backup and catching up | in that order | To do |
 
 How it is built here:
 
@@ -815,8 +816,8 @@ How it is built here:
   `#lib`, `#db` and `#handlers` count as core like upstream's `@/`) and writes `server/generated/plugins/`
   (`generated.ts`, `catalog.json`; alias `#plugins`, upstream's `src/plugins/generated*`). It never downloads a
   plugin: a version in the list must be the one in `packages/`. No list, or an unreadable one, builds every package.
-- **`mailflare.config.json`** lists Email, Calendar, Booking, Drive and Contacts. Calls joins in phase 6 and the
-  Launcher in phase 7; their packages exist but are not built. `entry` is `app-email`.
+- **`mailflare.config.json`** lists Email, Calendar, Booking, Drive, Contacts, Calls and the Cloudflare Realtime
+  provider. The Launcher joins in phase 7; its package exists but is not built. `entry` is `app-email`.
 - **Manifests differ on purpose:** dependencies are `workspace:*`, and `tables`, `files` and `dataRemoval` are left
   out until each app's phase brings its baseline migration (the resolver insists on one for an app that owns tables).
   Email says `required: true` until phase 7 moves it into its package: its code still lives in the system, so
@@ -857,8 +858,7 @@ How it is built here:
   plugin migrations ledger exists (phase 2); booking still works while it is unapplied (`reservationsAvailable`).
   Calendar's `UpcomingPanel` and `UpcomingButton` are global components (`*.global.vue`) so the Booking page
   shows them only when Calendar is built (upstream's `AppSlot`). The calendar DAV area (moved in phase 3) now imports the package's `feed`, `vtimezone` and
-  `repeat-fields`, so Calendar is isolated again. Not ported yet: video calls on events (Calls,
-  phase 6) and hiding the guest field with Email off (needs the visible-apps list, phase 7). A layer's `~/`
+  `repeat-fields`, so Calendar is isolated again. Video calls on events came with Calls (phase 6). Not ported yet: hiding the guest field with Email off (needs the visible-apps list, phase 7). A layer's `~/`
   is the root `app/`, so a moved file imports another moved file by relative path; `nuxt typecheck` covers
   `packages/*/app` through `typescript.tsConfig.include`.
 - **Following upstream.** `port.mjs` maps `packages/**` to the same paths, `src/plugins/` to
@@ -873,7 +873,7 @@ How it is built here:
 Upstream 0.6.0's `src/lib/plugins/{admin,data,data-utils,migrations,owned-tables,shared-sync,list-utils}`,
 `src/lib/system/{overview,checks,checks-utils,versions,types}` and the routes `/api/admin/plugins`,
 `/api/admin/plugins/data`, `/api/admin/system` and `/api/apps`, SQLite only. Screens: `app/pages/plugins.vue`,
-`app/pages/system.vue` (primary admin), linked from the admin menu and overview.
+`app/pages/system/index.vue` (primary admin), linked from the admin menu and overview.
 
 - **Plugin migrations ledger.** `server/lib/plugins/migrations.ts` runs each app's `migrations/sqlite/*.sql`, which
   the resolver now bundles into `server/generated/plugins/generated-migrations.json`, and records them in
@@ -891,10 +891,40 @@ Upstream 0.6.0's `src/lib/plugins/{admin,data,data-utils,migrations,owned-tables
   repository. While the build differs from the choices, the Plugins page shows the file to commit (`listFile`).
   Not yet: "download its data first" (per-app backup, phase 8).
 - **System page** runs the system's checks and each app's `setup.checks`, and shows version compatibility. Not
-  ported: looking up newer versions and releases on GitHub, choosing a release, and the per-app settings screen
-  (`/system/[appId]`; no app has one yet).
+  ported: looking up newer versions and releases on GitHub, and choosing a release. The per-app settings page
+  (`/system/[appId]`) came with Calls (phase 6).
 - **Visible apps.** `/api/apps` answers the apps an account can open; `useVisibleApps()` hides switched-off apps in
   the sidebar and the apps menu (the Launcher and landing rule are phase 7).
+
+### Calls (phase 6)
+
+Upstream 0.6.0's Calls app (`packages/plugin-app-calls`), the `meetings` service (`src/lib/meetings`, now
+`server/lib/meetings`), the routes `/api/calls/{meetings,settings,status}` and
+`/api/calendar/events/[eventId]/video`, and the Cloudflare Realtime provider (`packages/plugin-calls-cloudflare`,
+upstream's `coworkinc/plugin-calls-cloudflare` 1.0.0, the same code). Jitsi and the other non-Cloudflare providers
+are not ported. Setup for an installation: [calls-cloudflare.md](calls-cloudflare.md).
+
+- **Video providers.** A package that exports `./video` is a video provider: the resolver writes
+  `server/generated/plugins/generated-video.ts` (upstream's `src/plugins/generated-video.ts`) and guards that entry's
+  imports too. `bun run routes:generate` now reads a package's `src/routes.ts` only when it exports `./routes`
+  (upstream's `appRoutes`), because a plugin's `src/routes.ts` is its `PluginRoute[]` under `/api/plugins/<id>/`.
+- **Tables.** Calls claims `meeting_links` (created by core migration `20261213212041_add_meeting_links`) with a
+  baseline that the plugin migrations ledger only records on an existing installation.
+- **Calendar.** Creating an event with `videoCall` and a `requestId` makes the room first and puts `Video call: <link>`
+  in the description; a failing provider saves the event and holds the invitations until "Try again"
+  (`POST /api/calendar/events/<id>/video`). Deleting the event closes its room. The editor offers
+  "Add a video call" when `/api/calls/status` says ready.
+- **Screens are Vue.** The Calls page (`/calls`, in the apps sidebar and menu once `/api/apps` lists it), the guest
+  page `/calls/<meeting id>` with its prejoin, call, side panel and control bar (`packages/plugin-calls-cloudflare/app`,
+  on `@cloudflare/realtimekit`, loaded only when a guest joins), and the settings screens. The call screens' words,
+  inline English upstream, are in the provider's `src/strings.json` under `call.*`.
+- **App screens.** Upstream's `pages` export and `AppSlot` are global components here: a layer registers
+  `app/components/app-screen/<App><Screen>.global.vue` (component `AppScreen<App><Screen>`), `<AppScreen app name>`
+  shows it and `useAppScreens().has()` asks for it (`app/utils/app-screens.ts`). Admin → System links an app with a
+  `settings` screen to `/system/<app id>` (switch and settings), which is where Calls' provider choice and the
+  Cloudflare app choice live.
+- **Headers.** `/calls/*` gets upstream's guest-call security headers (camera, microphone and screen sharing allowed,
+  Cloudflare's hosts reachable); `/calls` keeps the usual ones.
 
 ### Contacts (phase 3)
 

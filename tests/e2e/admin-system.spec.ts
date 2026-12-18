@@ -25,6 +25,8 @@ const pages: [string, RegExp][] = [
   ['/branding', /Branding/],
   ['/plugins', /Plugins/],
   ['/system', /System/],
+  ['/system/app-calls', /Calls/],
+  ['/calls', /Calls/],
 ]
 
 for (const [path, title] of pages) {

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The apps menu in the page header: Inbox, Calendar, Bookings, Drive and Contacts.
+// The apps menu in the page header: Inbox, Calendar, Bookings, Drive, Contacts and Calls.
 // Ported from legacy/src/components/apps-menu.tsx.
 const { t } = useLanguage()
 const user = useCurrentUser()
 // Apps an admin switched off (Admin -> Plugins) drop out of the menu.
-const { isVisible } = useVisibleApps()
+const { isVisible, isListed } = useVisibleApps()
 
 const items = computed(() => [[
   { label: t('navigation.inbox'), icon: 'i-lucide-inbox', to: '/inbox' },
@@ -17,6 +17,7 @@ const items = computed(() => [[
         { label: t('directory.title'), icon: 'i-lucide-building-2', to: '/directory' },
       ]
     : []),
+  ...(isListed('app-calls') ? [{ label: t('videoCalls.title'), icon: 'i-lucide-video', to: '/calls' }] : []),
 ]])
 </script>
 

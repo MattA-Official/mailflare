@@ -73,7 +73,10 @@ for (const name of existsSync(packagesDir) ? readdirSync(packagesDir).sort() : [
   const toDir = join(pkg, 'server', 'api')
   clean(toDir)
   const routesFile = join(pkg, 'src', 'routes.ts')
-  if (!existsSync(routesFile)) continue
+  // Only an app that exports `./routes` has a route table there (upstream's `appRoutes`); a plugin's own
+  // src/routes.ts is its `PluginRoute[]`, served under /api/plugins/<id>/.
+  const manifest = join(pkg, 'package.json')
+  if (!existsSync(routesFile) || !existsSync(manifest) || !JSON.parse(readFileSync(manifest, 'utf8')).exports?.['./routes']) continue
   const srcDir = dirname(routesFile)
   for (const route of parseRoutesFile(readFileSync(routesFile, 'utf8'), relative(root, routesFile))) {
     const modulePath = resolve(srcDir, route.module)

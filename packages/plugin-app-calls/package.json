@@ -16,6 +16,9 @@
 		"uses": {},
 		"mailflare": ">=0.5.0",
 		"capabilities": [],
+		"tables": [
+			"meeting_links"
+		],
 		"app": {
 			"href": "/calls",
 			"labelKey": "videoCalls.title",

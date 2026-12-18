@@ -26,5 +26,7 @@ export function useVisibleApps() {
   if (import.meta.client && apps.value === null) void load()
   /** Whether the app can be opened; true while the list is loading. */
   const isVisible = (id: string) => apps.value === null || apps.value.some(app => app.id === id)
-  return { apps, isVisible }
+  /** Whether the app is in the answer: false while loading, for an app a build may leave out (Calls). */
+  const isListed = (id: string) => !!apps.value?.some(app => app.id === id)
+  return { apps, isVisible, isListed }
 }

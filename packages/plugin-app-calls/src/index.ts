@@ -1,14 +1,24 @@
 import { definePlugin } from "@mailflare/plugin-sdk";
 
 /**
- * The Calls app. Its handlers, screens and register entries move into this package in the app's own phase
- * (docs/PORTING.md, "Apps and plugins"); until then its code is still in the system layer and this only names the app.
+ * The Calls app: meeting rooms and the `meetings` service other apps ask for a link. A
+ * room is only made once an admin has chosen a video provider. Rooms are stored in core's `meeting_links` table.
  */
 export default definePlugin({
 	id: "app-calls",
 	version: "1.0.0",
 	mailflare: ">=0.5.0",
 	name: "Calls",
-	description: "Voice and video calls. Start one now or add one to a calendar event.",
+	description: "Voice and video calls.",
 	capabilities: [],
+	registers: {
+		"setup.checks": [
+			{
+				id: "provider",
+				title: "Video provider",
+				// Core answers whether one is chosen; this entry only exists so the app shows a line on the check page.
+				run: () => ({ status: "ok", message: "Choose a video provider in Admin → System → Calls to add links to events." }),
+			},
+		],
+	},
 });

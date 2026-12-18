@@ -26,4 +26,10 @@ export type CalendarEventInput = {
 	endsAt: string;
 	mailboxId?: string | null;
 	from?: string;
+	/** Ask Video Calls for a room. Needs `requestId`. */
+	videoCall?: boolean;
+	/** Chosen by the client and kept across retries, so a repeated request gives one event and one room. */
+	requestId?: string;
+	/** After a failed room: send the invitations anyway, without a link. */
+	sendWithoutVideo?: boolean;
 };
