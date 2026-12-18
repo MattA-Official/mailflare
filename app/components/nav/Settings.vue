@@ -6,7 +6,8 @@ defineProps<{ collapsed?: boolean }>()
 
 const { t } = useLanguage()
 const user = useCurrentUser()
-const sections = computed(() => visibleSettingsNavSections(user.value?.canManageMailboxes === true))
+const { isVisible } = useVisibleApps()
+const sections = computed(() => visibleSettingsNavSections(user.value?.canManageMailboxes === true, isVisible))
 const icons: Record<string, string> = {
   '/settings/account': 'i-lucide-user-round',
   '/settings/inbox': 'i-lucide-inbox',

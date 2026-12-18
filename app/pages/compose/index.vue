@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(dashboard)/compose/page.tsx.
-definePageMeta({ layout: 'dashboard', auth: { requireMailbox: true } })
+definePageMeta({ layout: 'dashboard', auth: { app: 'app-email', requireMailbox: true } })
 
 const { t } = useLanguage()
 useHead({ title: () => t('compose.pageTitle') })

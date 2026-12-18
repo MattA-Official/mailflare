@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(settings)/settings/inbox/page.tsx.
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
+definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
 const { t } = useLanguage()
 </script>
 

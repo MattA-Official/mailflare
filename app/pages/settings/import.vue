@@ -15,7 +15,7 @@ import {
   startImapImport,
 } from '~/utils/settings/mail/import'
 
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
+definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
 
 const SECTION_LABEL_KEYS = {
   inbox: 'navigation.inbox',

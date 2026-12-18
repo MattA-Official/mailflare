@@ -13,7 +13,6 @@
 		"description": "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
 		"kind": "app",
 		"legacy": true,
-		"required": true,
 		"requires": {},
 		"uses": {
 			"app-contacts": "^1.0.0",
@@ -21,6 +20,33 @@
 		},
 		"mailflare": ">=0.5.0",
 		"capabilities": [],
+		"tables": [
+			"auto_reply_deliveries",
+			"conversation_labels",
+			"conversation_notes",
+			"email_templates",
+			"folders",
+			"follow_ups",
+			"jmap_change_floor",
+			"jmap_changes",
+			"jmap_mailbox_revisions",
+			"jmap_query_cache",
+			"mailbox_access",
+			"mailbox_aliases",
+			"mailbox_group_access",
+			"mailbox_managers",
+			"mailbox_promotion_settings",
+			"mailbox_sender_preferences",
+			"mailboxes",
+			"message_action_undo_claims",
+			"message_attachments",
+			"messages",
+			"outbound_jobs",
+			"shared_attachment_links",
+			"spam_feedback",
+			"spam_reputation",
+			"spam_token_stats"
+		],
 		"app": {
 			"href": "/inbox",
 			"labelKey": "apps.email",
@@ -54,7 +80,18 @@
 			]
 		},
 		"sdk": "^1.0.0",
-		"isolated": true
+		"isolated": true,
+		"files": [
+			{
+				"table": "messages",
+				"column": "raw_r2_key"
+			},
+			{
+				"table": "message_attachments",
+				"column": "r2_key"
+			}
+		],
+		"dataRemoval": "empty"
 	},
 	"dependencies": {
 		"@mailflare/plugin-sdk": "workspace:*"

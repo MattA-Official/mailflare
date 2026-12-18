@@ -32,6 +32,7 @@ import { processImportJob } from "#lib/import/jobs";
 import { processPluginJob } from "#lib/plugins/host";
 import { processWebhookRetry, type WebhookRetryMessage } from "#lib/email/webhooks";
 import { resolveIncomingMail, forwardMessage } from "#lib/email/incoming";
+import { EMAIL_APP_OFF_REASON, isEmailAppOn } from "#lib/apps/mail-app";
 import { createBatchBudget } from "#lib/deliverability/ingest";
 import { getSessionFromToken, getUserFromSession } from "#lib/auth/session";
 import { purgeExpiredOidcGrants } from "#lib/oidc/service";
@@ -108,6 +109,11 @@ export default {
 		await ensurePendingColumns(rawEnv.DB);
 		const env = bindEnv(rawEnv);
 		try {
+			// Email off: refuse once at the edge; nothing is stored or queued, so nothing retries.
+			if (!(await isEmailAppOn(env))) {
+				message.setReject(EMAIL_APP_OFF_REASON);
+				return;
+			}
 			if (message.rawSize > 25 * 1024 * 1024) {
 				message.setReject("Message rejected: raw email exceeds the 25 MiB receiving limit. Send a download link instead.");
 				return;
