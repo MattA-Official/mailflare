@@ -12,7 +12,8 @@ const { t } = useLanguage()
 const { appName } = useBranding()
 const user = useCurrentUser()
 
-const homeLink = computed(() => (nav.value === 'admin' ? '/admin' : '/inbox'))
+// `/` sends the account to its landing page (the inbox, or its first app while Email is off).
+const homeLink = computed(() => (nav.value === 'admin' ? '/admin' : '/'))
 const headerLabel = computed(() => (nav.value === 'admin' ? t('account.admin') : appName.value))
 
 const routeTitle = computed(() => {

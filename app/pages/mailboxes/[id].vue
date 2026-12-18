@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(admin)/mailboxes/[id]/page.tsx; the body is shared with /settings/mailboxes/[id].
-definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', requireMailbox: true } })
+definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', app: 'app-email', requireMailbox: true } })
 const { t } = useLanguage()
 const route = useRoute()
 const address = ref('')

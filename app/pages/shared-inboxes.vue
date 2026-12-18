@@ -3,7 +3,7 @@
 // to some of them; this is where they find them, see who manages them, and restore a deleted one.
 import { fetchSharedInboxes, restoreSharedInbox } from '~/utils/admin/email/shared-inboxes'
 
-definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', requireMailbox: true } })
+definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', app: 'app-email', requireMailbox: true } })
 
 const { t, locale } = useLanguage()
 const formatDate = (value: string) => new Date(value).toLocaleDateString(locale.value, { dateStyle: 'medium' })

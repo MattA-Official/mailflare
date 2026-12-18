@@ -1,5 +1,5 @@
 // Ported from legacy/tests/message-selection-navigation.test.mjs against
-// app/components/messages/SplitLayout.vue. Upstream rendered the whole inbox in React; here the real
+// packages/plugin-app-email/app/components/messages/SplitLayout.vue. Upstream rendered the whole inbox in React; here the real
 // split layout is compiled and mounted in jsdom, and the list (MessagesFolderPage), the routed page
 // (NuxtPage) and the reader's bulk bar are small stubs that read and write the list state the layout
 // provides. What is under test is the layout's part: selection and page live above the routed page,
@@ -21,7 +21,7 @@ const mocks = new Map([
 const url = await bundleAppModule({
 	name: "message-selection",
 	contents: `
-		export { default as SplitLayout } from "./app/components/messages/SplitLayout.vue";
+		export { default as SplitLayout } from "./packages/plugin-app-email/app/components/messages/SplitLayout.vue";
 		export { useMessageListState, useMessageDetailNavigationContext } from "./app/composables/messages/useMessageListContext.ts";
 		export * as vue from "vue";
 	`,

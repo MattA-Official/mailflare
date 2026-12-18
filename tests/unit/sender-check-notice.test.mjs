@@ -1,5 +1,5 @@
 // Ported from legacy/tests/sender-check-notice.test.mjs against
-// app/components/messages/SenderCheckNotice.vue, compiled with vue/compiler-sfc and mounted in jsdom.
+// packages/plugin-app-email/app/components/messages/SenderCheckNotice.vue, compiled with vue/compiler-sfc and mounted in jsdom.
 // The live region carries role="status" only when the reader asks it to announce (`announce`), and
 // Vue leaves a comment where the button is not rendered and an empty class on the region, so the
 // rendered HTML drops both before comparing.
@@ -11,7 +11,7 @@ const { cleanup } = await installDom();
 const url = await bundleAppModule({
 	name: "sender-check-notice",
 	contents: `
-		export { default as SenderCheckNotice } from "./app/components/messages/SenderCheckNotice.vue";
+		export { default as SenderCheckNotice } from "./packages/plugin-app-email/app/components/messages/SenderCheckNotice.vue";
 		export * as vue from "vue";
 		export { defaultTranslator } from "#lib/i18n/utils";
 	`,

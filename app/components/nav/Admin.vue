@@ -4,7 +4,7 @@
 import type { TranslationKey } from '#lib/i18n/types'
 
 type Permission = 'primary' | 'domains' | 'users' | 'sharedInboxes'
-type AdminLink = { href: string, labelKey: TranslationKey, icon: string, permission?: Permission }
+type AdminLink = { href: string, labelKey: TranslationKey, icon: string, permission?: Permission, app?: string }
 
 defineProps<{ collapsed?: boolean }>()
 
@@ -15,9 +15,9 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
     id: 'Email',
     labelKey: 'admin.nav.email',
     links: [
-      { href: '/mailboxes', labelKey: 'admin.nav.mailboxes', icon: 'i-lucide-mail' },
+      { href: '/mailboxes', labelKey: 'admin.nav.mailboxes', icon: 'i-lucide-mail', app: 'app-email' },
       // Fork-only: every shared inbox, for admins who manage them.
-      { href: '/shared-inboxes', labelKey: 'admin.nav.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes' },
+      { href: '/shared-inboxes', labelKey: 'admin.nav.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes', app: 'app-email' },
       { href: '/domains', labelKey: 'admin.nav.domains', icon: 'i-lucide-globe', permission: 'domains' },
       { href: '/routing', labelKey: 'admin.nav.routing', icon: 'i-lucide-route', permission: 'domains' },
       { href: '/webhooks', labelKey: 'admin.nav.webhooks', icon: 'i-lucide-webhook', permission: 'primary' },
@@ -52,9 +52,15 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
 ]
 
 const { t } = useLanguage()
+// Back to the inbox, or to the landing page while Email is off for this account.
+const { isVisible: isAppVisible } = useVisibleApps()
+const { appName } = useBranding()
+const home = computed(() => (isAppVisible('app-email') ? { to: '/inbox', label: t('navigation.inbox') } : { to: '/', label: appName.value }))
 const user = useCurrentUser()
 
 function canSee(link: AdminLink): boolean {
+  // Mail pages drop out while Email is switched off.
+  if (link.app && !isAppVisible(link.app)) return false
   if (!link.permission) return true
   const current = user.value
   if (!current) return false
@@ -72,7 +78,7 @@ const visibleSections = computed(() => sections
 <template>
   <div class="flex flex-col gap-2">
     <!-- Back to mail, as in the settings sidebar. -->
-    <NavItem to="/inbox" :label="t('navigation.inbox')" icon="i-lucide-arrow-left" :collapsed="collapsed" active-path="/__never" />
+    <NavItem :to="home.to" :label="home.label" icon="i-lucide-arrow-left" :collapsed="collapsed" active-path="/__never" />
     <NavSection
       v-for="section in visibleSections"
       :key="section.id ?? section.links[0]!.href"

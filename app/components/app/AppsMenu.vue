@@ -7,7 +7,7 @@ const user = useCurrentUser()
 const { isVisible, isListed } = useVisibleApps()
 
 const items = computed(() => [[
-  { label: t('navigation.inbox'), icon: 'i-lucide-inbox', to: '/inbox' },
+  ...(isVisible('app-email') ? [{ label: t('navigation.inbox'), icon: 'i-lucide-inbox', to: '/inbox' }] : []),
   ...(user.value?.calendarEnabled !== false && isVisible('app-calendar') ? [{ label: t('account.calendar'), icon: 'i-lucide-calendar-days', to: '/calendar' }] : []),
   ...(user.value?.calendarEnabled !== false && isVisible('app-booking') ? [{ label: t('calendar.bookings'), icon: 'i-lucide-calendar-clock', to: '/booking' }] : []),
   ...(user.value?.driveEnabled !== false && isVisible('app-drive') ? [{ label: t('account.drive'), icon: 'i-lucide-hard-drive', to: '/drive' }] : []),

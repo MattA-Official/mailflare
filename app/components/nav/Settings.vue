@@ -5,8 +5,11 @@ import { visibleSettingsNavSections } from '~/utils/settings/nav'
 defineProps<{ collapsed?: boolean }>()
 
 const { t } = useLanguage()
-const user = useCurrentUser()
 const { isVisible } = useVisibleApps()
+// Back to the inbox, or to the landing page while Email is off for this account.
+const { appName } = useBranding()
+const home = computed(() => (isVisible('app-email') ? { to: '/inbox', label: t('navigation.inbox') } : { to: '/', label: appName.value }))
+const user = useCurrentUser()
 const sections = computed(() => visibleSettingsNavSections(user.value?.canManageMailboxes === true, isVisible))
 const icons: Record<string, string> = {
   '/settings/account': 'i-lucide-user-round',
@@ -23,7 +26,7 @@ const icons: Record<string, string> = {
 
 <template>
   <div class="flex flex-col gap-2">
-    <NavItem to="/inbox" :label="t('navigation.inbox')" icon="i-lucide-arrow-left" :collapsed="collapsed" active-path="/__never" />
+    <NavItem :to="home.to" :label="home.label" icon="i-lucide-arrow-left" :collapsed="collapsed" active-path="/__never" />
     <NavSection v-for="section in sections" :key="section.labelKey" :label="t(section.labelKey)" :collapsed="collapsed">
       <NavItem v-for="item in section.items" :key="item.href" :to="item.href" :label="t(item.labelKey)" :icon="icons[item.href] ?? 'i-lucide-settings'" :collapsed="collapsed" />
     </NavSection>
