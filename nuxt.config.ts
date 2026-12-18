@@ -106,7 +106,12 @@ export default defineNuxtConfig({
         send_email: [{ name: 'EMAIL' }],
         services: [{ binding: 'WORKER_SELF_REFERENCE', service: WORKER_NAME }],
         triggers: { crons: ['0 2 * * *', '*/5 * * * *'] },
-        vars: { CF_EMAIL_WORKER_NAME: WORKER_NAME, APP_URL: 'https://mail.flytower.dev' },
+        vars: {
+          CF_EMAIL_WORKER_NAME: WORKER_NAME,
+          APP_URL: 'https://mail.flytower.dev',
+          // Sender of system mail (password resets). Kept here so a deploy doesn't wipe it.
+          SYSTEM_EMAIL_FROM: 'no-reply@flytower.dev',
+        },
         // @ts-expect-error ratelimits is valid Wrangler config but missing from Nitro's type
         ratelimits: [
           { name: 'LOGIN_RATE_LIMIT', namespace_id: '1001', simple: { limit: 20, period: 60 } },
