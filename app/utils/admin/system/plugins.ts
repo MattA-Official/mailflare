@@ -1,10 +1,10 @@
 // Admin -> Plugins and Admin -> System. Ported from upstream's src/app/(admin)/plugins/utils.ts and
-// src/app/(admin)/system/utils.ts (0.6.0). Not ported: downloading one app's data (per-app backup, phase 8),
-// looking up newer versions and choosing a release (the fork deploys what is committed).
+// src/app/(admin)/system/utils.ts (0.6.0). Not ported: looking up newer versions and choosing a release (the fork
+// deploys what is committed).
 import type { PluginAction } from '#lib/plugins/admin'
 import type { PluginOverview } from '#lib/plugins/list-types'
 import type { SystemOverview } from '#lib/system/types'
-import { api } from '~/utils/auth-client'
+import { api, authFetch } from '~/utils/auth-client'
 
 export type { PluginOverview, SystemOverview }
 export type SystemItem = SystemOverview['items'][number]
@@ -28,6 +28,23 @@ export async function removePluginData(id: string) {
 /** The rows an app keeps; the remove screen only asks about data that is there. */
 export function fetchPluginData(id: string) {
   return api<PluginDataSummary>(`/api/admin/plugins/data?id=${encodeURIComponent(id)}`)
+}
+
+/** Saves the app's data as a backup file of its own; restore it from Admin -> Backups. */
+export async function downloadPluginData(id: string): Promise<void> {
+  const response = await authFetch(`/api/admin/plugins/data/export?id=${encodeURIComponent(id)}`)
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(data.error ?? `HTTP ${response.status}`)
+  }
+  const url = URL.createObjectURL(await response.blob())
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `mailflare-${id}-data.json`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }
 
 export function fetchSystem() {
