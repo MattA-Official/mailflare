@@ -1082,10 +1082,31 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `25f2bf3` docs: add the 0.5.8 changelog (2026-12-09)
-<!-- upstream-ported: 25f2bf360e447e683b3635215301d2ed289c7571 -->
+Last ported upstream commit: `baf94cf` Move plugins to their own repositories and add email accounts (2026-12-14)
+<!-- upstream-ported: baf94cf15706e548699532f5c8a6635aa37992db -->
 
-The marker above is the last commit of hieunc229/mailflare's `main` whose changes are in `nuxt`. The
+The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
+hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
+
+Since 0.7.0 each upstream plugin lives in its own repository, `coworkinc/plugin-<id>`, whose root is this fork's
+`packages/plugin-<id>` (Email tracking is `packages/plugin-tracking`). Each followed plugin has its own marker,
+the last commit of that repository whose changes are here. A repository's first commit ("moved from Mailflare")
+is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
+
+<!-- plugin-ported: app-booking c9cb80e44763b2eb4a81906aebb713105cef39d5 -->
+<!-- plugin-ported: app-calendar ff8d9b234c907f63fb732e2ae64585ab55d13a5a -->
+<!-- plugin-ported: app-calls 69136d5edadf483b838daef2c7bd67b898c51d11 -->
+<!-- plugin-ported: app-contacts e33dafa3b9edab1c2b12274a5d27f9b65f243024 -->
+<!-- plugin-ported: app-drive 21206a563dc499303c976e5cecc9342e8d55ca04 -->
+<!-- plugin-ported: app-email 9af00d39f153bd46face422334460203b7d44bf8 -->
+<!-- plugin-ported: app-launcher c8dc71311c9dd727ed431245c71dbd9807474b4f -->
+<!-- plugin-ported: calls-cloudflare 5b652bb08fc452004c4e37335c79b78fa5380521 -->
+<!-- plugin-ported: email-tracking 09e0f9bc336ee5f14525b58cc635003fef29ea78 -->
+
+Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
+Jitsi calls, and `email-client` (other mail accounts over IMAP/SMTP), all outside Cloudflare. Plugins upstream
+adds later are listed by `port.mjs status all`'s last line; follow a Cloudflare one by adding its package and a
+marker at the repository's first commit. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
 `git show origin/upstream:<path>`.
 
@@ -1095,7 +1116,7 @@ port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream
   that; add a fine-grained token with Contents and Workflows write as the `UPSTREAM_SYNC_TOKEN` secret.
 - **Porting.** A daily Claude routine ports what is new, in one PR into `nuxt`, and merges it on green
   CI. By hand it goes:
-  1. `node scripts/upstream/port.mjs status` lists the unported commits and sorts the changed files
+  1. `node scripts/upstream/port.mjs status all` (or `status core`, `status app-email`) lists the unported commits and sorts the changed files
      into those carried across mechanically, those to port by hand (the React UI and the Worker entry),
      those the fork deleted on purpose, and those ignored (other dialects, Docker, the Node runtime,
      upstream's lockfile and CI).
@@ -1112,7 +1133,8 @@ port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream
      nothing. Behaviour changes do.
   4. `bun run typecheck`, `bun run lint`, `bun run test`, `bun run build`, then exercise what changed
      against `bun run preview`.
-  5. `node scripts/upstream/port.mjs mark <sha>` records the new last-ported commit, in the same PR.
+  5. `node scripts/upstream/port.mjs mark <source> <sha>` records the new last-ported commit of core or of a
+     plugin, in the same PR. `apply <source>` and `mark <source>` take `core` (the default) or a plugin id.
 - **Things to know.**
   - Upstream's catalogues lag English by a few dozen keys at times. `t()` falls back to English, and
     `tests/unit/i18n.test.mjs` accepts missing keys but not unknown ones (upstream's own test fails on

@@ -114,6 +114,11 @@ const error = computed(() => actionError.value ?? (loadError.value ? t('plugins.
           <span class="block whitespace-normal">
             {{ [plugin.description, t('plugins.version', { version: plugin.version }), plugin.requires.length ? `${t('plugins.requires')} ${plugin.requires.join(', ')}` : null].filter(Boolean).join(' · ') }}
           </span>
+          <UAlert v-if="plugin.missing?.length" color="warning" variant="subtle" class="mt-2" :title="t('plugins.missing')">
+            <template #description>
+              <span v-for="message in plugin.missing" :key="message" class="block">{{ message }}</span>
+            </template>
+          </UAlert>
         </template>
         <div class="flex shrink-0 flex-wrap items-center justify-end gap-2">
           <UButton

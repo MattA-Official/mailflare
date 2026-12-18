@@ -13,6 +13,7 @@ import { fileTools } from "./file-tools";
 import { chatFilesNote } from "./file-utils";
 import { docsTools } from "./docs-tool";
 import { assistantPluginTools } from "#lib/tools/registry";
+import { pluginTools } from "./plugin-tools";
 import { hideSecrets, parseMcpText } from "./mcp/parse-utils";
 import { MAX_RESULT_CHARS } from "./mcp/client";
 import { listUsableMcpServers } from "./mcp/service";
@@ -92,7 +93,7 @@ export async function createAgentChatStream(context: AgentToolContext, text: str
 	prompt.push({ role: "user", content: [resume ? "(The user answered the MCP approval. Continue the earlier request using the outcome below. Do not repeat a declined call.)" : text, ...notes].join("\n\n") });
 	// Email, Calendar, Contacts and any other plugin bring their own tools; only those that are on are listed.
 	const appTools = await assistantPluginTools(context.env, { ...context, openEmailId } as never);
-	const result = streamText({ model: selection.model, system: agentSystemPrompt(settings?.instructions ?? "", timeZone) + mcpSystemPrompt(mcpServers), messages: prompt, tools: { ...appTools, ...docsTools(), ...(files.length ? fileTools(files) : {}), ...(mcpServers.length ? mcpTools(context, mcpServers) : {}) }, stopWhen: stepCountIs(7), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal: signal, onStepFinish: async ({ usage }) => { await recordAiUsage({ env: context.env, details: selection, usage, source: "chat" }); } });
+	const result = streamText({ model: selection.model, system: agentSystemPrompt(settings?.instructions ?? "", timeZone) + mcpSystemPrompt(mcpServers), messages: prompt, tools: { ...appTools, ...docsTools(), ...pluginTools(context), ...(files.length ? fileTools(files) : {}), ...(mcpServers.length ? mcpTools(context, mcpServers) : {}) }, stopWhen: stepCountIs(7), maxOutputTokens: MAX_OUTPUT_TOKENS, abortSignal: signal, onStepFinish: async ({ usage }) => { await recordAiUsage({ env: context.env, details: selection, usage, source: "chat" }); } });
 	const encoder = new TextEncoder();
 	const id = conversation.id;
 	const stream = new ReadableStream<Uint8Array>({

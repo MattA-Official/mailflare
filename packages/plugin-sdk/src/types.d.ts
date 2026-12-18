@@ -171,6 +171,11 @@ export type PluginDefinition = {
 	hooks?: PluginHooks;
 	routes?: PluginRoute[];
 	settingsSchema?: Record<string, PluginSettingField>;
+	/**
+	 * For an app or feature: why its settings are incomplete or unusable, or null when it can run. While it returns a
+	 * reason the plugin stays off. Sync and variables only, as it runs on requests.
+	 */
+	configError?: (env: Readonly<Record<string, string | undefined>>) => string | null;
 	/** Entries this plugin adds to registers owned by the system or an app. */
 	registers?: PluginRegisters;
 };
@@ -180,7 +185,8 @@ export type PluginDefinition = {
  * runs it; it never knows who added one. An entry disappears with its plugin when that is not in the build or is off.
  */
 export type SetupCheckResult = {
-	status: "ok" | "warning" | "missing";
+	/** `missing`: a setting is not there. `invalid`: it is there but cannot work. */
+	status: "ok" | "warning" | "missing" | "invalid";
 	message: string;
 	/** What to do: which variable, which DNS record, which setting. */
 	fix?: string;
@@ -306,7 +312,22 @@ export type AppBadge = (ctx: {
 	user: { id: string; email: string; role: string };
 }) => Promise<number>;
 
+/**
+ * Mailboxes whose mail lives in an outside account. The system asks before sending, when a message is opened and when
+ * one is deleted for good; the app that offers this keeps the rest in step on its own.
+ */
+export type MailAccountsEntry = {
+	/** A sender for this mailbox, or null when it is an ordinary one. `message` is the system's OutboundProviderMessage. */
+	sender(env: unknown, mailboxId: string): Promise<((message: unknown) => Promise<{ messageId: string }>) | null>;
+	/** Fetches what is still missing of a message and its conversation. True when something was stored. */
+	open(env: unknown, messageId: string): Promise<boolean>;
+	/** The message is being deleted for good. */
+	deleted(env: unknown, messageId: string): Promise<void>;
+};
+
 export type PluginRegisters = {
+	/** Outside mail accounts. */
+	"mail.accounts"?: MailAccountsEntry;
 	/** The system's setup checks, shown on Admin -> System. */
 	"setup.checks"?: SetupCheck[];
 	/** Reactions to account events. */
