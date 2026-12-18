@@ -12,7 +12,7 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
 	entryPoints: {
 		errors: join(root, "server/lib/database-errors.ts"),
-		tracking: join(root, "server/lib/tracking/open-tracking.ts"),
+		tracking: join(root, "packages/plugin-tracking/src/service.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 	},
 	outdir: outDir,
@@ -65,9 +65,11 @@ test("driver error codes win over the message", () => {
 	assert.equal(isMissingColumnError(coded({ code: "23505" })), false);
 });
 
-test("message lists with sent mail keep working before migration 0068", async (t) => {
+test("message lists with sent mail keep working before the read-receipt tables exist", async (t) => {
 	const database = new SqliteDatabase(join(outDir, "empty.sqlite"));
 	onTestFinished(() => database.db.close());
-	const counts = await getOpenCounts({ DB: database }, ["m1"]);
+	// The plugin's database, as core hands it over (server/lib/plugins/context.ts), over a database without the tables.
+	const statement = (sql, values = []) => ({ bind: (...next) => statement(sql, next), all: async () => (await database.prepare(sql).bind(...values).all()).results });
+	const counts = await getOpenCounts({ db: { dialect: "sqlite", prepare: (sql) => statement(sql) } }, ["m1"]);
 	assert.equal(counts.size, 0);
 });

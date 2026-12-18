@@ -777,7 +777,7 @@ https://claude.ai/artifact/YDtszGSR41eCvmynVCFE9W. Status:
 | 4 Calendar + Booking | handlers, reminders, tools (tools register), `calendar.v1`, Booking's own `bookings`, screens in `packages/plugin-app-{calendar,booking}` | Done (below) |
 | 5 Drive | handlers, registers and screens in `packages/plugin-app-drive`, with shared drives | Done (below) |
 | 6 Calls | Calls app, `meetings` service, Cloudflare Realtime provider, "Add a video call" on events, `/system/[appId]` | Done (below) |
-| 7 Email + Launcher + landing | Launcher and landing rule done (below); tracking plugin, Email's server code and screens to do | In progress |
+| 7 Email + Launcher + landing | Launcher, landing rule and read-receipt plugin done (below); Email's server code and screens to do | In progress |
 | 8 per-app backup and catching up | after phase 7 | To do |
 
 How it is built here:
@@ -948,6 +948,26 @@ Upstream 0.6.0's Launcher (`packages/plugin-app-launcher`), `/api/apps/badges`, 
 - **App icons.** Each app package has upstream's `icon.png`; the resolver copies them to `public/app-icons/`
   (gitignored) and puts the address in the catalog, as upstream's `publishAppIcons` does. The menus keep their
   Lucide icons; the Launcher shows the images.
+
+### Read receipts plugin (phase 7)
+
+Upstream 0.6.0's `packages/plugin-tracking` (id `tracking`, a feature that requires Email). Its server code is
+upstream's unchanged; the fork's `server/lib/tracking`, `/api/messages/[messageId]/opens` and
+`/api/domains/[id]/tracking` are gone.
+
+- **Core side.** `send.ts` hands the delivered HTML to `transformOutgoingHtml` with `sendPluginOptions(input)`
+  (`trackOpens` stays accepted as the old form of `pluginOptions.tracking.trackOpens`) and calls `emitAfterDeliver`;
+  the send form and API take `pluginOptions`. `/api/messages` adds `plugins` from `decorateMessageList` and, fork-only,
+  still fills `openCount` from it for API clients. `/api/i/[file]` dispatches to the plugin's `pixel/:file` route and
+  answers a plain GIF when the plugin is off. `/api/plugins` (upstream's) lists the plugins that are built and on.
+- **Routes moved** with upstream: a message's opens are `GET /api/plugins/tracking/messages/<id>/opens`, a domain's
+  pixel host `GET/PUT /api/plugins/tracking/domains/<id>`.
+- **Screens.** Upstream's `ui.tsx` slots are the plugin layer's global components (`TrackingComposeToolbar`,
+  `TrackingReaderPanel`, `TrackingSettingsCompose`, `TrackingDomainsDetail`), shown through
+  `<AppPluginSlot plugin name>` only while `usePlugins()` says the plugin is on. The composer keeps per-plugin options
+  and sends them as `pluginOptions`. The list's eye indicator stays in core and shows whenever a count is there.
+- **Tables.** `message_tracking`, `message_opens` and `domain_tracking_hosts` stay in core's migrations and backups;
+  the plugin claims them in `src/index.ts` as upstream does. Not ported: upstream's `usage.ts` ("in use because...").
 
 ### Contacts (phase 3)
 

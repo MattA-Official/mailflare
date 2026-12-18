@@ -25,6 +25,7 @@ async function toggle(enabled: boolean) {
     data.value = await changePlugin({ id: app.value.id, action: enabled ? 'enable' : 'disable' })
     // The apps menu and the system page read their own answers.
     resetVisibleApps()
+    resetEnabledPlugins()
     void refreshNuxtData('admin-system')
   }
   catch (cause) {

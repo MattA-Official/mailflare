@@ -1,9 +1,10 @@
 <script setup lang="ts">
 // Read-receipt status of a sent message; renders nothing when it was sent without a pixel.
-// Ported from legacy/src/components/messages/message-open-status.tsx.
+// Ported from legacy/src/components/messages/message-open-status.tsx; the read-receipt plugin's `message.reader.panel`
+// slot (upstream's packages/plugin-tracking/src/components/open-status.tsx, 0.6.0).
 import { formatUserDate } from '#lib/time/utils'
-import type { MessageTrackingSummary } from '#lib/tracking/types'
-import { describeOpenEvent, fetchMessageTracking } from '~/utils/messages/open-status-utils'
+import type { MessageTrackingSummary } from '../../../src/types'
+import { describeOpenEvent, fetchMessageTracking } from '../../utils/tracking/open-status'
 
 const props = defineProps<{ messageId: string }>()
 const { t, locale } = useLanguage()

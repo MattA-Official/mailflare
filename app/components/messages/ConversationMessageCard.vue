@@ -113,7 +113,7 @@ function toggle() {
         <MessagesMessageDetailsPanel :message="message" closable @close="detailsOpen = false" />
       </div>
       <div v-if="expanded && body" class="pb-4 pt-2 sm:pl-[78px]">
-        <MessagesMessageOpenStatus v-if="outbound" :message-id="message.id" />
+        <AppPluginSlot v-if="outbound" plugin="tracking" name="reader-panel" :message-id="message.id" />
         <MessagesFollowUpStatus v-if="outbound && message.status !== 'draft'" :message-id="message.id" />
         <MessagesEmailHtmlRenderer v-if="body.html" :html="body.html" :auto-allow-remote="remote.autoAllow.value" @allow-remote="remote.allowSender" />
         <pre v-else class="whitespace-pre-wrap font-sans text-sm text-highlighted">{{ body.text }}</pre>

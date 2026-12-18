@@ -128,6 +128,13 @@
       "name": "@mailflare/plugin-sdk",
       "version": "1.0.0",
     },
+    "packages/plugin-tracking": {
+      "name": "@mailflare/plugin-tracking",
+      "version": "1.0.0",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+      },
+    },
   },
   "trustedDependencies": [
     "esbuild",
@@ -483,6 +490,8 @@
     "@mailflare/plugin-calls-cloudflare": ["@mailflare/plugin-calls-cloudflare@workspace:packages/plugin-calls-cloudflare"],
 
     "@mailflare/plugin-sdk": ["@mailflare/plugin-sdk@workspace:packages/plugin-sdk"],
+
+    "@mailflare/plugin-tracking": ["@mailflare/plugin-tracking@workspace:packages/plugin-tracking"],
 
     "@mapbox/node-pre-gyp": ["@mapbox/node-pre-gyp@2.0.3", "", { "dependencies": { "consola": "^3.2.3", "detect-libc": "^2.0.0", "https-proxy-agent": "^7.0.5", "node-fetch": "^2.6.7", "nopt": "^8.0.0", "semver": "^7.5.3", "tar": "^7.4.0" }, "bin": { "node-pre-gyp": "bin/node-pre-gyp" } }, "sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg=="],
 

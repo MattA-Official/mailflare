@@ -20,6 +20,8 @@ export interface SendRequestPayload {
 	undoSend?: boolean;
 	/** Add a read-receipt pixel. */
 	trackOpens?: boolean;
+	/** Options per plugin id, sent to the plugins' `email:beforeDeliver` hooks. */
+	pluginOptions?: unknown;
 	/** Remind the sender after this many days without a reply. */
 	followUpDays?: number;
 }
