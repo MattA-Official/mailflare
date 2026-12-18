@@ -26,6 +26,8 @@ const sections: AdminSection[] = [
   { to: '/accounts', titleKey: 'admin.nav.accounts', descriptionKey: 'admin.section.accounts', icon: 'i-lucide-users' },
   { to: '/groups', titleKey: 'admin.nav.groups', descriptionKey: 'admin.section.groups', icon: 'i-lucide-network' },
   { to: '/shared-drives', titleKey: 'admin.nav.sharedDrives', descriptionKey: 'admin.section.sharedDrives', icon: 'i-lucide-hard-drive', permission: 'users' },
+  { to: '/plugins', titleKey: 'admin.nav.plugins', descriptionKey: 'plugins.description', icon: 'i-lucide-puzzle', permission: 'primary' },
+  { to: '/system', titleKey: 'admin.nav.system', descriptionKey: 'admin.section.system', icon: 'i-lucide-activity-square', permission: 'primary' },
   { to: '/api-keys', titleKey: 'admin.section.apiKeysTitle', descriptionKey: 'admin.section.apiKeys', icon: 'i-lucide-key-round', permission: 'primary' },
 ]
 

@@ -23,6 +23,8 @@ const pages: [string, RegExp][] = [
   ['/activity', /Activity/],
   ['/backups', /Backups/],
   ['/branding', /Branding/],
+  ['/plugins', /Plugins/],
+  ['/system', /System/],
 ]
 
 for (const [path, title] of pages) {

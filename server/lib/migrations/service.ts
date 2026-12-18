@@ -1,5 +1,6 @@
 import bundle from "./bundle.json";
 import { resetPendingColumns } from "#db/pending-columns";
+import { applyPluginMigrations, getPendingPluginMigrations } from "#lib/plugins/migrations";
 import type { BundledMigration, MigrationNameRow, MigrationResult, MigrationStatus } from "./types";
 
 // Generated from server/db/migrations/sqlite by scripts/generate-migration-bundle.mjs.
@@ -21,7 +22,8 @@ async function getAppliedMigrationNames(db: D1Database): Promise<string[]> {
 	return result.results.map((row) => row.name);
 }
 
-export async function getMigrationStatus(db: D1Database): Promise<MigrationStatus> {
+/** The core history only (`d1_migrations`). */
+export async function getCoreMigrationStatus(db: D1Database): Promise<MigrationStatus> {
 	const applied = new Set(await getAppliedMigrationNames(db));
 	const committed = new Set(MIGRATIONS.map((migration) => migration.name));
 	const pending = MIGRATIONS.filter((migration) => !applied.has(migration.name)).map((migration) => migration.name);
@@ -30,8 +32,15 @@ export async function getMigrationStatus(db: D1Database): Promise<MigrationStatu
 	return { ready: pending.length === 0 && unknown.length === 0, pending, unknown };
 }
 
+/** Core migrations, then the steps of the apps in the build (`plugin:<id>/<name>`, their own ledger). */
+export async function getMigrationStatus(db: D1Database): Promise<MigrationStatus> {
+	const core = await getCoreMigrationStatus(db);
+	const pending = [...core.pending, ...(await getPendingPluginMigrations(db))];
+	return { ready: pending.length === 0 && core.unknown.length === 0, pending, unknown: core.unknown };
+}
+
 export async function applyPendingMigrations(db: D1Database): Promise<MigrationResult> {
-	const initial = await getMigrationStatus(db);
+	const initial = await getCoreMigrationStatus(db);
 	if (initial.unknown.length > 0) {
 		throw new Error("The database contains migrations that are not part of this Mailflare release.");
 	}
@@ -56,6 +65,8 @@ export async function applyPendingMigrations(db: D1Database): Promise<MigrationR
 		}
 	}
 
+	// After core: plugin tables may reference core tables.
+	applied.push(...(await applyPluginMigrations(db)));
 	// (fork) Use the new columns from the next request on.
 	resetPendingColumns();
 	return { ...(await getMigrationStatus(db)), applied };

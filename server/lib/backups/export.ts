@@ -1,4 +1,5 @@
 import { listColumnNames, listTableNames, quoteIdentifier } from "#db/introspect";
+import { ownedTablesOfSwitchedOffApps } from "#lib/plugins/owned-tables";
 import type { BackupTableGroupId, DatabaseBackupDocument, DatabaseBackupTable, DatabaseRecord, RestoreOptions, RestoreResult } from "./types";
 import { mergeLegacyMessageBodies } from "./utils";
 import { BACKUP_TABLE_GROUPS, getSelectedBackupTables } from "./table-groups";
@@ -58,6 +59,8 @@ const matchesPattern = (name: string, pattern: string) => name.startsWith(patter
  * restored, so it is neither exported nor part of the coverage check.
  */
 export const INTERNAL_TABLES = [
+	// The ledger of plugin migrations, rebuilt by the migration runner like d1_migrations.
+	"plugin_migrations",
 	"d1_migrations",
 	// An active restore or recovery belongs only to the database being restored.
 	"backup_restore_state",
@@ -204,6 +207,8 @@ const UPLOAD_PART_BYTES = 8 * 1024 * 1024;
  */
 async function* backupDocumentPieces(db: D1Database, excludedGroups: BackupTableGroupId[], paging: BackupPaging = {}): AsyncGenerator<string> {
 	const databaseTables = await assertBackupTablesCoverDatabase(db);
+	// An app that is off may have had its data removed and then has no tables; they are written as empty.
+	const appTables = await ownedTablesOfSwitchedOffApps(db);
 	const selected = getSelectedBackupTables(excludedGroups);
 	const includedTables = BACKUP_TABLES.filter((table) => selected.has(table));
 	if (!includedTables.length) throw new Error("Select at least one backup table group");
@@ -213,7 +218,7 @@ async function* backupDocumentPieces(db: D1Database, excludedGroups: BackupTable
 	for (const table of includedTables) {
 		yield `${firstTable ? "" : ","}${JSON.stringify(table)}:[`;
 		firstTable = false;
-		if ((table === "shared_attachment_links" || table === "booking_events" || table === "passkey_credentials" || table.startsWith("drive_") || LATER_MIGRATION_TABLES.includes(table)) && !databaseTables.has(table)) {
+		if ((table === "shared_attachment_links" || table === "booking_events" || table === "passkey_credentials" || table.startsWith("drive_") || LATER_MIGRATION_TABLES.includes(table) || appTables.has(table)) && !databaseTables.has(table)) {
 			yield "]";
 			continue;
 		}
@@ -367,6 +372,10 @@ async function applyDatabaseBackup(db: D1Database, content: ArrayBuffer, options
 	fillMissingBackupTables(document);
 	validateDatabaseBackup(document);
 	const existing = await listTableNames(db);
+	// Tables of an app that is off and whose data was removed: their rows are left out, as upstream does.
+	const appTables = await ownedTablesOfSwitchedOffApps(db);
+	const absentApp = new Set<DatabaseBackupTable>(BACKUP_TABLES.filter((table) => appTables.has(table) && !existing.has(table)));
+	for (const table of absentApp) delete document.tables[table];
 	const sharedLinksTable = existing.has("shared_attachment_links");
 	if (!sharedLinksTable && document.tables.shared_attachment_links?.length) throw new Error("Apply pending database migrations before restoring shared attachment links.");
 	const bookingTable = existing.has("booking_events");
@@ -379,7 +388,7 @@ async function applyDatabaseBackup(db: D1Database, content: ArrayBuffer, options
 	const laterTableNames = LATER_MIGRATION_TABLES.filter((table) => existing.has(table));
 	const unmigrated = LATER_MIGRATION_TABLES.filter((table) => document.tables[table]?.length && !laterTableNames.includes(table));
 	if (unmigrated.length) throw new Error(`Apply pending database migrations before restoring ${unmigrated.join(", ")}.`);
-	const restoreTables = BACKUP_TABLES.filter((table) => (table !== "shared_attachment_links" || sharedLinksTable) && (table !== "booking_events" || bookingTable) && (table !== "passkey_credentials" || passkeyTable) && (!table.startsWith("drive_") || driveTableNames.includes(table)) && (!LATER_MIGRATION_TABLES.includes(table) || laterTableNames.includes(table)));
+	const restoreTables = BACKUP_TABLES.filter((table) => !absentApp.has(table)).filter((table) => (table !== "shared_attachment_links" || sharedLinksTable) && (table !== "booking_events" || bookingTable) && (table !== "passkey_credentials" || passkeyTable) && (!table.startsWith("drive_") || driveTableNames.includes(table)) && (!LATER_MIGRATION_TABLES.includes(table) || laterTableNames.includes(table)));
 	const userColumns = await listColumnNames(db, "users");
 	const bookingColumns = bookingTable ? await listColumnNames(db, "booking_events") : null;
 	// The passkey table can predate later credential columns (aaguid); filter
