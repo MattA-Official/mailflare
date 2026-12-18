@@ -40,6 +40,8 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
       { href: '/shared-drives', labelKey: 'admin.nav.sharedDrives', icon: 'i-lucide-hard-drive', permission: 'users' },
       { href: '/activity', labelKey: 'admin.nav.activity', icon: 'i-lucide-activity', permission: 'primary' },
       { href: '/backups', labelKey: 'admin.nav.backups', icon: 'i-lucide-database-backup', permission: 'primary' },
+      { href: '/plugins', labelKey: 'admin.nav.plugins', icon: 'i-lucide-puzzle', permission: 'primary' },
+      { href: '/system', labelKey: 'admin.nav.system', icon: 'i-lucide-activity-square', permission: 'primary' },
     ],
   },
   {

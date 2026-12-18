@@ -12,7 +12,7 @@
 		"description": "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
 		"kind": "app",
 		"legacy": true,
-		"required": false,
+		"required": true,
 		"requires": {},
 		"uses": {
 			"app-contacts": "^1.0.0",

@@ -31,6 +31,11 @@ export function isMissingColumnError(error: unknown): boolean {
 	return errorChainMatches(error, /no such column|has no column named|column ("[^"]+"|[\w.]+) (of relation "[^"]+" )?does not exist|unknown column/i, ["42703", 1054, "ER_BAD_FIELD_ERROR"]);
 }
 
+/** A table, column or index that is there already (a half-finished migration being run again). */
+export function isAlreadyExistsError(error: unknown): boolean {
+	return errorChainMatches(error, /already exists|duplicate (?:column|key name)/i, ["42P07", "42710", "42701", 1050, 1060, 1061, 1359, "ER_TABLE_EXISTS_ERROR", "ER_DUP_FIELDNAME", "ER_DUP_KEYNAME"]);
+}
+
 export function isUniqueConstraintError(error: unknown): boolean {
 	return errorChainMatches(error, /UNIQUE constraint failed|duplicate key value violates unique constraint|duplicate entry/i);
 }

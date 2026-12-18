@@ -81,6 +81,8 @@ export type PluginSyncStatus = {
 export type PluginOverview = {
 	buildId: string;
 	sync: PluginSyncStatus;
+	/** (fork) The `mailflare.config.json` to commit for the admin's choices, while the build differs from them; null otherwise. */
+	listFile: string | null;
 	plugins: (CatalogPlugin & {
 		inBuild: boolean;
 		enabled: boolean;
