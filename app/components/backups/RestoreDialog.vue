@@ -13,14 +13,17 @@ const { t } = useLanguage()
 const preview = ref<RestorePreview | null>(null)
 const error = ref<string | null>(null)
 const busy = ref(false)
-const onlyApp = ref('')
+// USelect cannot hold an empty value, so "everything" is its own item.
+const EVERYTHING = '*'
+const scope = ref(EVERYTHING)
+const onlyApp = computed(() => (scope.value === EVERYTHING ? '' : scope.value))
 const backupStates = ref<string[]>([])
 const done = ref<string[] | null>(null)
 
 onMounted(async () => {
   try {
     preview.value = await previewRestore(props.file)
-    if (preview.value.scopeApp) onlyApp.value = preview.value.scopeApp
+    if (preview.value.scopeApp) scope.value = preview.value.scopeApp
   } catch (cause) {
     error.value = apiErrorMessage(cause, t('backups.operationFailed'))
   }
@@ -28,8 +31,8 @@ onMounted(async () => {
 
 const conflicts = computed(() => (preview.value?.conflicts ?? []).filter(conflict => !onlyApp.value || !conflict.appId || conflict.appId === onlyApp.value))
 const scopeItems = computed(() => [
-  { value: '', label: t('backups.preview.everything') },
-  ...(preview.value?.apps ?? []).filter(app => app.rows).map(app => ({ value: app.id, label: app.name })),
+  { value: EVERYTHING, label: t('backups.preview.everything') },
+  ...(preview.value?.apps ?? []).filter(app => app.action === 'restore').map(app => ({ value: app.id, label: app.name })),
 ])
 const onOff = (value: boolean) => (value ? t('backups.preview.on') : t('backups.preview.off'))
 
@@ -78,7 +81,7 @@ async function run(decisions: Record<string, PreviewOptionId>) {
         </template>
         <template v-else-if="preview">
           <p class="text-sm text-muted">
-            {{ preview.header ? t('backups.preview.madeOn', { version: preview.header.mailflare, date: preview.createdAt }) : t('backups.preview.versionsUnknown') }}
+            {{ preview.header ? t('backups.preview.madeOn', { version: preview.header.mailflare, date: new Date(preview.createdAt).toLocaleString() }) : t('backups.preview.versionsUnknown') }}
           </p>
           <ul class="space-y-1">
             <li v-for="app in preview.apps" :key="app.id" class="flex items-center justify-between gap-2 text-sm">
@@ -87,7 +90,7 @@ async function run(decisions: Record<string, PreviewOptionId>) {
             </li>
           </ul>
           <UFormField :label="t('backups.preview.scope')">
-            <USelect v-model="onlyApp" :items="scopeItems" :disabled="!!preview.scopeApp" class="w-full" />
+            <USelect v-model="scope" :items="scopeItems" :disabled="!!preview.scopeApp" class="w-full" />
           </UFormField>
           <div v-if="preview.stateChanges.length && !onlyApp" class="space-y-2">
             <p class="text-sm font-medium">

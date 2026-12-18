@@ -176,6 +176,8 @@ async function textColumnsByTable(db: D1Database, tables: string[]): Promise<{ c
 	}
 	return { columns, queries };
 }
+/** Tables counted per compound SELECT in `estimateBackupQueries`. */
+const STATS_CHUNK = 5;
 const rowBytesSql = (columns: string[]) => columns.map((column) => `COALESCE(LENGTH(CAST(${quoteIdentifier(column)} AS BLOB)), 0)`).join(" + ");
 
 /**
@@ -187,7 +189,11 @@ export async function estimateBackupQueries(db: D1Database, excludedGroups: Back
 	const selected = getSelectedBackupTables(excludedGroups);
 	const tables = BACKUP_TABLES.filter((table) => selected.has(table) && existing.has(table));
 	const { columns, queries: schemaQueries } = await textColumnsByTable(db, tables);
-	const stats = (await db.prepare(tables.map((table) => `SELECT '${table}' AS t, COUNT(*) AS n, ${columns.get(table)?.length ? `COALESCE(SUM(${rowBytesSql(columns.get(table) as string[])}), 0)` : "0"} AS b FROM ${table}`).join(" UNION ALL ")).all<{ t: string; n: number; b: number }>()).results;
+	// D1 allows five terms in one compound SELECT, so the count runs in chunks of tables, sent as one batch.
+	const terms = tables.map((table) => `SELECT '${table}' AS t, COUNT(*) AS n, ${columns.get(table)?.length ? `COALESCE(SUM(${rowBytesSql(columns.get(table) as string[])}), 0)` : "0"} AS b FROM ${table}`);
+	const chunks: string[][] = [];
+	for (let index = 0; index < terms.length; index += STATS_CHUNK) chunks.push(terms.slice(index, index + STATS_CHUNK));
+	const stats = chunks.length ? (await db.batch<{ t: string; n: number; b: number }>(chunks.map((chunk) => db.prepare(chunk.join(" UNION ALL "))))).flatMap((result) => result.results) : [];
 	const pageRows = paging.pageSize ?? EXPORT_PAGE_ROWS;
 	const indexRows = paging.indexRows ?? EXPORT_INDEX_ROWS;
 	const pageBytes = paging.pageBytes ?? EXPORT_PAGE_BYTES;
