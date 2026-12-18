@@ -2,7 +2,7 @@ import { definePlugin } from "@mailflare/plugin-sdk";
 
 /**
  * The Email app. Its handlers, screens and register entries move into this package in the app's own phase
- * (docs/PORTING.md, "Apps and plugins"); until then its code is still in the system layer and this only names the app.
+ * (docs/PORTING.md, "Apps and plugins"); until then its code is still in the system layer and this registers only the Launcher's badge.
  */
 export default definePlugin({
 	id: "app-email",
@@ -11,4 +11,7 @@ export default definePlugin({
 	name: "Email",
 	description: "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
 	capabilities: [],
+	registers: {
+		"app.badge": async (ctx) => (await import("./system/lib/email/badge")).unreadInboxCount(ctx),
+	},
 });

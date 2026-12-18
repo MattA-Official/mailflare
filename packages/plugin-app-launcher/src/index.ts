@@ -1,9 +1,6 @@
 import { definePlugin } from "@mailflare/plugin-sdk";
 
-/**
- * The Launcher app. Its handlers, screens and register entries move into this package in the app's own phase
- * (docs/PORTING.md, "Apps and plugins"); until then its code is still in the system layer and this only names the app.
- */
+/** The Launcher app: one screen with every app the account can open. It stores nothing. */
 export default definePlugin({
 	id: "app-launcher",
 	version: "1.0.0",
