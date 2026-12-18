@@ -14,7 +14,7 @@ const probe = ref<{ hostname: string, ok: boolean } | null>(null)
 
 const { data: saved } = useAsyncData<TrackingHostResponse>(
   () => `domain-tracking-host:${props.domain.id}`,
-  () => api<TrackingHostResponse>(`/api/plugins/tracking/domains/${props.domain.id}`).catch(() => ({ hostname: null, available: false })),
+  () => api<TrackingHostResponse>(`/api/plugins/email-tracking/domains/${props.domain.id}`).catch(() => ({ hostname: null, available: false })),
 )
 // The field follows the saved hostname whenever it loads or is saved.
 watch(() => saved.value?.hostname, (hostname) => {
@@ -35,7 +35,7 @@ async function save(hostname: string | null) {
   busy.value = true
   error.value = ''
   try {
-    saved.value = await api<TrackingHostResponse>(`/api/plugins/tracking/domains/${props.domain.id}`, { method: 'PUT', body: { hostname } })
+    saved.value = await api<TrackingHostResponse>(`/api/plugins/email-tracking/domains/${props.domain.id}`, { method: 'PUT', body: { hostname } })
     value.value = saved.value.hostname ?? ''
   } catch (err) {
     error.value = errorMessage(err, t('domains.requestFailed'))

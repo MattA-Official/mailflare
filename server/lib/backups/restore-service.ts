@@ -1,3 +1,4 @@
+import { idsOf } from "#lib/plugins/alias";
 import { listTableNames, quoteIdentifier } from "#db/introspect";
 import { isMissingTableError } from "#lib/database-errors";
 import catalogJson from "#plugins/catalog.json";
@@ -37,8 +38,9 @@ export async function describeInstallation(db: D1Database): Promise<CurrentInsta
 		tables: (plugin.tables ?? []).filter((table) => BACKUP_TABLES.includes(table)),
 		present: (plugin.tables ?? []).filter((table) => existing.has(table)),
 		migration: newest.get(plugin.id) ?? null,
+		oldNames: idsOf(plugin.id).slice(0, -1),
 	}));
-	const plugins = catalog.available.map((plugin) => ({ id: plugin.id, version: plugin.version, enabled: !off.has(plugin.id) }));
+	const plugins = catalog.available.map((plugin) => ({ id: plugin.id, version: plugin.version, enabled: !off.has(plugin.id), oldNames: idsOf(plugin.id).slice(0, -1) }));
 	return { mailflare: catalog.coreVersion, apps, plugins, fingerprint: await sha256(JSON.stringify([catalog.coreVersion, apps.map((app) => [app.id, app.version, app.enabled, app.inBuild, app.present.length, app.migration]), plugins.map((plugin) => [plugin.id, plugin.enabled])])) };
 }
 

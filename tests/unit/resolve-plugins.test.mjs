@@ -28,7 +28,7 @@ test("every app package is a Nuxt layer with a manifest", () => {
 
 test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider and read receipts", () => {
 	const result = resolvePlugins({ root, env: {}, warn: () => undefined });
-	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "tracking"]);
+	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-tracking"]);
 	assert.equal(result.layers.length, 9);
 	assert.equal(result.entry, "app-email");
 });

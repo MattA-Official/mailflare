@@ -936,12 +936,12 @@ const iconButton = 'rounded-md p-1.5 hover:bg-elevated disabled:pointer-events-n
             </button>
           </UTooltip>
           <AppPluginSlot
-            plugin="tracking"
+            plugin="email-tracking"
             name="compose-toolbar"
-            :options="pluginOptions.tracking ?? {}"
+            :options="pluginOptions['email-tracking'] ?? {}"
             :disabled="busy"
             :button-class="iconButton"
-            @set-option="(key: string, value: unknown) => setPluginOption('tracking', key, value)"
+            @set-option="(key: string, value: unknown) => setPluginOption('email-tracking', key, value)"
           />
           <ComposeFollowUpMenu :disabled="busy" :clearable="!!followUpDays" @pick="followUpDays = $event" @clear="followUpDays = null">
             <button

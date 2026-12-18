@@ -184,7 +184,7 @@ import type { PluginDefinition } from "@mailflare/plugin-sdk";
 ${selected.map((plugin) => `import ${identifier(plugin.id)} from "${plugin.package}";\n`).join("")}
 export const plugins: PluginDefinition[] = [${selected.map((plugin) => identifier(plugin.id)).join(", ")}];
 `);
-	const available = catalog.map(({ directory, sends, id, tables, files, isolated, sdk, cleanupBlocked, dataRemoval, name, description, version, kind, legacy, required, requires, uses, mailflare, capabilities, driver, app }) => {
+	const available = catalog.map(({ directory, sends, id, tables, files, isolated, sdk, cleanupBlocked, dataRemoval, name, description, version, kind, legacy, required, requires, uses, mailflare, capabilities, driver, app, oldNames }) => {
 		const requiresMap = dependencyMap(requires, `${id} requires`);
 		const usesMap = dependencyMap(uses, `${id} uses`);
 		return {
@@ -197,6 +197,7 @@ export const plugins: PluginDefinition[] = [${selected.map((plugin) => identifie
 			...(sdk ? { sdk } : {}),
 			...(cleanupBlocked ? { cleanupBlocked } : {}),
 			...(dataRemoval ? { dataRemoval } : {}),
+			...(oldNames?.length ? { oldNames } : {}),
 			package: relative(join(root, "packages"), directory),
 			id,
 			name,

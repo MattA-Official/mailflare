@@ -84,6 +84,6 @@ const auditRecords: DnsAuthRecord[] = ['mx', 'spf', 'dmarc']
       </ul>
     </AdminEmailDomainSendingSetup>
 
-    <AppPluginSlot v-if="domain.sendingProvider !== 'none'" plugin="tracking" name="domains-detail" :domain="domain" />
+    <AppPluginSlot v-if="domain.sendingProvider !== 'none'" plugin="email-tracking" name="domains-detail" :domain="domain" />
   </div>
 </template>

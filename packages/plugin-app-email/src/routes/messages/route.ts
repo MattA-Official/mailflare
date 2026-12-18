@@ -273,7 +273,7 @@ async function getHandler(request: Request) {
 			...((threadMessageIds.get(message.threadId ?? message.id) ?? [message.id]).some((id) => inviteMessageIds.has(id)) ? { hasInvite: true } : {}),
 			...(decorations.has(message.id) ? { plugins: decorations.get(message.id) } : {}),
 			// Fork: the field read receipts filled before they became a plugin, kept for API clients.
-			...(typeof decorations.get(message.id)?.tracking?.openCount === "number" ? { openCount: decorations.get(message.id)!.tracking!.openCount } : {}),
+			...(typeof decorations.get(message.id)?.["email-tracking"]?.openCount === "number" ? { openCount: decorations.get(message.id)!["email-tracking"]!.openCount } : {}),
 			...(noteSummaries.has(message.id) ? { noteCount: noteSummaries.get(message.id)!.count, notePreview: noteSummaries.get(message.id)!.preview } : {}),
 			...(rowLabels.has(message.id) ? { labels: rowLabels.get(message.id) } : {}),
 			fromContactName:

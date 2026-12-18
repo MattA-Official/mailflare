@@ -77,7 +77,7 @@ async function fixture(t) {
 		},
 		async opens(ids) {
 			await this.read("opens");
-			return new Map(ids.map((id) => [id, { tracking: { openCount: 3 } }]));
+			return new Map(ids.map((id) => [id, { "email-tracking": { openCount: 3 } }]));
 		},
 		message(id, { mailbox = "mine", user = "owner", thread = "thread", status = "received", direction = "inbound", read = false, time = 1, fromAddr = "friend@example.com", toAddr = "friend@example.com" } = {}) {
 			database.db.prepare(`INSERT INTO messages (id, user_id, mailbox_id, direction, from_addr, to_addr, status, read, thread_id, snippet, text_body, html_body, raw_r2_key, created_at)

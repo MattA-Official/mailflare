@@ -1,13 +1,13 @@
 {
-	"name": "@mailflare/plugin-tracking",
-	"version": "1.0.0",
+	"name": "@mailflare/plugin-email-tracking",
+	"version": "1.0.1",
 	"private": true,
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts"
 	},
 	"mailflare": {
-		"id": "tracking",
+		"id": "email-tracking",
 		"name": "Read receipts",
 		"description": "See when a sent message is opened, with a tracking pixel.",
 		"kind": "feature",
@@ -22,7 +22,8 @@
 			"messages:read",
 			"domains:read",
 			"email:transformHtml"
-		]
+		],
+		"repository": "coworkinc/plugin-email-tracking"
 	},
 	"dependencies": {
 		"@mailflare/plugin-sdk": "workspace:*"

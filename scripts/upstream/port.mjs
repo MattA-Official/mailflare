@@ -33,7 +33,7 @@ const PLUGIN_MARKER = /<!-- plugin-ported: ([a-z0-9-]+) ([0-9a-f]{40}) -->/g;
  * Plugin repositories followed, by upstream id, with the package that holds them here when its name differs.
  * Upstream plugins for other hosts, databases and mail providers are not followed (CLAUDE.md: Cloudflare only).
  */
-const PLUGIN_PACKAGES = { "email-tracking": "packages/plugin-tracking/" };
+const PLUGIN_PACKAGES = {};
 const packageOf = (id) => PLUGIN_PACKAGES[id] ?? `packages/plugin-${id}/`;
 
 /** Upstream path prefix -> this repository's. Order matters: the first match wins. */

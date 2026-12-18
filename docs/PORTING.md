@@ -950,7 +950,8 @@ Upstream 0.6.0's Launcher (`packages/plugin-app-launcher`), `/api/apps/badges`, 
 
 ### Read receipts plugin (phase 7)
 
-Upstream 0.6.0's `packages/plugin-tracking` (id `tracking`, a feature that requires Email). Its server code is
+Upstream 0.6.0's `packages/plugin-tracking` (id `tracking`, a feature that requires Email; renamed
+`email-tracking` in `packages/plugin-email-tracking` with 0.7.0, see "Plugin renames" below). Its server code is
 upstream's unchanged; the fork's `server/lib/tracking`, `/api/messages/[messageId]/opens` and
 `/api/domains/[id]/tracking` are gone.
 
@@ -1031,6 +1032,16 @@ Upstream 0.6.0's backup changes, ported with `server/lib/backups/{header,tables,
 - **Not yet:** `GET/POST /api/v1/backups` and the `manage_backups` MCP tool need the admin API's "backups" scope,
   which comes with the port from 50a08ef.
 
+### Plugin renames (0.7.0)
+
+Upstream renamed `tracking` to `email-tracking` (`40a7787`) and later let a plugin list its former ids in
+`mailflare.oldNames` (`100369d`). Ported together: `RENAMED_PLUGINS` (`server/lib/plugins/list-utils.ts` and
+`scripts/resolve-plugins-utils.mjs`) and `renameMap`, `#lib/plugins/alias` (`resolveAlias`, `idsOf`), and
+`#lib/plugins/rename`, which `applyPluginMigrations` runs first to move the old id's `plugin_states` row,
+`plugin_migrations` ledger and `plugin_records` to the new id. Until then a state saved under the old id still counts,
+sends that name `tracking` in their plugin options keep the read receipt, and a backup that names the old id matches
+the plugin. Routes moved from `/api/plugins/tracking/` to `/api/plugins/email-tracking/`.
+
 ### Contacts (phase 3)
 
 - **Server.** Upstream's `packages/plugin-app-contacts/src` as of 0.6.0: `routes.ts` with `/api/contacts`,
@@ -1089,7 +1100,7 @@ The marker above is the last commit of upstream's core repository (`main` of cow
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
 
 Since 0.7.0 each upstream plugin lives in its own repository, `coworkinc/plugin-<id>`, whose root is this fork's
-`packages/plugin-<id>` (Email tracking is `packages/plugin-tracking`). Each followed plugin has its own marker,
+`packages/plugin-<id>`. Each followed plugin has its own marker,
 the last commit of that repository whose changes are here. A repository's first commit ("moved from Mailflare")
 is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
 
@@ -1101,7 +1112,7 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-email 9af00d39f153bd46face422334460203b7d44bf8 -->
 <!-- plugin-ported: app-launcher c8dc71311c9dd727ed431245c71dbd9807474b4f -->
 <!-- plugin-ported: calls-cloudflare 5b652bb08fc452004c4e37335c79b78fa5380521 -->
-<!-- plugin-ported: email-tracking 09e0f9bc336ee5f14525b58cc635003fef29ea78 -->
+<!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
 
 Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
 Jitsi calls, and `email-client` (other mail accounts over IMAP/SMTP), all outside Cloudflare. Plugins upstream

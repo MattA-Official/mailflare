@@ -3,19 +3,19 @@ import { test } from "vitest";
 import { loadApp } from "./helpers/real-db.mjs";
 
 // The read-receipt plugin against the real migrations, through the same host core uses. Ported from upstream's
-// tests/plugin-tracking.test.mjs (0.6.0), SQLite only and without the usage check (not ported).
-const { app, newDatabase } = await loadApp("plugin-tracking", `
+// tests/plugin-tracking.test.mjs (0.6.0; plugin-email-tracking.test.mjs in coworkinc/plugin-email-tracking), SQLite only and without the usage check (not ported).
+const { app, newDatabase } = await loadApp("plugin-email-tracking", `
 	export * as host from "./server/lib/plugins/host.ts";
 	export { dispatchPluginRoute } from "./server/lib/plugins/routes.ts";
 	export { pluginContext } from "./server/lib/plugins/context.ts";
 	export { pixelFallback } from "./server/lib/plugins/pixel-fallback.ts";
 	export { sendPluginOptions } from "./server/lib/plugins/send-options.ts";
 	export { savePluginState } from "./server/lib/plugins/state.ts";
-	export { default as tracking } from "./packages/plugin-tracking/src/index.ts";
-	export * as service from "./packages/plugin-tracking/src/service.ts";
+	export { default as tracking } from "./packages/plugin-email-tracking/src/index.ts";
+	export * as service from "./packages/plugin-email-tracking/src/service.ts";
 `, {
 	mocks: {
-		"#plugins/generated": `import tracking from "./packages/plugin-tracking/src/index.ts"; export const plugins = [tracking];`,
+		"#plugins/generated": `import tracking from "./packages/plugin-email-tracking/src/index.ts"; export const plugins = [tracking];`,
 	},
 });
 
@@ -44,7 +44,7 @@ test("read receipts: pixel, host, opens, list counts and the opens route", async
 	await app.service.setDomainTrackingHost(ctx, "domain", "mail.example.com");
 	await app.service.setDomainTrackingHost(ctx, "domain", "pixel.example.com");
 	assert.equal(await app.service.getDomainTrackingHost(ctx, "domain"), "pixel.example.com");
-	assert.match(await app.host.transformOutgoingHtml(env, { ...outgoing, options: { tracking: { trackOpens: true } } }), /https:\/\/pixel\.example\.com\/api\/i\//);
+	assert.match(await app.host.transformOutgoingHtml(env, { ...outgoing, options: { "email-tracking": { trackOpens: true } } }), /https:\/\/pixel\.example\.com\/api\/i\//);
 	await app.service.setDomainTrackingHost(ctx, "domain", null);
 	assert.equal(await app.service.getDomainTrackingHost(ctx, "domain"), null);
 
@@ -56,13 +56,13 @@ test("read receipts: pixel, host, opens, list counts and the opens route", async
 	assert.equal(summary.openCount, 1);
 	assert.deepEqual(summary.opens.map((open) => open.automated), [false, true]);
 
-	const pixel = await app.dispatchPluginRoute(env, new Request(`https://app.example.net/api/i/${token}.gif`, { headers: { "user-agent": "Thunderbird" } }), "tracking", ["pixel", `${token}.gif`], app.pixelFallback);
+	const pixel = await app.dispatchPluginRoute(env, new Request(`https://app.example.net/api/i/${token}.gif`, { headers: { "user-agent": "Thunderbird" } }), "email-tracking", ["pixel", `${token}.gif`], app.pixelFallback);
 	assert.equal(pixel.headers.get("content-type"), "image/gif");
-	const unknown = await app.dispatchPluginRoute(env, new Request("https://app.example.net/api/i/probe.gif"), "tracking", ["pixel", "probe.gif"], app.pixelFallback);
+	const unknown = await app.dispatchPluginRoute(env, new Request("https://app.example.net/api/i/probe.gif"), "email-tracking", ["pixel", "probe.gif"], app.pixelFallback);
 	assert.equal(unknown.status, 200);
 
 	const decorated = await app.host.decorateMessageList(env, { userId: "owner", messages: [{ id: "out", direction: "outbound" }, { id: "in", direction: "inbound" }] });
-	assert.ok(decorated.get("out").tracking.openCount >= 1);
+	assert.ok(decorated.get("out")["email-tracking"].openCount >= 1);
 	assert.equal(decorated.has("in"), false);
 
 	const opens = app.tracking.routes.find((route) => route.path === "messages/:messageId/opens");
@@ -79,17 +79,17 @@ test("read receipts: pixel, host, opens, list counts and the opens route", async
 test("switched off, the plugin adds no pixel and old pixel addresses still answer", async (t) => {
 	const { env: base } = await newDatabase(t, seed);
 	const env = { ...base, APP_URL: "https://app.example.net" };
-	await app.savePluginState(env, "tracking", { enabled: false });
+	await app.savePluginState(env, "email-tracking", { enabled: false });
 	const outgoing = { messageId: "out", from: "me@example.com", to: "x@example.org", subject: "S", html: "<p>Hi</p>", publicOrigin: undefined };
-	assert.equal(await app.host.transformOutgoingHtml(env, { ...outgoing, options: { tracking: { trackOpens: true } } }), "<p>Hi</p>");
-	const pixel = await app.dispatchPluginRoute(env, new Request("https://app.example.net/api/i/aaaaaaaaaaaaaaaaaaaaaaaa.gif"), "tracking", ["pixel", "aaaaaaaaaaaaaaaaaaaaaaaa.gif"], app.pixelFallback);
+	assert.equal(await app.host.transformOutgoingHtml(env, { ...outgoing, options: { "email-tracking": { trackOpens: true } } }), "<p>Hi</p>");
+	const pixel = await app.dispatchPluginRoute(env, new Request("https://app.example.net/api/i/aaaaaaaaaaaaaaaaaaaaaaaa.gif"), "email-tracking", ["pixel", "aaaaaaaaaaaaaaaaaaaaaaaa.gif"], app.pixelFallback);
 	assert.equal(pixel.status, 200);
 	assert.equal(pixel.headers.get("content-type"), "image/gif");
 	assert.equal((await app.host.decorateMessageList(env, { userId: "owner", messages: [{ id: "out", direction: "outbound" }] })).size, 0);
 });
 
 test("the explicit plugin option wins over the older flag", () => {
-	assert.deepEqual(app.sendPluginOptions({ trackOpens: false, pluginOptions: { tracking: { trackOpens: true } } }), { tracking: { trackOpens: true } });
+	assert.deepEqual(app.sendPluginOptions({ trackOpens: false, pluginOptions: { "email-tracking": { trackOpens: true } } }), { "email-tracking": { trackOpens: true } });
 	assert.deepEqual(app.sendPluginOptions({ pluginOptions: { other: { a: 1 } } }), { other: { a: 1 } });
 	assert.deepEqual(app.sendPluginOptions({}), {});
 });

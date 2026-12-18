@@ -38,7 +38,7 @@ async function change(patch: Partial<ComposePreferences>) {
 
 <template>
   <div class="space-y-3">
-    <AppPluginSlot plugin="tracking" name="settings-compose" />
+    <AppPluginSlot plugin="email-tracking" name="settings-compose" />
     <SettingsMailSettingRow :title="t('settings.compose.undoTitle')" :description="t('settings.compose.undoDescription')">
       <USelect
         :model-value="preferences.undoSendSeconds"

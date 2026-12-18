@@ -2,7 +2,7 @@ import { authFetch } from "~/utils/auth-client";
 import type { MessageOpenEvent, MessageTrackingSummary } from "../../../src/types";
 
 export async function fetchMessageTracking(messageId: string): Promise<MessageTrackingSummary | null> {
-	const res = await authFetch(`/api/plugins/tracking/messages/${messageId}/opens`, { cache: "no-store" });
+	const res = await authFetch(`/api/plugins/email-tracking/messages/${messageId}/opens`, { cache: "no-store" });
 	if (!res.ok) return null;
 	const json = (await res.json()) as { tracking?: MessageTrackingSummary | null };
 	return json.tracking ?? null;
