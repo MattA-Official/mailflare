@@ -52,6 +52,16 @@ const guests = ref<string[]>([])
 const location = ref('')
 const description = ref('')
 const pending = ref<'save' | 'delete' | null>(null)
+// "Add a video call" (the Calls app): offered for a new event once Calls is on and an administrator chose a provider.
+// Ported from upstream's packages/plugin-app-calendar/src/pages/(calendar)/calendar/video-call.tsx (0.6.0).
+const videoReady = ref(false)
+const videoCall = ref(false)
+// One id per attempt to save the event, kept across retries of that same save, so a retry gives one event and one room.
+let videoRequestId: string | null = null
+async function checkVideoCalls() {
+  // A 404 means the app is off or not in this build: no option, no error.
+  videoReady.value = await api<{ ready: boolean }>('/api/calls/status').then(body => body.ready === true, () => false)
+}
 // Answers guests sent back to an invitation from this calendar.
 const guestReplies = computed(() => {
   try {
@@ -181,6 +191,9 @@ function openNew(day: Date, startAt?: Date, endAt?: Date, wholeDays = false) {
   guests.value = []
   location.value = ''
   description.value = ''
+  videoCall.value = false
+  videoRequestId = null
+  void checkVideoCalls()
   startsAt.value = wholeDays ? atMidnight(formatLocalDateTime(start)) : formatLocalDateTime(start)
   endsAt.value = wholeDays ? atMidnight(formatLocalDateTime(end)) : formatLocalDateTime(end)
   durationOptionsOpen.value = false
@@ -318,7 +331,9 @@ async function save() {
       toast.add({ title: t('calendar.customRepeat.endInvalid'), color: 'error' })
       return
     }
-    const result = await api<{ inviteErrors?: string[] }>(event ? `/api/calendar/events/${event.id}` : '/api/calendar/events', {
+    const withVideo = !event && videoReady.value && videoCall.value
+    if (withVideo) videoRequestId ??= crypto.randomUUID().replace(/-/g, '')
+    const result = await api<{ event?: { id: string }, inviteErrors?: string[], meeting?: { status: string, invitationsHeld?: boolean } }>(event ? `/api/calendar/events/${event.id}` : '/api/calendar/events', {
       method: event ? 'PATCH' : 'POST',
       body: {
         title: title.value,
@@ -342,9 +357,12 @@ async function save() {
         location: location.value,
         mailboxId: props.mailbox?.id,
         from: senderAddress(),
+        ...(withVideo ? { videoCall: true, requestId: videoRequestId } : {}),
       },
     })
+    videoRequestId = null
     if (result?.inviteErrors?.length) toast.add({ title: t('calendar.inviteFailed'), color: 'error' })
+    if (result?.meeting?.status === 'failed' && result.event) offerVideoRetry(result.event.id)
     emit('saved')
     open.value = false
     toast.add({ title: event ? t('calendar.eventSaved') : t('calendar.eventCreated'), color: 'success' })
@@ -353,6 +371,29 @@ async function save() {
   } finally {
     pending.value = null
   }
+}
+
+/** The event was saved but its room was not made: invitations wait, and "Try again" asks for the room once more. */
+function offerVideoRetry(eventId: string) {
+  const from = senderAddress()
+  const mailboxId = props.mailbox?.id
+  toast.add({
+    title: t('calendar.videoFailed'),
+    color: 'warning',
+    duration: 0,
+    actions: [{
+      label: t('calendar.videoRetry'),
+      onClick: async () => {
+        try {
+          await api(`/api/calendar/events/${eventId}/video`, { method: 'POST', body: { from, mailboxId } })
+          emit('saved')
+        }
+        catch {
+          toast.add({ title: t('calendar.videoFailed'), color: 'error' })
+        }
+      },
+    }],
+  })
 }
 
 // Also called from the event popover, with the editor closed.
@@ -493,6 +534,11 @@ function showDurations(event: FocusEvent) {
         <div class="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-3">
           <UIcon name="i-lucide-map-pin" class="size-5 text-muted" />
           <UInput v-model="location" :placeholder="t('calendar.addLocation')" :aria-label="t('calendar.location')" variant="ghost" />
+        </div>
+
+        <div v-if="!editing && videoReady" class="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-3">
+          <UIcon name="i-lucide-video" class="size-5 text-muted" />
+          <UCheckbox v-model="videoCall" :label="t('calendar.addVideoCall')" class="px-2" />
         </div>
 
         <div class="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-3">

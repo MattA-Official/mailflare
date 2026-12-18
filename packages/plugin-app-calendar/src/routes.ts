@@ -1,6 +1,7 @@
 import * as r0 from "./routes/agent/calendar-confirmation/route";
 import * as r1 from "./routes/calendar/events/route";
 import * as r2 from "./routes/calendar/events/[eventId]/route";
+import * as r3 from "./routes/calendar/events/[eventId]/video/route";
 import * as r4 from "./routes/calendar/feed/route";
 import * as r5 from "./routes/import/calendar/route";
 
@@ -9,7 +10,7 @@ export default {
 	"agent/calendar-confirmation": r0,
 	"calendar/events": r1,
 	"calendar/events/[eventId]": r2,
-	// calendar/events/[eventId]/video comes with the Calls app (phase 6).
+	"calendar/events/[eventId]/video": r3,
 	"calendar/feed": r4,
 	"import/calendar": r5,
 };

@@ -1,13 +1,15 @@
 <script setup lang="ts">
 // Admin -> System: whether the system and every app is ready, what is missing, versions and whether they work
 // together. Ported from upstream's src/app/(admin)/system/page.tsx (0.6.0) without "Check for updates" and
-// release choices (the fork deploys what is committed) and without app settings screens (no app has one yet).
+// release choices (the fork deploys what is committed). An app with a settings screen links to /system/<app>.
 import type { SystemItem } from '~/utils/admin/system/plugins'
 import { KIND_ORDER, STATUS_COLOR, fetchSystem } from '~/utils/admin/system/plugins'
+import { useAppScreens } from '~/utils/app-screens'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', primary: true, requireMailbox: true } })
 
 const { t } = useLanguage()
+const screens = useAppScreens()
 useHead({ title: () => t('system.title') })
 
 const { data, status, error } = useAsyncData('admin-system', fetchSystem)
@@ -62,6 +64,15 @@ function checkText(check: SystemItem['checks'][number]) {
             </span>
           </template>
           <span class="shrink-0 text-sm text-muted">{{ t('plugins.version', { version: item.version }) }}</span>
+          <UButton
+            v-if="item.kind === 'app' && item.inBuild && screens.has(item.id, 'settings')"
+            :to="`/system/${item.id}`"
+            color="neutral"
+            variant="outline"
+            size="sm"
+            icon="i-lucide-settings"
+            :label="t('system.app.settings')"
+          />
         </AppListItem>
       </AppList>
     </section>

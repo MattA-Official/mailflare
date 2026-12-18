@@ -19,6 +19,8 @@ import { chunkIds } from "../../../system/lib/calendar/chunks";
 import { authorizeCalendarRequest, calendarKeyCanSendInvitations } from "@mailflare/plugin-sdk/host/lib/calendar/api-auth";
 import { readJsonObject } from "@mailflare/plugin-sdk/host/lib/http/request";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { ensureMeetingLink, findMeetingByRequest, holdMeetingInvites, type MeetingLink } from "@mailflare/plugin-sdk/host/lib/meetings/service";
+import { MeetingError, withJoinLine } from "@mailflare/plugin-sdk/host/lib/meetings/utils";
 
 async function getHandler(request: Request) {
 	const env = getEnv();
@@ -82,15 +84,46 @@ async function postHandler(request: Request) {
 			throw error;
 		}
 	}
-	const event = { id: newId("evt"), userId: user.id, mailboxId: input.mailboxId ?? null, title: input.title.trim(), description: input.description?.trim() ?? "", location: input.location?.trim() ?? "", attendees: JSON.stringify(attendees), color: normalizeCalendarColor(input.color), repeat, repeatDays: JSON.stringify(repeatDays), repeatAnchorDay: repeat === "monthly" && Number.isInteger(input.repeatAnchorDay) && input.repeatAnchorDay! >= 1 && input.repeatAnchorDay! <= 31 ? input.repeatAnchorDay : null, repeatInterval, repeatWeekday, repeatWeek, repeatUntil, allDay: input.allDay === true, eventSequence: 0, reminderMinutes: normalizeReminderMinutes(input.reminderMinutes), startsAt, endsAt };
+	// A room for the event (Video Calls). Done before the event is stored, under a request id that survives retries.
+	let eventId = newId("evt");
+	let meeting: MeetingLink | null = null;
+	let meetingFailure: string | null = null;
+	if (input.videoCall === true) {
+		if (!input.requestId) return NextResponse.json({ error: "requestId is required with videoCall" }, { status: 400 });
+		const earlier = await findMeetingByRequest(env, user.id, input.requestId);
+		if (earlier) {
+			// A retry after a time-out: the event may already exist, and then it is the answer.
+			const [existing] = await getDb(env).select().from(calendarEvents).where(and(eq(calendarEvents.id, earlier.eventId), eq(calendarEvents.userId, user.id))).limit(1);
+			if (existing) return NextResponse.json({ event: existing, meeting: { status: earlier.status, joinUrl: earlier.joinUrl } });
+			eventId = earlier.eventId;
+		}
+		try {
+			meeting = await ensureMeetingLink(env, { userId: user.id, eventRef: eventId, requestId: input.requestId, title: input.title.trim(), startsAt, endsAt });
+			eventId = meeting.eventId;
+		} catch (error) {
+			if (!(error instanceof MeetingError)) throw error;
+			// Nothing stored yet: an app that is off or a provider that is not chosen is the caller's to fix first.
+			if (error.code !== "provider_failed") return NextResponse.json({ error: error.message, code: error.code }, { status: error.code === "bad_request" ? 400 : 409 });
+			meetingFailure = error.message;
+		}
+	}
+	const description = meeting ? withJoinLine(input.description?.trim() ?? "", meeting.joinUrl) : input.description?.trim() ?? "";
+	const event = { id: eventId, userId: user.id, mailboxId: input.mailboxId ?? null, title: input.title.trim(), description, location: input.location?.trim() ?? "", attendees: JSON.stringify(attendees), color: normalizeCalendarColor(input.color), repeat, repeatDays: JSON.stringify(repeatDays), repeatAnchorDay: repeat === "monthly" && Number.isInteger(input.repeatAnchorDay) && input.repeatAnchorDay! >= 1 && input.repeatAnchorDay! <= 31 ? input.repeatAnchorDay : null, repeatInterval, repeatWeekday, repeatWeek, repeatUntil, allDay: input.allDay === true, eventSequence: 0, reminderMinutes: normalizeReminderMinutes(input.reminderMinutes), startsAt, endsAt };
 	const savedEvent = { ...event, timeZone: input.timeZone ? normalizeTimeZone(input.timeZone) : getRequestTimeZone(request, user.timeZone) };
 	await getDb(env).insert(calendarEvents).values(savedEvent);
 	let inviteErrors: string[] = [];
-	if (attendees.length && input.mailboxId) {
+	// Invitations go out once the link is saved. After a failed room they wait for a retry, unless the caller said to go without.
+	const holdInvites = meetingFailure !== null && input.sendWithoutVideo !== true;
+	if (holdInvites && attendees.length && input.mailboxId && input.requestId) await holdMeetingInvites(env, user.id, input.requestId, true);
+	if (attendees.length && input.mailboxId && !holdInvites) {
 		const calendarFile = createCalendarInvitation({ title: event.title, description: event.description, location: event.location, startsAt, endsAt, uid: event.id, allDay: event.allDay, timeZone: savedEvent.timeZone, organizer: input.from || undefined, attendees, sequence: 0, reminderMinutes: event.reminderMinutes, repeat, repeatDays, repeatAnchorDay: event.repeatAnchorDay, repeatUntil, repeatInterval, repeatWeekday, repeatWeek, excludedOccurrences: [], overrides: [] });
 		inviteErrors = await sendToAttendees(env, attendees, (to) => sendEmail(env, { userId: user.id, mailboxId: input.mailboxId!, from: input.from ?? "", to, subject: `Invitation: ${event.title}`, text: event.description || `You are invited to ${event.title}.`, attachments: [{ filename: "invite.ics", type: "text/calendar; charset=utf-8", content: calendarFile }] }));
 	}
-	return NextResponse.json(inviteErrors.length ? { event: savedEvent, inviteErrors } : { event: savedEvent });
+	return NextResponse.json({
+		event: savedEvent,
+		...(inviteErrors.length ? { inviteErrors } : {}),
+		...(input.videoCall === true ? { meeting: meeting ? { status: "ready", joinUrl: meeting.joinUrl } : { status: "failed", error: meetingFailure, invitationsHeld: holdInvites } } : {}),
+	});
 }
 
 export const GET = appGate("app-calendar", getHandler);

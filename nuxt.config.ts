@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { getSecurityHeaders } from './server/lib/security/headers'
+import { getGuestCallHeaders, getSecurityHeaders } from './server/lib/security/headers'
 import { resolvePlugins } from './scripts/resolve-plugins.mjs'
 
 // Mailflare on Nuxt, deployed as a single Cloudflare Worker.
@@ -48,6 +48,9 @@ export default defineNuxtConfig({
   // Routes that send their own headers (attachments, Drive, JMAP) keep theirs.
   routeRules: {
     '/**': { headers: Object.fromEntries(getSecurityHeaders().map(({ key, value }) => [key, value])) },
+    // The guest page of a call (/calls/<meeting id>, the Cloudflare Realtime plugin) needs the camera, microphone and
+    // Cloudflare's hosts; /calls itself keeps the usual headers.
+    '/calls/*': { headers: Object.fromEntries(getGuestCallHeaders().map(({ key, value }) => [key, value])) },
     '/sw.js': { headers: { 'cache-control': 'no-cache' } },
   },
   // Icons used in the app are bundled into the client, so nothing is fetched from Iconify at runtime.

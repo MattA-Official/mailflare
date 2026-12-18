@@ -21,6 +21,7 @@ import { authorizeCalendarRequest, calendarKeyCanSendInvitations } from "@mailfl
 import { buildSplitAnnouncement } from "../../../../system/lib/calendar/split-announcement";
 import { readJsonObject } from "@mailflare/plugin-sdk/host/lib/http/request";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { cancelMeetingForEvent } from "@mailflare/plugin-sdk/host/lib/meetings/service";
 
 async function patchHandler(request: Request, { params }: CalendarEventRouteParams) {
 	const env = getEnv();
@@ -168,6 +169,8 @@ async function deleteHandler(request: Request, { params }: CalendarEventRoutePar
 		return NextResponse.json({ ok: true });
 	}
 	await deleteSeriesRows(db, user.id, existing.id);
+	// The room goes with the event. Not being able to close it never stops the delete.
+	await cancelMeetingForEvent(env, user.id, existing.id).catch((cause) => console.error("Cancelling the meeting failed", cause));
 	if (!isInboundInvite && existing.mailboxId && input.from) {
 		let attendees: string[] = [];
 		try { attendees = (JSON.parse(existing.attendees || "[]") as string[]).filter((address) => /^\S+@\S+\.\S+$/.test(address)); } catch { attendees = []; }
