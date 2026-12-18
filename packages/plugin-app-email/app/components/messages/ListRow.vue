@@ -41,6 +41,9 @@ const emit = defineEmits<{
   opening: []
   snoozeChange: [messageId: string, snoozed: boolean]
 }>()
+// Conversation notes are their own plugin (email-notes, upstream 0.6.1): no badge or preview while it is off.
+const { isEnabled: isPluginOn } = usePlugins()
+const notesOn = computed(() => isPluginOn('email-notes'))
 
 const { t } = useLanguage()
 const read = ref(props.message.read)
@@ -183,7 +186,7 @@ const swipeEnd = computed(() => ({
             <span v-if="unread" class="sr-only">{{ t('list.unread') }} </span>
             {{ party }}
             <span v-if="threadCount > 1" class="ml-2 text-xs font-normal text-muted">{{ message.threadCount }}</span>
-            <MessagesNoteBadge :count="message.noteCount" class="ml-2" />
+            <MessagesNoteBadge v-if="notesOn" :count="message.noteCount" class="ml-2" />
             <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
           </span>
           <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
@@ -240,7 +243,7 @@ const swipeEnd = computed(() => ({
           <span v-if="unread" class="sr-only">{{ t('list.unread') }} </span>
           {{ party }}
           <span v-if="threadCount > 1" class="ml-2 text-xs font-normal text-muted">{{ message.threadCount }}</span>
-          <MessagesNoteBadge :count="message.noteCount" class="ml-2" />
+          <MessagesNoteBadge v-if="notesOn" :count="message.noteCount" class="ml-2" />
             <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
         </span>
         <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
@@ -306,7 +309,7 @@ const swipeEnd = computed(() => ({
     <span class="flex min-w-0 items-center text-toned">
       <!-- A fixed slot keeps every subject aligned, with or without notes. -->
       <span class="w-11 shrink-0">
-        <MessagesNotesPopover v-if="message.noteCount" :message-id="message.id" :count="message.noteCount" :preview="message.notePreview" />
+        <MessagesNotesPopover v-if="notesOn && message.noteCount" :message-id="message.id" :count="message.noteCount" :preview="message.notePreview" />
       </span>
       <NuxtLink
         :to="href"

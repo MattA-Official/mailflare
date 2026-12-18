@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { isMissingTableError } from "@mailflare/plugin-sdk/host/lib/database-errors";
 import { deleteConversationNote, updateConversationNote } from "@mailflare/plugin-sdk/host/lib/notes/service";
-import { loadNoteConversation, migrationRequired, noteChangeError, readNoteHtml } from "../utils";
-import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { loadNoteConversation, migrationRequired, noteChangeError, readNoteHtml } from "./utils";
+import { notesGate } from "./gate";
 
 type RouteContext = { params: Promise<{ messageId: string; noteId: string }> };
 
@@ -35,5 +35,5 @@ async function deleteHandler(request: Request, context: RouteContext) {
 	}
 }
 
-export const PATCH = appGate("app-email", patchHandler);
-export const DELETE = appGate("app-email", deleteHandler);
+export const PATCH = notesGate(patchHandler);
+export const DELETE = notesGate(deleteHandler);

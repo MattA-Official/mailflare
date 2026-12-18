@@ -26,10 +26,10 @@ test("every app package is a Nuxt layer with a manifest", () => {
 	for (const plugin of apps) assert.equal(plugin.layer, true, `${plugin.id} has a nuxt.config.ts`);
 });
 
-test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider and read receipts", () => {
+test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider, conversation notes and read receipts", () => {
 	const result = resolvePlugins({ root, env: {}, warn: () => undefined });
-	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-tracking"]);
-	assert.equal(result.layers.length, 9);
+	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-notes", "email-tracking"]);
+	assert.equal(result.layers.length, 10);
 	assert.equal(result.entry, "app-email");
 });
 
@@ -38,7 +38,7 @@ test("an app left out of the list brings no layer; no list builds everything", (
 	const without = resolvePlugins({ root: sandbox({ plugins: { "app-email": "1.0.0", "app-drive": "1.0.0" } }), env: {}, warn: (text) => warnings.push(text) });
 	assert.deepEqual([...without.ids].sort(), ["app-drive", "app-email"]);
 	assert.deepEqual(without.layers.map((path) => path.split(/[\\/]/).at(-1)).sort(), ["plugin-app-drive", "plugin-app-email"]);
-	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 9);
+	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 10);
 	resolvePlugins({ root: sandbox("{ not json"), env: {}, warn: (text) => warnings.push(text) });
 	assert.match(warnings.join("\n"), /unreadable, building every plugin/);
 });

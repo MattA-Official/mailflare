@@ -1,8 +1,8 @@
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { getAvatarImageResponse } from "@mailflare/plugin-sdk/host/lib/avatar-images";
 import { noteAuthorAvatarKey } from "@mailflare/plugin-sdk/host/lib/notes/service";
-import { loadNoteConversation } from "../../utils";
-import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { loadNoteConversation } from "./utils";
+import { notesGate } from "./gate";
 
 type RouteContext = { params: Promise<{ messageId: string; userId: string }> };
 
@@ -16,4 +16,4 @@ async function getHandler(request: Request, context: RouteContext) {
 	return getAvatarImageResponse(request, getEnv().BUCKET, avatarKey);
 }
 
-export const GET = appGate("app-email", getHandler);
+export const GET = notesGate(getHandler);

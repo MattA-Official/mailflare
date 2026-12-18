@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { isMissingTableError } from "@mailflare/plugin-sdk/host/lib/database-errors";
 import { addConversationNote, listConversationNotes } from "@mailflare/plugin-sdk/host/lib/notes/service";
 import { loadNoteConversation, migrationRequired, readNoteHtml } from "./utils";
-import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { notesGate } from "./gate";
 
 type RouteContext = { params: Promise<{ messageId: string }> };
 
@@ -32,5 +32,5 @@ async function postHandler(request: Request, context: RouteContext) {
 	}
 }
 
-export const GET = appGate("app-email", getHandler);
-export const POST = appGate("app-email", postHandler);
+export const GET = notesGate(getHandler);
+export const POST = notesGate(postHandler);

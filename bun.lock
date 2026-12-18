@@ -124,6 +124,13 @@
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
+    "packages/plugin-email-notes": {
+      "name": "@mailflare/plugin-email-notes",
+      "version": "1.0.0",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+      },
+    },
     "packages/plugin-email-tracking": {
       "name": "@mailflare/plugin-email-tracking",
       "version": "1.0.1",
@@ -488,6 +495,8 @@
     "@mailflare/plugin-app-launcher": ["@mailflare/plugin-app-launcher@workspace:packages/plugin-app-launcher"],
 
     "@mailflare/plugin-calls-cloudflare": ["@mailflare/plugin-calls-cloudflare@workspace:packages/plugin-calls-cloudflare"],
+
+    "@mailflare/plugin-email-notes": ["@mailflare/plugin-email-notes@workspace:packages/plugin-email-notes"],
 
     "@mailflare/plugin-email-tracking": ["@mailflare/plugin-email-tracking@workspace:packages/plugin-email-tracking"],
 

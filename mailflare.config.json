@@ -9,6 +9,7 @@
 		"app-email": "1.0.0",
 		"app-launcher": "1.0.0",
 		"calls-cloudflare": "1.0.0",
+		"email-notes": "1.0.0",
 		"email-tracking": "1.0.1"
 	}
 }

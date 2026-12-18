@@ -1032,6 +1032,16 @@ Upstream 0.6.0's backup changes, ported with `server/lib/backups/{header,tables,
 - **Not yet:** `GET/POST /api/v1/backups` and the `manage_backups` MCP tool need the admin API's "backups" scope,
   which comes with the port from 50a08ef.
 
+### Conversation notes plugin (0.6.1)
+
+Upstream `ff46d99` made conversation notes their own plugin, `email-notes` (coworkinc/plugin-email-notes), so they can
+be switched off. Here it is `packages/plugin-email-notes`: the three notes routes moved out of the Email app and answer
+404 while the plugin is off (`notesGate`); the `conversation_notes` table stays in core's migrations. Upstream's Email
+app still ships its own notes screens and the SDK's `mail.conversation` and `mail.list.note` slots are not used yet,
+so the screens stay in the Email layer here too: `ConversationNotesProvider` provides nothing and list rows show no
+note badge while the plugin is off, which hides every notes screen and action. The fork's version is now 0.6.1
+(`package.json`), since the plugin needs Mailflare 0.6.1: the version follows the last upstream release ported.
+
 ### Plugin renames (0.7.0)
 
 Upstream renamed `tracking` to `email-tracking` (`40a7787`) and later let a plugin list its former ids in
@@ -1112,6 +1122,7 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-email 9af00d39f153bd46face422334460203b7d44bf8 -->
 <!-- plugin-ported: app-launcher c8dc71311c9dd727ed431245c71dbd9807474b4f -->
 <!-- plugin-ported: calls-cloudflare 5b652bb08fc452004c4e37335c79b78fa5380521 -->
+<!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
 <!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
 
 Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
