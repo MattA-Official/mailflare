@@ -11,8 +11,8 @@ const mocks = {
 		export async function authenticateApiKeyValue(){ return null }`,
 };
 const { app, newDatabase } = await loadApp("jmap-well-known", `
-	export * as wellKnown from "./server/handlers/well-known/jmap/route.ts";
-	export { jmapSessionUrl } from "./server/lib/jmap/session.ts";
+	export * as wellKnown from "./packages/plugin-app-email/src/routes/well-known/jmap/route.ts";
+	export { jmapSessionUrl } from "./packages/plugin-app-email/src/jmap/session.ts";
 `, { mocks });
 
 const URL_ = "https://mail.example.com/.well-known/jmap";

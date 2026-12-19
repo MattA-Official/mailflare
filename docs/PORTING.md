@@ -777,7 +777,7 @@ https://claude.ai/artifact/YDtszGSR41eCvmynVCFE9W. Status:
 | 4 Calendar + Booking | handlers, reminders, tools (tools register), `calendar.v1`, Booking's own `bookings`, screens in `packages/plugin-app-{calendar,booking}` | Done (below) |
 | 5 Drive | handlers, registers and screens in `packages/plugin-app-drive`, with shared drives | Done (below) |
 | 6 Calls | Calls app, `meetings` service, Cloudflare Realtime provider, "Add a video call" on events, `/system/[appId]` | Done (below) |
-| 7 Email + Launcher + landing | Launcher, landing rule and read-receipt plugin done (below); Email's server code and screens to do | In progress |
+| 7 Email + Launcher + landing | Launcher, landing rule, read-receipt plugin and Email's server code done (below); Email's screens to do | In progress |
 | 8 per-app backup and catching up | after phase 7 | To do |
 
 How it is built here:
@@ -968,6 +968,33 @@ upstream's unchanged; the fork's `server/lib/tracking`, `/api/messages/[messageI
   and sends them as `pluginOptions`. The list's eye indicator stays in core and shows whenever a count is there.
 - **Tables.** `message_tracking`, `message_opens` and `domain_tracking_hosts` stay in core's migrations and backups;
   the plugin claims them in `src/index.ts` as upstream does. Not ported: upstream's `usage.ts` ("in use because...").
+
+### Email's server code (phase 7)
+
+Email's handlers, JMAP server, tools and timers live in `packages/plugin-app-email/src` as upstream 0.6.0 has them
+(`routes.ts`, `routes/`, `jmap/`, `tools/`, `system/lib/`). Each file was moved with a three-way merge (upstream
+25f2bf3 as the base, the fork's file and upstream's package file), so the fork's changes (shared inboxes, groups,
+private drafts, the D1 parameter limits) were kept and the imports became `@mailflare/plugin-sdk/host/...`.
+
+- **Fork-only routes** moved too: `mailboxes/[id]/{access-summary,group-access,inbox-settings,managers}` and
+  `messages/[messageId]/send-status`, each behind `appGate("app-email", ...)` like upstream's. `requireSharingUser`
+  is now core (`server/lib/mailboxes/sharing.ts`), because the Shared inboxes admin routes use it too.
+- **JMAP** is `src/routes/jmap/route.ts` and `src/routes/well-known/jmap/route.ts`. They are not under `/api`, so
+  `generate-route-stubs.mjs` writes their stubs into the package's `server/routes/` (`/jmap/**` and
+  `/.well-known/jmap`). Core keeps upstream's `server/lib/email/jmap-shared.ts` (upload prefix and session URL).
+- **Tools.** The Assistant and MCP get Email's tools only through the tools register (`src/tools`); `chat.ts` and
+  `mcp/server.ts` are upstream's 50a08ef shape. Fork-only: MCP's `lookup_people` (the directory is core) stays in
+  `server/lib/mcp/server.ts`. Upstream's `plugin-tools.ts` (list and propose plugins from the Assistant) is not
+  ported yet: phase 8 catches up from 50a08ef.
+- **Timers and clean-up.** Trash retention, follow-up reminders, undo claims, the promotions backfill, JMAP change
+  retention, the raw-mail sweep and the JMAP query cache prune run from Email's `app.jobs`; `scheduled/jobs.ts` no
+  longer lists them. An account's mail routing and stored mail go on `user.deleted` (`cleanupEmailData` in
+  `server/lib/accounts/app-cleanup.ts`); "Remove data" removes every mail file (`system/lib/email/data-cleanup.ts`).
+- **Shared with core** and so still in `server/lib`: what the inbound queue, sending, the auto-reply agent and the
+  approval screens use (`agent/tools.ts`, `email/*` delivery, `mailboxes/*`, `messages/*`, `notes`, `labels`,
+  `follow-ups`, `promotions/settings`). The root app imports `recipient-display` from the package until the Email
+  screens move.
+- **Still `required: true`** until the screens move (next step): the root app's mail pages call these routes.
 
 ### Contacts (phase 3)
 

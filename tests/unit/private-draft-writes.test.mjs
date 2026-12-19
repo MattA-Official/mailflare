@@ -9,14 +9,14 @@ const mocks = {
 	"#lib/auth/cookies": "export async function requireUser(){return globalThis.pdUser} export async function getCurrentUser(){return globalThis.pdUser}",
 };
 const { app, newDatabase } = await loadApp("private-draft-writes", `
-	export { emailSet } from "./server/lib/jmap/emails.ts";
-	export { currentChangeScope, emailChangesSince } from "./server/lib/jmap/changes.ts";
-	export { emailQuery } from "./server/lib/jmap/emails.ts";
+	export { emailSet } from "./packages/plugin-app-email/src/jmap/emails.ts";
+	export { currentChangeScope, emailChangesSince } from "./packages/plugin-app-email/src/jmap/changes.ts";
+	export { emailQuery } from "./packages/plugin-app-email/src/jmap/emails.ts";
 	export { cancelScheduledSend } from "./server/lib/email/scheduled.ts";
 	export { updateMessageStatus, updateMessageStatusForUser } from "./server/lib/user.ts";
 	export { importMessagesToMailbox } from "./server/lib/import/service.ts";
-	export * as cancelRoute from "./server/handlers/api/messages/[messageId]/cancel-schedule/route.ts";
-	export * as drafts from "./server/handlers/api/drafts/route.ts";
+	export * as cancelRoute from "./packages/plugin-app-email/src/routes/messages/[messageId]/cancel-schedule/route.ts";
+	export * as drafts from "./packages/plugin-app-email/src/routes/drafts/route.ts";
 `, { mocks });
 
 const seed = `${sharedMailboxSeed("full_access")}

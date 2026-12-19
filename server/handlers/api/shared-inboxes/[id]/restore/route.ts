@@ -8,7 +8,7 @@ import { canManageSharedInbox } from "#lib/groups/permissions";
 import { createAuditLog } from "#lib/mailboxes/audit";
 import { ensureMailboxDomainRouting } from "#lib/mailboxes/domain-addresses";
 import { restoreSharedInbox } from "#lib/mailboxes/principals";
-import { requireSharingUser } from "#handlers/api/mailboxes/[id]/access/utils";
+import { requireSharingUser } from "#lib/mailboxes/sharing";
 
 type Params = { params: Promise<{ id: string }> };
 

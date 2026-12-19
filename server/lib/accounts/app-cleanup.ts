@@ -1,15 +1,16 @@
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { getDb } from "#db";
 import { isMissingTableError } from "#lib/database-errors";
-import { calendarEvents, driveItems } from "#db/schema";
+import { calendarEvents, driveItems, mailboxes, messageAttachments, messages } from "#db/schema";
 import { deleteDriveItems } from "#lib/drive/access";
 import { driveObjectKey } from "#lib/drive/utils";
+import { deleteUnreferencedObjects } from "#lib/drive/shared-objects";
 import { newId } from "#lib/ids";
+import { removeMailboxDomainRouting } from "#lib/mailboxes/domain-addresses";
 
 /*
  * What each app does about an account event. The apps register these through `account.events`
  * (packages/plugin-app-*), the system only fires the event (server/lib/apps/registers.ts).
- * Upstream's file also holds Email's; it comes across when Email moves into its package.
  */
 
 const CHUNK = 50;
@@ -18,6 +19,27 @@ function chunks<T>(items: T[], size = CHUNK): T[][] {
 	const out: T[][] = [];
 	for (let index = 0; index < items.length; index += size) out.push(items.slice(index, index + size));
 	return out;
+}
+
+/** Email: mail routing rules, raw messages and attachment objects of the account's mailboxes. */
+export async function cleanupEmailData(env: CloudflareEnv, userId: string): Promise<void> {
+	const db = getDb(env);
+	const owned = await db.select().from(mailboxes).where(eq(mailboxes.userId, userId));
+	for (const mailbox of owned) {
+		try {
+			await removeMailboxDomainRouting(env, db, mailbox);
+		} catch (error) {
+			console.error("Account purge: could not remove routing", { mailboxId: mailbox.id, error });
+		}
+	}
+	for (const mailbox of owned) {
+		const raw = await db.select({ key: messages.rawR2Key }).from(messages).where(and(eq(messages.mailboxId, mailbox.id), isNotNull(messages.rawR2Key)));
+		const attachments = await db.select({ id: messageAttachments.id, key: messageAttachments.r2Key }).from(messageAttachments).innerJoin(messages, eq(messages.id, messageAttachments.messageId)).where(eq(messages.mailboxId, mailbox.id));
+		const rawKeys = raw.map((row) => row.key).filter((key): key is string => !!key);
+		for (const group of chunks(rawKeys, 500)) await env.BUCKET.delete(group);
+		// Another user's Drive item may share an attachment object.
+		await deleteUnreferencedObjects(env, db, attachments.map((row) => row.key), { attachmentIds: attachments.map((row) => row.id) });
+	}
 }
 
 /** Drive: the account's files and folders, with the stored objects nobody else references. */

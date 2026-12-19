@@ -21,7 +21,7 @@ await build({
 			export { getMailboxUpdateValues } from "./server/handlers/api/mailboxes/[id]/utils.ts";
 			export { scheduleAutoDraft, processAgentDraftJob } from "./server/lib/agent/jobs/utils.ts";
 			export { createSession } from "./server/lib/auth/session.ts";
-			export * as detail from "./server/handlers/api/mailboxes/[id]/route.ts";
+			export * as detail from "./packages/plugin-app-email/src/routes/mailboxes/[id]/route.ts";
 			export * as v1Detail from "./server/handlers/api/v1/mailboxes/[id]/route.ts";
 		`,
 		resolveDir: root,

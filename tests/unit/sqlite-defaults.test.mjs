@@ -27,7 +27,7 @@ const { SqliteDatabase } = await import(pathToFileURL(join(outDir, "entry.mjs"))
 test("upstream sqlite setup does not mention a private mailbox size or host cache knobs", () => {
 	const source = readFileSync(join(root, "tests/unit/helpers/sqlite-database.mjs"), "utf8");
 	assert.equal(source.includes("13GB"), false);
-	const route = readFileSync(join(root, "server/handlers/api/messages/route.ts"), "utf8");
+	const route = readFileSync(join(root, "packages/plugin-app-email/src/routes/messages/route.ts"), "utf8");
 	assert.equal(route.includes("13GB"), false);
 	assert.equal(route.includes("maxScan"), false);
 });

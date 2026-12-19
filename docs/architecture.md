@@ -52,9 +52,9 @@ Consequence: `CF_EMAIL_WORKER_NAME`, the deployed Worker `name`, and `services[]
 
 Auth is `CF_TOKEN` (preferred) or the legacy `CF_EMAIL` + `CF_API_KEY` pair.
 
-### JMAP lives in `server/lib/jmap/`
+### JMAP lives in the Email app (`packages/plugin-app-email/src/jmap/`)
 
-`handleJmapRequest` (`server/lib/jmap/handler.ts`) owns `/jmap/*` and `/.well-known/jmap`; the Next routes under `src/app/jmap/[[...segments]]` and `src/app/.well-known/jmap` only delegate to it, and it is framework-free so it could be mounted from `server/worker.ts` too. Auth is an API key with the `jmap` scope via `authenticateApiRequest` (`server/lib/api/key-auth.ts`, the Next-free core that `server/lib/api/auth.ts` now wraps). JMAP Mailbox ids encode `mailboxId`, `mailboxId~role` or `mailboxId~f~folderId` (`ids.ts`); `email-query.ts` maps filters onto `messages` columns, `email-objects.ts` builds Email objects from stored rows (no MIME parsing).
+`handleJmapRequest` (`packages/plugin-app-email/src/jmap/handler.ts`) owns `/jmap/*` and `/.well-known/jmap`; the package's `src/routes/jmap/route.ts` and `src/routes/well-known/jmap/route.ts` only delegate to it, and it is framework-free so it could be mounted from `server/worker.ts` too. Auth is an API key with the `jmap` scope via `authenticateApiRequest` (`server/lib/api/key-auth.ts`, the Next-free core that `server/lib/api/auth.ts` now wraps). JMAP Mailbox ids encode `mailboxId`, `mailboxId~role` or `mailboxId~f~folderId` (`ids.ts`); `email-query.ts` maps filters onto `messages` columns, `email-objects.ts` builds Email objects from stored rows (no MIME parsing).
 
 `processRequest` memoizes the accessible mailboxes and the change scope on `ctx.memo` across read-only calls of one request; write methods run with `memo: null` because they read `oldState` and `newState` in the same call.
 

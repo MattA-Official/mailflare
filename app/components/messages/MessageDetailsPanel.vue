@@ -2,7 +2,7 @@
 // Sender, recipients and authentication results of one message.
 // Ported from legacy/src/components/messages/message-details-panel.tsx.
 import { splitEmailAddressList } from '#lib/email/address'
-import { formatRecipientAddressList } from '#lib/email/recipient-display'
+import { formatRecipientAddressList } from '../../../packages/plugin-app-email/src/system/lib/email/recipient-display'
 import type { MessageAuthenticationMethod } from '#lib/email/authentication-types'
 import { formatUserDate } from '#lib/time/utils'
 import { useMessageAuthentication } from '~/composables/messages/useMessageAuthentication'

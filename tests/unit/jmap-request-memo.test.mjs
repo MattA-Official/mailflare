@@ -11,7 +11,7 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
 	entryPoints: {
-		processor: join(root, "server/lib/jmap/processor.ts"),
+		processor: join(root, "packages/plugin-app-email/src/jmap/processor.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 		migrate: join(root, "tests/unit/helpers/migrate.mjs"),
 		dbIndex: join(root, "server/db/index.ts"),

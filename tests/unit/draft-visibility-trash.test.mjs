@@ -11,13 +11,13 @@ const mocks = {
 };
 const { app, newDatabase } = await loadApp("draft-trash", `
 	export { getMessageWithBodyForUser } from "./server/lib/email/inbound.ts";
-	export { emailGet, emailQuery } from "./server/lib/jmap/emails.ts";
-	export { currentChangeScope, emailChangesSince } from "./server/lib/jmap/changes.ts";
-	export { buildAllMailboxes } from "./server/lib/jmap/mailboxes.ts";
+	export { emailGet, emailQuery } from "./packages/plugin-app-email/src/jmap/emails.ts";
+	export { currentChangeScope, emailChangesSince } from "./packages/plugin-app-email/src/jmap/changes.ts";
+	export { buildAllMailboxes } from "./packages/plugin-app-email/src/jmap/mailboxes.ts";
 	export { isOthersDraft } from "./server/lib/email/draft-access.ts";
-	export * as bulk from "./server/handlers/api/messages/bulk/route.ts";
-	export * as list from "./server/handlers/api/messages/route.ts";
-	export * as counts from "./server/handlers/api/messages/counts/route.ts";
+	export * as bulk from "./packages/plugin-app-email/src/routes/messages/bulk/route.ts";
+	export * as list from "./packages/plugin-app-email/src/routes/messages/route.ts";
+	export * as counts from "./packages/plugin-app-email/src/routes/messages/counts/route.ts";
 `, { mocks });
 
 const seed = `${sharedMailboxSeed("full_access")}

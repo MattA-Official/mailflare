@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // To, Cc or Bcc entries, each opening its contact card. Ported from recipient-list.tsx.
 import { getEmailAddress } from '#lib/email/address'
-import { formatRecipientAddress, recipientContactName, type RecipientAddressStyle } from '#lib/email/recipient-display'
+import { formatRecipientAddress, recipientContactName, type RecipientAddressStyle } from '../../../packages/plugin-app-email/src/system/lib/email/recipient-display'
 
 defineProps<{ entries: string[], mailboxId: string | null, addressStyle: RecipientAddressStyle }>()
 </script>

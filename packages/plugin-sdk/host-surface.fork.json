@@ -1,8 +1,16 @@
 [
 	"lib/accounts/deletion-utils",
 	"lib/accounts/kind",
+	"lib/agent/chat-files-utils",
 	"lib/drive-client/drive-upload-types",
 	"lib/drive/shared-drives",
 	"lib/groups/hierarchy",
-	"lib/import/takeout-calendar-utils"
+	"lib/groups/managers",
+	"lib/groups/permissions",
+	"lib/import/takeout-calendar-utils",
+	"lib/mailboxes/auto-reply-window",
+	"lib/mailboxes/principals",
+	"lib/mailboxes/sharing",
+	"lib/mailboxes/types",
+	"lib/messages/message-types"
 ]

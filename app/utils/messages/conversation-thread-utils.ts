@@ -1,5 +1,5 @@
 import { getEmailAddress, getEmailDisplayName, splitEmailAddressList } from "#lib/email/address";
-import { formatRecipientAddress, type RecipientAddressStyle } from "#lib/email/recipient-display";
+import { formatRecipientAddress, type RecipientAddressStyle } from "../../../packages/plugin-app-email/src/system/lib/email/recipient-display";
 import type { ThreadMessage } from "~/types/messages";
 
 /** Messages on one side of the current one, in chronological order. */
