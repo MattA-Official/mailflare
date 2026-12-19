@@ -3,7 +3,7 @@
 // Ported from legacy/src/components/agent/agent-turn.tsx and the action parts of tool-activity.tsx.
 import type { AgentDraftAction, AgentMessage, AgentTurn } from '~/types/agent/agent'
 import type { TranslationKey } from '#lib/i18n/types'
-import { agentActionProposal, agentEmailLinkHref, draftFromToolContent, formatAgentDuration, isAgentChangeAction } from '~/utils/agent/agent-utils'
+import { agentActionProposal, agentEmailLinkHref, draftFromToolContent, formatAgentDuration, isAgentChangeAction, stripMarkdownTables } from '~/utils/agent/agent-utils'
 
 const props = defineProps<{ turn: AgentTurn, draftActions: AgentDraftAction[], approvingId: string | null }>()
 const emit = defineEmits<{ openDraft: [draftId: string], approveDraft: [draftId: string, revision: number], approveAction: [item: AgentMessage], updateItem: [id: string, content: string] }>()
@@ -11,6 +11,12 @@ const { t } = useLanguage()
 const workOpen = ref(props.turn.running)
 watch(() => props.turn.running, (running) => {
   workOpen.value = running
+})
+// The emails already show as a table to confirm, so the reply does not repeat them (upstream 100369d).
+const answer = computed(() => {
+  const content = props.turn.assistant?.content
+  const hasBatch = props.turn.activity.some(item => item.role === 'tool' && item.toolName === 'propose_emails')
+  return hasBatch && content ? stripMarkdownTables(content) : content
 })
 const turnDraftActions = computed(() => props.draftActions.filter(action => props.turn.activity.some(item => item.id === action.messageId)))
 const pendingActions = computed(() => props.turn.activity
@@ -68,7 +74,7 @@ function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposa
           </div>
         </template>
       </UCollapsible>
-      <AgentMarkdown v-if="turn.assistant?.content" :content="turn.assistant.content" />
+      <AgentMarkdown v-if="answer" :content="answer" />
       <AgentEmailBatchCard
         v-for="item in turn.activity.filter(entry => entry.role === 'tool' && entry.toolName === 'propose_emails')"
         :key="`${item.id}:emails`"

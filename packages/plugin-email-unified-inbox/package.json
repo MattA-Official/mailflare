@@ -1,0 +1,28 @@
+{
+	"name": "@mailflare/plugin-email-unified-inbox",
+	"version": "1.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"mailflare": {
+		"id": "email-unified-inbox",
+		"name": "Unified inbox menu",
+		"description": "A left menu with all inboxes combined on top and each inbox listed below.",
+		"kind": "feature",
+		"requires": {
+			"app-email": "^1.0.0"
+		},
+		"mailflare": ">=0.6.0",
+		"sdk": "^1.0.0",
+		"capabilities": [
+			"storage"
+		],
+		"repository": "coworkinc/plugin-email-unified-inbox"
+	},
+	"dependencies": {
+		"@mailflare/plugin-sdk": "workspace:*"
+	},
+	"license": "AGPL-3.0-only"
+}

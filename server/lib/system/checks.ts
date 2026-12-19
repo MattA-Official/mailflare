@@ -55,7 +55,8 @@ export async function collectChecks(env: CloudflareEnv): Promise<CheckRow[]> {
 	const states = await getPluginStates(env);
 	const rows = await systemChecks(env);
 	for (const plugin of buildPlugins()) {
-		if (!isEnabledIn(states, plugin.id)) continue;
+		// Off because of its settings: its checks are what says why.
+		if (!isEnabledIn(states, plugin.id) && !states.get(plugin.id)?.blocked) continue;
 		for (const check of plugin.registers?.["setup.checks"] ?? []) {
 			rows.push({ id: `${plugin.id}:${check.id}`, title: check.title, owner: plugin.id, result: null, run: async () => check.run(pluginContext(env, plugin)) });
 		}

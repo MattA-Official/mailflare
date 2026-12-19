@@ -1,13 +1,17 @@
 #!/usr/bin/env node
-// Helper for porting upstream (hieunc229/mailflare) commits onto the Nuxt port.
+// Helper for porting upstream commits onto the Nuxt port. Upstream is Mailflare's core repository
+// (coworkinc/mailflare, formerly hieunc229/mailflare) plus, since 0.7.0, one repository per plugin
+// (coworkinc/plugin-<id>), whose files are this fork's packages/plugin-<id>.
 //
-//   node scripts/upstream/port.mjs status            what is unported, sorted into what the script can
-//                                                    carry across and what needs porting by hand
-//   node scripts/upstream/port.mjs apply [<sha>]     carry the server side across, up to <sha> (default:
-//                                                    origin/upstream), with a three-way merge
-//   node scripts/upstream/port.mjs mark <sha>        record <sha> as the last ported commit
+//   node scripts/upstream/port.mjs status [<source>]          what is unported, sorted into what the script can
+//                                                              carry across and what needs porting by hand
+//   node scripts/upstream/port.mjs apply [<source>] [<sha>]    carry the server side across, up to <sha> (default:
+//                                                              the source's main), with a three-way merge
+//   node scripts/upstream/port.mjs mark [<source>] <sha>       record <sha> as the source's last ported commit
 //
-// The last ported commit is the `<!-- upstream-ported: <sha> -->` marker in docs/PORTING.md. `apply`
+// <source> is `core` (the default) or a plugin id such as `app-email`; `status all` covers every source.
+// The last ported commits are the `<!-- upstream-ported: <sha> -->` (core) and
+// `<!-- plugin-ported: <id> <sha> -->` markers in docs/PORTING.md. For core, `apply`
 // maps upstream paths onto this tree (src/lib -> server/lib, src/app/api -> server/handlers/api,
 // drizzle/migrations -> server/db/migrations/sqlite, tests -> tests/unit, ...), skips files the fork
 // deleted on purpose, rewrites `@/` and `next/*` imports to the #lib/#db/#handlers aliases, converts
@@ -19,9 +23,18 @@ import { existsSync, readFileSync, writeFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const UPSTREAM_URL = "https://github.com/hieunc229/mailflare.git";
+const UPSTREAM_URL = "https://github.com/coworkinc/mailflare.git";
+const PLUGIN_URL = (id) => `https://github.com/coworkinc/plugin-${id}.git`;
 const PORTING = "docs/PORTING.md";
 const MARKER = /<!-- upstream-ported: ([0-9a-f]{40}) -->/;
+const PLUGIN_MARKER = /<!-- plugin-ported: ([a-z0-9-]+) ([0-9a-f]{40}) -->/g;
+
+/**
+ * Plugin repositories followed, by upstream id, with the package that holds them here when its name differs.
+ * Upstream plugins for other hosts, databases and mail providers are not followed (CLAUDE.md: Cloudflare only).
+ */
+const PLUGIN_PACKAGES = {};
+const packageOf = (id) => PLUGIN_PACKAGES[id] ?? `packages/plugin-${id}/`;
 
 /** Upstream path prefix -> this repository's. Order matters: the first match wins. */
 const PATH_MAP = [
@@ -36,6 +49,9 @@ const PATH_MAP = [
 	["public/", "public/"],
 	// Apps and plugins (upstream 0.6.0): the packages keep upstream's layout, app packages are also Nuxt layers.
 	["packages/", "packages/"],
+	// 0.7.0 moved the SDK into core; here it stays a workspace package.
+	["src/plugins/sdk/host-surface.json", "packages/plugin-sdk/host-surface.json"],
+	["src/plugins/sdk/", "packages/plugin-sdk/src/"],
 	["src/plugins/", "server/generated/plugins/"],
 	["scripts/resolve-plugins-utils.mjs", "scripts/resolve-plugins-utils.mjs"],
 ];
@@ -64,12 +80,14 @@ const IGNORED = [
 	/^packages\/plugin-(db-(?!d1\/)[^/]+|email-(resend|ses|smtp|imap)|calls-jitsi)\//,
 	// Other dialects of a plugin's migrations, and generated files: the SDK host facades and the resolver's output.
 	/^packages\/[^/]+\/migrations\/(pg|mysql)\//,
-	/^packages\/plugin-sdk\/src\/host\//,
+	/^packages\/plugin-sdk\/src\/host\//, /^src\/plugins\/sdk\/host\//,
 	/^src\/plugins\/(generated[^/]*|catalog\.json)$/,
 	// Plugins downloaded from GitHub at build time: the fork builds only its own packages.
 	/^(external\/|scripts\/fetch-plugins)/,
 	// React and Docker-only parts of the plugin SDK (`./ui`, `./aws`), and mail connectors until Email moves.
-	/^packages\/plugin-sdk\/src\/(ui(-types\.d)?\.ts|aws\.ts)$/,
+	/^(packages\/plugin-sdk\/src|src\/plugins\/sdk)\/(ui(-types\.d)?\.ts|aws\.ts)$/,
+	// Upstream's notes, agent skills and changelog.
+	/^(implementations|skills|changelog|screenshots)\//, /^(AGENTS|README)\.md$/, /^\.claude\//,
 ];
 
 /** Upstream paths whose changes need a hand port: the React UI and the Worker entry. */
@@ -77,7 +95,7 @@ const MANUAL = [
 	/^src\/app\/(?!api\/|jmap\/|mcp\/|\.well-known\/)/, /^src\/(components|hooks)\//, /^worker(-utils)?\.ts$/, /^env\.d\.ts$/,
 	// Screens of the apps and plugins (React; Vue under each layer's app/ here), and the manifests, which differ on purpose
 	// (workspace dependencies, table claims arrive with each app's phase).
-	/^packages\/[^/]+\/src\/.*\.tsx$/, /^packages\/[^/]+\/package\.json$/, /^src\/plugins\//,
+	/^packages\/[^/]+\/src\/.*\.tsx$/, /^packages\/[^/]+\/package\.json$/, /^src\/plugins\/(?!sdk\/)/, /^src\/plugins\/sdk\/package\.json$/,
 	// The fork's own resolver, SDK host generator and plugin list (in-repo packages only, layers, aliases).
 	/^scripts\/(resolve-plugins|generate-sdk-host)\.mjs$/, /^mailflare\.config\.json$/,
 ];
@@ -90,25 +108,50 @@ function git(...args) {
 	return gitRaw(...args).trimEnd();
 }
 
-function lastPorted() {
-	const match = MARKER.exec(readFileSync(PORTING, "utf8"));
-	if (!match) throw new Error(`No <!-- upstream-ported: <sha> --> marker in ${PORTING}`);
-	return match[1];
+/** A plugin repository's files map onto its package; its tests join the fork's. */
+const PLUGIN_IGNORED = [/^migrations\/(pg|mysql)\//, /^(LICENSE|README\.md|\.github\/|\.gitignore)/];
+const PLUGIN_MANUAL = [/^src\/.*\.tsx$/, /^package\.json$/];
+
+function source(name = "core") {
+	if (name === "core") return { name, url: UPSTREAM_URL, ignored: IGNORED, manual: MANUAL, map: mapCorePath };
+	const root = packageOf(name);
+	return {
+		name, url: PLUGIN_URL(name), ignored: PLUGIN_IGNORED, manual: PLUGIN_MANUAL,
+		map: (path) => (path.startsWith("tests/") ? `tests/unit/${path.slice("tests/".length)}` : root + path),
+	};
 }
 
-function fetchUpstream() {
-	// The fork's `upstream` branch is kept in step by .github/workflows/sync-upstream.yml; the original
-	// repository is fetched too so a run never waits on that workflow.
-	try { git("fetch", "--quiet", "origin", "upstream"); } catch { /* offline or no branch: use what is there */ }
+function pluginMarkers() {
+	return [...readFileSync(PORTING, "utf8").matchAll(PLUGIN_MARKER)].map((match) => ({ id: match[1], sha: match[2] }));
+}
+
+function lastPorted(src) {
+	if (src.name === "core") {
+		const match = MARKER.exec(readFileSync(PORTING, "utf8"));
+		if (!match) throw new Error(`No <!-- upstream-ported: <sha> --> marker in ${PORTING}`);
+		return match[1];
+	}
+	const marker = pluginMarkers().find((item) => item.id === src.name);
+	if (!marker) throw new Error(`No <!-- plugin-ported: ${src.name} <sha> --> marker in ${PORTING}`);
+	return marker.sha;
+}
+
+function fetchSource(src) {
+	if (src.name === "core") {
+		// The fork's `upstream` branch is kept in step by .github/workflows/sync-upstream.yml; the original
+		// repository is fetched too so a run never waits on that workflow.
+		try { git("fetch", "--quiet", "origin", "upstream"); } catch { /* offline or no branch: use what is there */ }
+	}
 	try {
-		git("fetch", "--quiet", "--no-tags", UPSTREAM_URL, "main");
+		git("fetch", "--quiet", "--no-tags", src.url, "main");
 		return git("rev-parse", "FETCH_HEAD");
-	} catch {
-		return git("rev-parse", "origin/upstream");
+	} catch (error) {
+		if (src.name === "core") return git("rev-parse", "origin/upstream");
+		throw error;
 	}
 }
 
-function mapPath(path) {
+function mapCorePath(path) {
 	// Upstream's flat Drizzle Kit 0.x migrations become Drizzle Kit 1.0 folders here.
 	const migration = /^drizzle\/migrations\/([^/]+)\.sql$/.exec(path);
 	if (migration) return `server/db/migrations/sqlite/${migration[1]}/migration.sql`;
@@ -116,16 +159,18 @@ function mapPath(path) {
 	return null;
 }
 
-function classify(from, to) {
+function classify(src, from, to) {
 	const rows = git("diff", "--name-status", "--no-renames", from, to).split("\n").filter(Boolean);
 	const result = { auto: [], manual: [], ignored: [], unmapped: [], dropped: [] };
 	for (const row of rows) {
 		const [status, path] = row.split("\t");
-		if (PORTED_AS[path]) result.ignored.push(`${status} ${path} (ported as ${PORTED_AS[path]})`);
-		else if (IGNORED.some((pattern) => pattern.test(path))) result.ignored.push(`${status} ${path}`);
-		else if (MANUAL.some((pattern) => pattern.test(path))) result.manual.push(`${status} ${path}`);
+		if (src.name === "core" && PORTED_AS[path]) result.ignored.push(`${status} ${path} (ported as ${PORTED_AS[path]})`);
+		// 0.7.0 moved every package to its own repository: the fork keeps them, and follows those repositories.
+		else if (src.name === "core" && status === "D" && path.startsWith("packages/")) result.ignored.push(`${status} ${path} (moved to its own repository)`);
+		else if (src.ignored.some((pattern) => pattern.test(path))) result.ignored.push(`${status} ${path}`);
+		else if (src.manual.some((pattern) => pattern.test(path))) result.manual.push(`${status} ${path}`);
 		else {
-			const target = mapPath(path);
+			const target = src.map(path);
 			if (!target) result.unmapped.push(`${status} ${path}`);
 			// A file the fork deleted on purpose stays deleted.
 			else if (status !== "A" && !existsSync(target)) result.dropped.push(`${status} ${path}`);
@@ -135,17 +180,26 @@ function classify(from, to) {
 	return result;
 }
 
-function status() {
-	const from = lastPorted();
-	const to = fetchUpstream();
+function status(name) {
+	if (name === "all") {
+		for (const id of ["core", ...pluginMarkers().map((item) => item.id)]) {
+			console.log(`\n=== ${id} ===`);
+			status(id);
+		}
+		console.log(`\nUpstream plugins not followed here: compare https://github.com/orgs/coworkinc/repositories with the markers in ${PORTING}.`);
+		return;
+	}
+	const src = source(name);
+	const from = lastPorted(src);
+	const to = fetchSource(src);
 	const log = git("log", "--reverse", "--format=%h %ad %s", "--date=short", `${from}..${to}`);
-	console.log(`Last ported: ${from.slice(0, 7)}   upstream main: ${to.slice(0, 7)}`);
+	console.log(`Last ported: ${from.slice(0, 7)}   ${src.name === "core" ? "upstream" : `plugin-${src.name}`} main: ${to.slice(0, 7)}`);
 	if (!log) {
 		console.log("Nothing to port.");
 		return;
 	}
 	console.log(`\nUnported commits:\n${log}`);
-	const result = classify(from, to);
+	const result = classify(src, from, to);
 	console.log(`\nCarried across by \`apply\` (${result.auto.length}):`);
 	for (const item of result.auto) console.log(`  ${item.status} ${item.path} -> ${item.target}`);
 	console.log(`\nPort by hand (${result.manual.length}):\n${result.manual.map((line) => `  ${line}`).join("\n")}`);
@@ -170,10 +224,12 @@ function rewriteImports(file) {
 	if (after !== before) writeFileSync(file, after);
 }
 
-function apply(target) {
-	const from = lastPorted();
-	const to = target ? git("rev-parse", target) : fetchUpstream();
-	const result = classify(from, to);
+function apply(name, target) {
+	const src = source(name);
+	const from = lastPorted(src);
+	const head = fetchSource(src);
+	const to = target ? git("rev-parse", target) : head;
+	const result = classify(src, from, to);
 	if (result.auto.length === 0) {
 		console.log("No server-side changes to carry across.");
 		return;
@@ -184,7 +240,7 @@ function apply(target) {
 	// Rewrite the paths on the header lines only; hunks stay as they are.
 	patch = patch.split("\n").map((line) => {
 		if (!/^(diff --git|--- |\+\+\+ )/.test(line)) return line;
-		return line.replace(/(a\/|b\/)(\S+)/g, (whole, side, path) => side + (mapPath(path) ?? path));
+		return line.replace(/(a\/|b\/)(\S+)/g, (whole, side, path) => side + (src.map(path) ?? path));
 	}).join("\n");
 	const dir = mkdtempSync(join(tmpdir(), "mailflare-upstream-"));
 	const file = join(dir, "server.patch");
@@ -205,26 +261,38 @@ function apply(target) {
 	if (conflicts) console.log(`\nResolve the conflict markers in:\n${conflicts.split("\n").map((line) => `  ${line}`).join("\n")}\nMost are import lines: keep upstream's side, with #lib/#db aliases.`);
 	console.log(`\nPort by hand (${result.manual.length}):\n${result.manual.map((line) => `  ${line}`).join("\n")}`);
 	if (result.unmapped.length) console.log(`\nNo mapping, decide by hand:\n${result.unmapped.map((line) => `  ${line}`).join("\n")}`);
-	console.log(`\nWhen done: node scripts/upstream/port.mjs mark ${to}`);
+	console.log(`\nWhen done: node scripts/upstream/port.mjs mark ${src.name} ${to}`);
 }
 
-function mark(sha) {
+function mark(name, sha) {
 	if (!/^[0-9a-f]{7,40}$/.test(sha ?? "")) throw new Error("mark needs a commit sha");
+	const src = source(name);
+	try { git("cat-file", "-e", `${sha}^{commit}`); } catch { fetchSource(src); }
 	const full = git("rev-parse", `${sha}^{commit}`);
-	const source = readFileSync(PORTING, "utf8");
-	if (!MARKER.test(source)) throw new Error(`No marker in ${PORTING}`);
+	const text = readFileSync(PORTING, "utf8");
+	if (src.name !== "core") {
+		const marker = new RegExp(`<!-- plugin-ported: ${src.name} [0-9a-f]{40} -->`);
+		if (!marker.test(text)) throw new Error(`No plugin-ported marker for ${src.name} in ${PORTING}; add one under "Following upstream"`);
+		writeFileSync(PORTING, text.replace(marker, `<!-- plugin-ported: ${src.name} ${full} -->`));
+		console.log(`Recorded ${full.slice(0, 7)} as the last ported commit of plugin-${src.name} in ${PORTING}.`);
+		return;
+	}
+	if (!MARKER.test(text)) throw new Error(`No marker in ${PORTING}`);
 	const subject = git("log", "-1", "--format=%s (%ad)", "--date=short", full);
-	writeFileSync(PORTING, source
+	writeFileSync(PORTING, text
 		.replace(MARKER, `<!-- upstream-ported: ${full} -->`)
 		.replace(/(Last ported upstream commit: )`[0-9a-f]{7,40}`[^\n]*/, `$1\`${full.slice(0, 7)}\` ${subject.replace(/\$/g, "$$$$")}`));
 	console.log(`Recorded ${full.slice(0, 7)} as the last ported upstream commit in ${PORTING}.`);
 }
 
-const [command, argument] = process.argv.slice(2);
-if (command === "status") status();
-else if (command === "apply") apply(argument);
-else if (command === "mark") mark(argument);
+// `status`, `apply` and `mark` take an optional source first: `core` or a plugin id.
+const [command, ...rest] = process.argv.slice(2);
+const isSha = (value) => /^[0-9a-f]{7,40}$/.test(value ?? "");
+const [name, argument] = rest.length >= 2 || (rest.length === 1 && !isSha(rest[0])) ? rest : ["core", rest[0]];
+if (command === "status") status(name);
+else if (command === "apply") apply(name, argument);
+else if (command === "mark") mark(name, argument);
 else {
-	console.error("Usage: node scripts/upstream/port.mjs status | apply [<sha>] | mark <sha>");
+	console.error("Usage: node scripts/upstream/port.mjs status [core|<plugin id>|all] | apply [core|<plugin id>] [<sha>] | mark [core|<plugin id>] <sha>");
 	process.exit(1);
 }

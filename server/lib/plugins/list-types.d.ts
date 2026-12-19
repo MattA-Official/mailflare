@@ -26,6 +26,8 @@ export type CatalogPlugin = {
 	kind: "app" | "feature" | "database" | "sending" | "receiving" | "provider";
 	/** A former core feature or app: kept by builds that cannot tell whether it is used. */
 	legacy: boolean;
+	/** Ids this plugin had before (`mailflare.oldNames`): what was stored under them moves to its id. */
+	oldNames?: string[];
 	/** Always in the build and never switched off or removed (Email while apps are being extracted). */
 	required?: boolean;
 	/** The system versions it works with, as a range. */
@@ -85,6 +87,8 @@ export type PluginOverview = {
 	listFile: string | null;
 	plugins: (CatalogPlugin & {
 		inBuild: boolean;
+		/** Settings this plugin still lacks; empty when nothing is known to be missing. */
+		missing: string[];
 		enabled: boolean;
 		used: boolean;
 		usedBecause: string | null;

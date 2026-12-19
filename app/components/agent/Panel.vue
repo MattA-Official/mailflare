@@ -547,7 +547,7 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
         <UChatShimmer v-if="activeTool" as="p" :text="activeAgentToolLabel(activeTool.toolName, t)" />
         <UChatShimmer as="p" :text="t('agent.panel.working')" />
       </div>
-      <div class="mx-auto w-full max-w-3xl px-3 pb-2">
+      <div class="mx-auto w-full max-w-3xl pb-2">
         <UChatPrompt
           v-model="input"
           name="message"

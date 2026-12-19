@@ -12,7 +12,7 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 await build({
 	entryPoints: {
 		errors: join(root, "server/lib/database-errors.ts"),
-		tracking: join(root, "packages/plugin-tracking/src/service.ts"),
+		tracking: join(root, "packages/plugin-email-tracking/src/service.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 	},
 	outdir: outDir,

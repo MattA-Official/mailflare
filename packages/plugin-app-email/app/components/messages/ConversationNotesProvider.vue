@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Gives its slot the notes of one conversation. A different conversation key starts from fresh
-// state, as upstream's provider keyed by the thread does.
+// state, as upstream's provider keyed by the thread does. With Conversation notes switched off (the
+// email-notes plugin, upstream 0.6.1) nothing is provided, so the notes screens and actions stay hidden.
 import { provideConversationNotes, type NoteEmail } from '~/composables/messages/useConversationNotes'
 
 const props = defineProps<{
@@ -12,7 +13,8 @@ const props = defineProps<{
   conversationKey?: string | null
 }>()
 
-provideConversationNotes(() => props.messageId, () => props.emails, () => props.conversationKey ?? props.messageId)
+const { isEnabled } = usePlugins()
+if (isEnabled('email-notes')) provideConversationNotes(() => props.messageId, () => props.emails, () => props.conversationKey ?? props.messageId)
 </script>
 
 <template>

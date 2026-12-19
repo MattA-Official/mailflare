@@ -124,16 +124,30 @@
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
-    "packages/plugin-sdk": {
-      "name": "@mailflare/plugin-sdk",
-      "version": "1.0.0",
-    },
-    "packages/plugin-tracking": {
-      "name": "@mailflare/plugin-tracking",
+    "packages/plugin-email-notes": {
+      "name": "@mailflare/plugin-email-notes",
       "version": "1.0.0",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
+    },
+    "packages/plugin-email-tracking": {
+      "name": "@mailflare/plugin-email-tracking",
+      "version": "1.0.1",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+      },
+    },
+    "packages/plugin-email-unified-inbox": {
+      "name": "@mailflare/plugin-email-unified-inbox",
+      "version": "1.0.0",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+      },
+    },
+    "packages/plugin-sdk": {
+      "name": "@mailflare/plugin-sdk",
+      "version": "1.0.0",
     },
   },
   "trustedDependencies": [
@@ -489,9 +503,13 @@
 
     "@mailflare/plugin-calls-cloudflare": ["@mailflare/plugin-calls-cloudflare@workspace:packages/plugin-calls-cloudflare"],
 
-    "@mailflare/plugin-sdk": ["@mailflare/plugin-sdk@workspace:packages/plugin-sdk"],
+    "@mailflare/plugin-email-notes": ["@mailflare/plugin-email-notes@workspace:packages/plugin-email-notes"],
 
-    "@mailflare/plugin-tracking": ["@mailflare/plugin-tracking@workspace:packages/plugin-tracking"],
+    "@mailflare/plugin-email-tracking": ["@mailflare/plugin-email-tracking@workspace:packages/plugin-email-tracking"],
+
+    "@mailflare/plugin-email-unified-inbox": ["@mailflare/plugin-email-unified-inbox@workspace:packages/plugin-email-unified-inbox"],
+
+    "@mailflare/plugin-sdk": ["@mailflare/plugin-sdk@workspace:packages/plugin-sdk"],
 
     "@mapbox/node-pre-gyp": ["@mapbox/node-pre-gyp@2.0.3", "", { "dependencies": { "consola": "^3.2.3", "detect-libc": "^2.0.0", "https-proxy-agent": "^7.0.5", "node-fetch": "^2.6.7", "nopt": "^8.0.0", "semver": "^7.5.3", "tar": "^7.4.0" }, "bin": { "node-pre-gyp": "bin/node-pre-gyp" } }, "sha512-uwPAhccfFJlsfCxMYTwOdVfOz3xqyj8xYL3zJj8f0pb30tLohnnFPhLuqp4/qoEz8sNxe4SESZedcBojRefIzg=="],
 

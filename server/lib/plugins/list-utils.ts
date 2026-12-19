@@ -42,6 +42,17 @@ export function removalBlocker(id: string, available: CatalogPlugin[], usage: Ma
 }
 
 /**
+ * Plugins that changed their id before plugins declared `mailflare.oldNames`. Same as `RENAMED_PLUGINS` in
+ * scripts/resolve-plugins-utils.mjs. Later renames come from the plugin itself: see `renameMap`.
+ */
+export const RENAMED_PLUGINS: Record<string, string> = { tracking: "email-tracking" };
+
+/** Old id to current id: the built-in `RENAMED_PLUGINS` plus every plugin's own `oldNames`. */
+export function renameMap(available: Pick<CatalogPlugin, "id" | "oldNames">[]): Record<string, string> {
+	return { ...RENAMED_PLUGINS, ...Object.fromEntries(available.flatMap((plugin) => (plugin.oldNames ?? []).map((name): [string, string] => [name, plugin.id]))) };
+}
+
+/**
  * (fork) The `mailflare.config.json` that builds `wanted`, keeping the other settings (such as `entry`) of the list
  * this build was made from. Upstream commits it through a GitHub workflow; here the admin commits it, because Workers
  * Builds builds what is in the repository.

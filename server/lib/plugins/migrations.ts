@@ -1,3 +1,4 @@
+import { moveRenamedPlugins } from "./rename";
 import { listTableNames, quoteIdentifier } from "#db/introspect";
 import { isAlreadyExistsError, isMissingTableError } from "#lib/database-errors";
 import generated from "#plugins/generated-migrations.json";
@@ -95,6 +96,8 @@ async function baselineMode(db: D1Database, step: Step): Promise<"record" | "run
 export async function applyPluginMigrations(db: D1Database, options: MigrationOptions & { corePending?: string[] } = {}): Promise<string[]> {
 	const corePending = options.corePending ?? (await getCoreMigrationStatus(db)).pending;
 	if (corePending.length) return [];
+	// A plugin that changed its id keeps its ledger: moved first, so its migrations do not run again.
+	await moveRenamedPlugins(db);
 	const pending = await pendingSteps(db, options);
 	if (!pending.length) return [];
 	await db.prepare(CREATE).run();

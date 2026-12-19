@@ -11,6 +11,7 @@ import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { categoryScopeCondition } from "@mailflare/plugin-sdk/host/lib/promotions/settings";
 import { hasLabelId } from "@mailflare/plugin-sdk/host/lib/labels/conditions";
 import { getMailboxAccessLevel, listAccessibleMailboxIds } from "@mailflare/plugin-sdk/host/lib/mailboxes/access";
+import { scopeUnifiedMailboxes } from "@mailflare/plugin-sdk/host/lib/plugins/host";
 import type { MessageNavigationEntry } from "@mailflare/plugin-sdk/host/app/api/messages/navigation/types";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
 import type { MessageFolder } from "@mailflare/plugin-sdk/host/lib/messages/message-types";
@@ -45,7 +46,7 @@ async function getHandler(request: Request) {
 		conditions.push(eq(messages.mailboxId, mailboxId));
 		scope = [mailboxId];
 	} else {
-		const accessibleIds = await listAccessibleMailboxIds(db, user);
+		const accessibleIds = await scopeUnifiedMailboxes(env, user, await listAccessibleMailboxIds(db, user));
 		scope = accessibleIds;
 		conditions.push(accessibleIds.length > 0
 			? inArray(messages.mailboxId, accessibleIds)

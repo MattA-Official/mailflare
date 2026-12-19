@@ -11,6 +11,7 @@ import { countInboxLabels } from "@mailflare/plugin-sdk/host/lib/labels/service"
 import { activePromotionModes, applyPromotionCounts, buildMessageCounts } from "./utils";
 import { loadPromotionModes } from "@mailflare/plugin-sdk/host/lib/promotions/settings";
 import { getMailboxAccessLevel, listAccessibleMailboxIds } from "@mailflare/plugin-sdk/host/lib/mailboxes/access";
+import { scopeUnifiedMailboxes } from "@mailflare/plugin-sdk/host/lib/plugins/host";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
 
 async function getHandler(request: Request) {
@@ -34,7 +35,7 @@ async function getHandler(request: Request) {
 		conditions.push(eq(messages.mailboxId, mailboxId));
 		mailboxIds = [mailboxId];
 	} else {
-		const accessibleMailboxIds = await listAccessibleMailboxIds(db, user);
+		const accessibleMailboxIds = await scopeUnifiedMailboxes(env, user, await listAccessibleMailboxIds(db, user));
 		mailboxIds = accessibleMailboxIds;
 		if (accessibleMailboxIds.length > 0) {
 			conditions.push(inArray(messages.mailboxId, accessibleMailboxIds));

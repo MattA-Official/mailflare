@@ -3345,5 +3345,11 @@
 	"backups.preview.willSkip": "Will skip",
 	"backups.restoreAppConfirm": "Restoring one app replaces that app's data with the backup's. A safety copy is saved first. Continue?",
 	"conflicts.close": "Close",
-	"conflicts.nothingChanges": "You chose to stop. Nothing will be changed."
+	"conflicts.nothingChanges": "You chose to stop. Nothing will be changed.",
+	"adminKeys.perm.plugins": "Manage plugins",
+	"adminKeys.perm.pluginsDesc": "List, install, remove, turn on and turn off plugins, and call plugin APIs.",
+	"adminKeys.perm.backups": "Restore backups",
+	"adminKeys.perm.backupsDesc": "List backups, preview what a restore would do and restore one. Restoring replaces data: every conflict needs a decision, and only the primary administrator can use it.",
+	"plugins.missing": "ശരിയാക്കേണ്ട ക്രമീകരണങ്ങൾ",
+	"system.status.invalid": "അസാധു"
 }

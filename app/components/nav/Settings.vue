@@ -10,6 +10,7 @@ const { isVisible } = useVisibleApps()
 const { appName } = useBranding()
 const home = computed(() => (isVisible('app-email') ? { to: '/inbox', label: t('navigation.inbox') } : { to: '/', label: appName.value }))
 const user = useCurrentUser()
+const pluginPages = usePluginSettingsPages()
 const sections = computed(() => visibleSettingsNavSections(user.value?.canManageMailboxes === true, isVisible))
 const icons: Record<string, string> = {
   '/settings/account': 'i-lucide-user-round',
@@ -29,6 +30,9 @@ const icons: Record<string, string> = {
     <NavItem :to="home.to" :label="home.label" icon="i-lucide-arrow-left" :collapsed="collapsed" active-path="/__never" />
     <NavSection v-for="section in sections" :key="section.labelKey" :label="t(section.labelKey)" :collapsed="collapsed">
       <NavItem v-for="item in section.items" :key="item.href" :to="item.href" :label="t(item.labelKey)" :icon="icons[item.href] ?? 'i-lucide-settings'" :collapsed="collapsed" />
+    </NavSection>
+    <NavSection v-if="pluginPages.length" :label="t('admin.nav.plugins')" :collapsed="collapsed">
+      <NavItem v-for="page in pluginPages" :key="page.id" :to="`/settings/plugins/${page.id}`" :label="page.title" icon="i-lucide-puzzle" :collapsed="collapsed" />
     </NavSection>
   </div>
 </template>

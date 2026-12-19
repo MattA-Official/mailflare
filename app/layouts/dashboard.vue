@@ -11,6 +11,7 @@ const nav = computed(() => route.meta.nav ?? 'mail')
 const { t } = useLanguage()
 const { appName } = useBranding()
 const user = useCurrentUser()
+const { isEnabled: isPluginEnabled } = usePlugins()
 
 // `/` sends the account to its landing page (the inbox, or its first app while Email is off).
 const homeLink = computed(() => (nav.value === 'admin' ? '/admin' : '/'))
@@ -69,7 +70,8 @@ watch(() => [countsLoaded.value, allCounts.value.folders.inbox.unread] as const,
             class="mb-2 w-fit"
             @click="openCompose()"
           />
-          <NavMail :collapsed="collapsed" />
+          <AppPluginSlot v-if="isPluginEnabled('email-unified-inbox')" plugin="email-unified-inbox" name="mail-navigation" :collapsed="collapsed" />
+          <NavMail v-else :collapsed="collapsed" />
         </template>
         <NavAdmin v-else-if="nav === 'admin'" :collapsed="collapsed" />
         <NavSettings v-else-if="nav === 'settings'" :collapsed="collapsed" />

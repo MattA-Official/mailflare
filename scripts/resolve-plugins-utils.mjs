@@ -67,14 +67,21 @@ export function listEntry(key, version, organization = PLUGIN_ORGANIZATION) {
  * missing: every plugin Mailflare ships, at the version it ships). Returns the plugin ids (`plugins`) and the entries.
  * The first shape, a list of ids without versions, is still read: each plugin at the version Mailflare ships.
  */
+/**
+ * Plugins that changed their id before plugins carried `mailflare.oldNames`: a list written then still names the old
+ * one. Same as `RENAMED_PLUGINS` in server/lib/plugins/list-utils.ts.
+ */
+export const RENAMED_PLUGINS = { tracking: "email-tracking" };
+
 export function parseListFile(text, organization = PLUGIN_ORGANIZATION) {
 	const data = JSON.parse(text);
 	if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("The config file must be a JSON object");
 	const value = data.plugins;
 	let entries;
 	if (value === undefined) entries = [];
-	else if (Array.isArray(value)) entries = stringList(value, "plugins").map((id) => ({ key: id, id, owner: null, repo: null, version: null }));
-	else if (value && typeof value === "object") entries = Object.entries(value).map(([key, version]) => listEntry(key, version, organization));
+	else if (Array.isArray(value)) entries = stringList(value, "plugins").map((old) => RENAMED_PLUGINS[old] ?? old).map((id) => ({ key: id, id, owner: null, repo: null, version: null }));
+	// The old version was released under the old id only, so a renamed plugin takes no version.
+	else if (value && typeof value === "object") entries = Object.entries(value).map(([key, version]) => (RENAMED_PLUGINS[key] ? { key: RENAMED_PLUGINS[key], id: RENAMED_PLUGINS[key], owner: null, repo: null, version: null } : listEntry(key, version, organization)));
 	else throw new Error("plugins must map each plugin to its version, for example { \"app-email\": \"1.0.0\" }");
 	const seen = new Set();
 	for (const entry of entries) {

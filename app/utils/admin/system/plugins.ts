@@ -51,6 +51,6 @@ export function fetchSystem() {
   return api<SystemOverview>('/api/admin/system')
 }
 
-export const STATUS_COLOR = { ok: 'success', warning: 'warning', missing: 'neutral' } as const
+export const STATUS_COLOR = { ok: 'success', warning: 'warning', missing: 'neutral', invalid: 'warning' } as const
 
 export const KIND_ORDER = ['app', 'feature', 'provider', 'database'] as const
