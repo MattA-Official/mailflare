@@ -10,13 +10,13 @@ test("the Promotions and Subscriptions components use logical start/end classes"
 	// Fork: the Subscriptions page and the move toast are not ported yet (docs/PORTING.md, UI backlog).
 	for (const path of [
 		"app/components/settings/mail/PromotionsSettings.vue",
-		"app/pages/promotions.vue",
-		"app/pages/promotions/index.vue",
+		"packages/plugin-app-email/app/pages/promotions.vue",
+		"packages/plugin-app-email/app/pages/promotions/index.vue",
 	]) assert.doesNotMatch(read(path), PHYSICAL, path);
 });
 
 test("the Promotion chip in the message list uses a logical margin", () => {
-	const chip = read("app/components/messages/ListRow.vue").split("\n").find((line) => line.includes("t('promotions.chip')"));
+	const chip = read("packages/plugin-app-email/app/components/messages/ListRow.vue").split("\n").find((line) => line.includes("t('promotions.chip')"));
 	assert.ok(chip);
 	assert.doesNotMatch(chip, PHYSICAL);
 });

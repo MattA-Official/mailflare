@@ -11,7 +11,7 @@ const { isVisible, isListed } = useVisibleApps()
 
 <template>
   <div class="flex flex-col gap-px">
-    <NavItem to="/inbox" :label="t('navigation.inbox')" icon="i-lucide-inbox" :collapsed="collapsed" />
+    <NavItem v-if="isVisible('app-email')" to="/inbox" :label="t('navigation.inbox')" icon="i-lucide-inbox" :collapsed="collapsed" />
     <NavItem v-if="user?.calendarEnabled !== false && isVisible('app-calendar')" to="/calendar" :label="t('account.calendar')" icon="i-lucide-calendar-days" :collapsed="collapsed" />
     <NavItem v-if="user?.calendarEnabled !== false && isVisible('app-booking')" to="/booking" :label="t('calendar.bookings')" icon="i-lucide-calendar-check" :collapsed="collapsed" />
     <NavItem v-if="user?.driveEnabled !== false && isVisible('app-drive')" to="/drive" :label="t('account.drive')" icon="i-lucide-hard-drive" :collapsed="collapsed" />

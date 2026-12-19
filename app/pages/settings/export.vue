@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Download the selected mailbox as mbox. Ported from legacy/src/app/(settings)/settings/export/page.tsx.
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
+definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
 const { t } = useLanguage()
 const { selectedMailbox } = useSelectedMailbox()
 const loading = ref(false)

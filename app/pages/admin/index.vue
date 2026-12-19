@@ -15,12 +15,14 @@ interface AdminSection {
   descriptionKey: TranslationKey
   icon: string
   permission?: 'primary' | 'domains' | 'users' | 'sharedInboxes'
+  /** Shown only while this app is on (fork: Email can be switched off). */
+  app?: string
 }
 
 const sections: AdminSection[] = [
   { to: '/agent', titleKey: 'admin.nav.agent', descriptionKey: 'admin.section.agent', icon: 'i-lucide-bot', permission: 'primary' },
-  { to: '/mailboxes', titleKey: 'admin.nav.mailboxes', descriptionKey: 'admin.section.mailboxes', icon: 'i-lucide-mail' },
-  { to: '/shared-inboxes', titleKey: 'admin.nav.sharedInboxes', descriptionKey: 'admin.section.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes' },
+  { to: '/mailboxes', titleKey: 'admin.nav.mailboxes', descriptionKey: 'admin.section.mailboxes', icon: 'i-lucide-mail', app: 'app-email' },
+  { to: '/shared-inboxes', titleKey: 'admin.nav.sharedInboxes', descriptionKey: 'admin.section.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes', app: 'app-email' },
   { to: '/domains', titleKey: 'admin.nav.domains', descriptionKey: 'admin.section.domains', icon: 'i-lucide-globe', permission: 'domains' },
   { to: '/branding', titleKey: 'admin.nav.branding', descriptionKey: 'admin.section.branding', icon: 'i-lucide-palette', permission: 'primary' },
   { to: '/accounts', titleKey: 'admin.nav.accounts', descriptionKey: 'admin.section.accounts', icon: 'i-lucide-users' },
@@ -31,7 +33,9 @@ const sections: AdminSection[] = [
   { to: '/api-keys', titleKey: 'admin.section.apiKeysTitle', descriptionKey: 'admin.section.apiKeys', icon: 'i-lucide-key-round', permission: 'primary' },
 ]
 
+const { isVisible } = useVisibleApps()
 const visible = computed(() => sections.filter((section) => {
+  if (section.app && !isVisible(section.app)) return false
   const current = user.value
   if (!section.permission) return true
   if (!current) return false

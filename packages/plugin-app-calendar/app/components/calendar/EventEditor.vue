@@ -25,6 +25,9 @@ const emit = defineEmits<{ saved: [] }>()
 
 const open = defineModel<boolean>('open', { default: false })
 const { t } = useLanguage()
+// Invitations go out by email, so guests are offered only while the account can use Email.
+const { isVisible } = useVisibleApps()
+const canInvite = computed(() => isVisible('app-email'))
 const toast = useToast()
 
 const editing = shallowRef<CalendarEvent | null>(null)
@@ -520,7 +523,7 @@ function showDurations(event: FocusEvent) {
           </div>
         </div>
 
-        <div class="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-3">
+        <div v-if="canInvite" class="grid grid-cols-[24px_minmax(0,1fr)] items-center gap-3">
           <UIcon name="i-lucide-users-round" class="size-5 text-muted" />
           <CalendarGuestInput v-model="guests" :mailbox-id="mailbox?.id" :placeholder="t('calendar.addGuests')" :aria-label="t('calendar.guestsLabel')" />
           <p v-if="guestReplies" class="col-start-2 mt-1 px-2 text-xs text-muted">

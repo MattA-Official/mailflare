@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Upstream's /settings/mailboxes/[id] re-exports the admin mailbox page.
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
+definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
 const { t } = useLanguage()
 const route = useRoute()
 const address = ref('')
