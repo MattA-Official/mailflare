@@ -19,12 +19,12 @@ definePageMeta({
       const info = await fetchSessionInfo({ fresh: true })
       const user = info?.status === 200 ? info.user : null
       if (!status?.hasAdminAccount) {
-        if (user) return navigateTo('/inbox', { replace: true })
+        if (user) return navigateTo(landingOf(info), { replace: true })
         setupMode.value = 'register'
         return
       }
       if (!user) return navigateTo('/login', { replace: true })
-      if (user.role !== 'admin' || status.hasPrimaryDomain) return navigateTo('/inbox', { replace: true })
+      if (user.role !== 'admin' || status.hasPrimaryDomain) return navigateTo(landingOf(info), { replace: true })
       setupMode.value = 'onboarding'
     },
   ],

@@ -11,11 +11,12 @@
  *   brings no pages, components or handlers);
  * - run as a script (`bun run plugins:resolve`, part of `prepare:gen`): checks the import rules and writes
  *   `server/generated/plugins/` (alias `#plugins`, upstream's `src/plugins/generated*`: `generated.ts`, `generated-video.ts`,
- *   `catalog.json` and `generated-migrations.json`), gitignored.
+ *   `catalog.json` and `generated-migrations.json`), gitignored, and copies each app's icon to `public/app-icons/`
+ *   (gitignored too).
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { dependencyMap, importViolation, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, schemaTableNames, selectPlugins, validateListVersions, validateOwnedTables, validateSdkRanges } from "./resolve-plugins-utils.mjs";
 
@@ -147,12 +148,35 @@ export function checkMigrationFiles(plugin, files) {
 
 const identifier = (id) => id.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).replace(/^\w/, (letter) => `plugin${letter.toUpperCase()}`);
 
+/**
+ * The address of each app's icon: `mailflare.app.icon` of its package.json, an https address or an image in the
+ * package (`icon.png` when not given). Package images are copied to public/app-icons so the browser can load them.
+ * Upstream's publishAppIcons, unchanged.
+ */
+export function publishAppIcons(root, catalog, warn = console.warn) {
+	const output = join(root, "public", "app-icons");
+	rmSync(output, { recursive: true, force: true });
+	mkdirSync(output, { recursive: true });
+	for (const plugin of catalog.filter((candidate) => candidate.app)) {
+		const source = plugin.app.icon ?? "icon.png";
+		if (source.startsWith("https://")) continue;
+		const file = join(plugin.directory, source);
+		let url = "/icon-96.png";
+		if (!relative(plugin.directory, file).startsWith("..") && existsSync(file)) {
+			url = `/app-icons/${plugin.id}${extname(file)}`;
+			copyFileSync(file, join(root, "public", url));
+		} else if (plugin.app.menu || plugin.app.icon) warn(`App ${plugin.id} has no icon at "${source}"; it shows the default one`);
+		plugin.app = { ...plugin.app, icon: url };
+	}
+}
+
 /** Writes `server/generated/plugins/`: the definitions of the plugins in the build and the catalog of every plugin. */
 export async function writeGenerated(root = defaultRoot) {
 	const { catalog, ids, selected, entry, preset, coreVersion } = resolvePlugins({ root });
 	for (const plugin of selected) await guardImports(root, plugin);
 	const migrationFiles = new Map(catalog.map((plugin) => [plugin.id, readMigrationFiles(plugin)]));
 	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id));
+	publishAppIcons(root, catalog);
 	const output = join(root, "server", "generated", "plugins");
 	mkdirSync(output, { recursive: true });
 	writeFileSync(join(output, "generated.ts"), `// Written by scripts/resolve-plugins.mjs. Server only.

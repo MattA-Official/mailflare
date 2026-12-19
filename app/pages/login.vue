@@ -22,14 +22,14 @@ definePageMeta({
   auth: { mode: 'public' },
   middleware: [
     async (to) => {
-      // Upstream's server page: no admin yet means first-run setup; a signed-in user goes to the inbox
+      // Upstream's server page: no admin yet means first-run setup; a signed-in user goes to their landing page
       // unless they are adding another account.
       const status = await getSetupStatus().catch(() => null)
       if (status?.hasAdminAccount === false) return navigateTo('/setup', { replace: true })
       if (to.query.add === '1') return
       const info = await fetchSessionInfo({ fresh: true })
       const next = safeLoginNext(to.query.next)
-      if (info?.status === 200) return next ? navigateTo(next, { replace: true, external: true }) : navigateTo('/inbox', { replace: true })
+      if (info?.status === 200) return next ? navigateTo(next, { replace: true, external: true }) : navigateTo(landingOf(info), { replace: true })
     },
   ],
 })
@@ -53,7 +53,7 @@ async function finish(data: LoginResult) {
   clearCurrentUserCache()
   const next = safeLoginNext(route.query.next)
   if (next) return void window.location.replace(next)
-  await navigateTo(data.redirect ?? '/inbox', { replace: true })
+  await navigateTo(data.redirect ?? landingOf(await fetchSessionInfo({ fresh: true })), { replace: true })
 }
 
 function resetChallenge() {

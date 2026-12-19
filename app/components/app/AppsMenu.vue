@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The apps menu in the page header: Inbox, Calendar, Bookings, Drive, Contacts and Calls.
+// The apps menu in the page header: Inbox, Calendar, Bookings, Drive, Contacts and Calls, then the Launcher.
 // Ported from legacy/src/components/apps-menu.tsx.
 const { t } = useLanguage()
 const user = useCurrentUser()
@@ -18,7 +18,7 @@ const items = computed(() => [[
       ]
     : []),
   ...(isListed('app-calls') ? [{ label: t('videoCalls.title'), icon: 'i-lucide-video', to: '/calls' }] : []),
-]])
+], ...(isListed('app-launcher') ? [[{ label: t('launcher.title'), icon: 'i-lucide-layout-grid', to: '/launch' }]] : [])])
 </script>
 
 <template>

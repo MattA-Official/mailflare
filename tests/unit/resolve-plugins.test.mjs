@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, onTestFinished } from "vitest";
 import { root } from "./helpers/paths.mjs";
 import { importViolation } from "../../scripts/resolve-plugins-utils.mjs";
-import { readCatalog, resolvePlugins } from "../../scripts/resolve-plugins.mjs";
+import { publishAppIcons, readCatalog, resolvePlugins } from "../../scripts/resolve-plugins.mjs";
 
 // The fork's resolver: packages in this repository only, each app a Nuxt layer.
 
@@ -26,10 +26,10 @@ test("every app package is a Nuxt layer with a manifest", () => {
 	for (const plugin of apps) assert.equal(plugin.layer, true, `${plugin.id} has a nuxt.config.ts`);
 });
 
-test("the committed list builds the six apps the fork has today and the Cloudflare calls provider", () => {
+test("the committed list builds the seven apps the fork has today and the Cloudflare calls provider", () => {
 	const result = resolvePlugins({ root, env: {}, warn: () => undefined });
-	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "calls-cloudflare"]);
-	assert.equal(result.layers.length, 7);
+	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare"]);
+	assert.equal(result.layers.length, 8);
 	assert.equal(result.entry, "app-email");
 });
 
@@ -55,4 +55,24 @@ test("an isolated app reaches the system only through the SDK", () => {
 	assert.equal(importViolation("@mailflare/plugin-sdk", rules), null);
 	assert.equal(importViolation("#lib/ids", { ...rules, isolated: false }), null);
 	assert.match(importViolation("@mailflare/plugin-app-drive", rules), /imports another app/);
+});
+
+test("each app's icon is copied to public/app-icons; an app without one shows the default", () => {
+	const directory = sandbox();
+	const catalog = readCatalog(directory);
+	const warnings = [];
+	publishAppIcons(directory, catalog, (text) => warnings.push(text));
+	const icon = (id) => catalog.find((plugin) => plugin.id === id).app.icon;
+	assert.equal(icon("app-email"), "/app-icons/app-email.png");
+	assert.ok(existsSync(join(directory, "public/app-icons/app-email.png")));
+	assert.equal(icon("app-launcher"), "/icon-96.png", "the Launcher is not in the menu and has no icon of its own");
+	assert.deepEqual(warnings, []);
+});
+
+test("every app's menu label is in the English catalogue", async () => {
+	const { readFileSync } = await import("node:fs");
+	const english = readFileSync(join(root, "server/lib/i18n/en.json"), "utf8");
+	for (const plugin of readCatalog(root).filter((candidate) => candidate.app)) {
+		assert.ok(english.includes(`"${plugin.app.labelKey}":`), `${plugin.id}'s ${plugin.app.labelKey}`);
+	}
 });

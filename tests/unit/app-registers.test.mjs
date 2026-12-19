@@ -4,7 +4,7 @@ import { loadApp } from "./helpers/real-db.mjs";
 
 // The system side of the apps (server/lib/apps, server/lib/plugins/state) against the real migrations, with a fake
 // build: Calendar offers a service, a job and an account event, Drive fails its event, Booking requires Calendar,
-// Email is built and Contacts is not.
+// Email is built and Contacts is not. Calendar and Email count a badge for the Launcher; Drive's badge fails.
 const generated = `
 	const calls = (globalThis.__appRegisterCalls ??= []);
 	export const plugins = [
@@ -12,12 +12,14 @@ const generated = `
 			services: { "calendar.v1": { name: "calendar" } },
 			"app.jobs": [{ id: "reminders", name: "Reminders", schedule: "frequent", run: () => calls.push("calendar:job") }],
 			"account.events": [{ id: "events", event: "user.deleted", handler: ({ userId }) => calls.push("calendar:" + userId) }],
+			"app.badge": async ({ user }) => (user.id === "u1" ? 3 : 0),
 		} },
 		{ id: "app-drive", version: "1.0.0", capabilities: [], registers: {
 			"account.events": [{ id: "files", event: "user.deleted", handler: () => { throw new Error("storage is down"); } }],
+			"app.badge": async () => { throw new Error("storage is down"); },
 		} },
 		{ id: "app-booking", version: "1.0.0", capabilities: [] },
-		{ id: "app-email", version: "1.0.0", capabilities: [] },
+		{ id: "app-email", version: "1.0.0", capabilities: [], registers: { "app.badge": async () => 120 } },
 	];
 `;
 const catalog = JSON.stringify({
@@ -38,7 +40,15 @@ const { app, newDatabase } = await loadApp("app-registers", `
 	export { getPluginStates, savePluginState } from "./server/lib/plugins/state.ts";
 	export { createPluginStorage } from "./server/lib/plugins/storage.ts";
 	export { pickSystemSender } from "./server/lib/email/system-mail.ts";
-`, { mocks: { "#plugins/generated": generated, "#plugins/catalog.json": `export default ${catalog};` } });
+	export { getLandingPath } from "./server/lib/apps/landing.ts";
+	export { GET as getBadges } from "./server/handlers/api/apps/badges/route.ts";
+`, {
+	mocks: {
+		"#plugins/generated": generated,
+		"#plugins/catalog.json": `export default ${catalog};`,
+		"#lib/api/auth": `export async function requireSessionUser() { return { user: globalThis.__badgeUser }; }`,
+	},
+});
 
 const calls = () => (globalThis.__appRegisterCalls ??= []);
 
@@ -113,4 +123,34 @@ test("SYSTEM_EMAIL_FROM wins when its domain sends through Cloudflare; otherwise
 	await app.savePluginState(env, "app-email", { enabled: false });
 	assert.equal(await app.pickSystemSender(env), null);
 	assert.deepEqual(await app.pickSystemSender({ ...env, SYSTEM_EMAIL_FROM: "no-reply@example.com" }), { address: "no-reply@example.com", name: "Mailflare" });
+});
+
+test("an account lands on the entry app, else its first app, else the system page", async (t) => {
+	const { env } = await newDatabase(t);
+	assert.equal(await app.getLandingPath(env, { calendarEnabled: true, driveEnabled: true }), "/inbox");
+	await app.savePluginState(env, "app-email", { enabled: false });
+	assert.equal(await app.getLandingPath(env, { calendarEnabled: true, driveEnabled: true }), "/calendar");
+	await app.savePluginState(env, "app-calendar", { enabled: false });
+	assert.equal(await app.getLandingPath(env, { driveEnabled: true }), "/drive", "Booking goes with Calendar");
+	assert.equal(await app.getLandingPath(env, { driveEnabled: false }), "/welcome");
+	assert.equal(await app.getLandingPath({ DB: { prepare() { throw new Error("database down"); } } }, {}), "/inbox", "a failed check lands on the inbox as before");
+});
+
+test("badges come from the apps this account can open, and one failing app leaves only its own out", async (t) => {
+	const { env } = await newDatabase(t);
+	const errors = console.error;
+	console.error = () => undefined;
+	t.onTestFinished?.(() => { console.error = errors; });
+	globalThis.__badgeUser = { id: "u1", email: "u1@example.com", role: "user", calendarEnabled: true, driveEnabled: true };
+	globalThis.__mailflareNodeEnv = env;
+	try {
+		const response = await app.getBadges(new Request("http://localhost/api/apps/badges"));
+		assert.equal(response.headers.get("Cache-Control"), "no-store");
+		assert.deepEqual((await response.json()).badges, { "app-calendar": 3, "app-email": 120 });
+		await app.savePluginState(env, "app-email", { enabled: false });
+		globalThis.__badgeUser = { ...globalThis.__badgeUser, calendarEnabled: false };
+		assert.deepEqual((await (await app.getBadges(new Request("http://localhost/api/apps/badges"))).json()).badges, {}, "Email is off, Calendar is off for the account");
+	} finally {
+		console.error = errors;
+	}
 });

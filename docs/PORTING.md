@@ -777,7 +777,8 @@ https://claude.ai/artifact/YDtszGSR41eCvmynVCFE9W. Status:
 | 4 Calendar + Booking | handlers, reminders, tools (tools register), `calendar.v1`, Booking's own `bookings`, screens in `packages/plugin-app-{calendar,booking}` | Done (below) |
 | 5 Drive | handlers, registers and screens in `packages/plugin-app-drive`, with shared drives | Done (below) |
 | 6 Calls | Calls app, `meetings` service, Cloudflare Realtime provider, "Add a video call" on events, `/system/[appId]` | Done (below) |
-| 7 Email + Launcher + landing, 8 per-app backup and catching up | in that order | To do |
+| 7 Email + Launcher + landing | Launcher and landing rule done (below); tracking plugin, Email's server code and screens to do | In progress |
+| 8 per-app backup and catching up | after phase 7 | To do |
 
 How it is built here:
 
@@ -816,8 +817,8 @@ How it is built here:
   `#lib`, `#db` and `#handlers` count as core like upstream's `@/`) and writes `server/generated/plugins/`
   (`generated.ts`, `catalog.json`; alias `#plugins`, upstream's `src/plugins/generated*`). It never downloads a
   plugin: a version in the list must be the one in `packages/`. No list, or an unreadable one, builds every package.
-- **`mailflare.config.json`** lists Email, Calendar, Booking, Drive, Contacts, Calls and the Cloudflare Realtime
-  provider. The Launcher joins in phase 7; its package exists but is not built. `entry` is `app-email`.
+- **`mailflare.config.json`** lists Email, Calendar, Booking, Drive, Contacts, Calls, the Launcher and the Cloudflare
+  Realtime provider. `entry` is `app-email` (upstream ships `app-launcher`): accounts land on the inbox.
 - **Manifests differ on purpose:** dependencies are `workspace:*`, and `tables`, `files` and `dataRemoval` are left
   out until each app's phase brings its baseline migration (the resolver insists on one for an app that owns tables).
   Email says `required: true` until phase 7 moves it into its package: its code still lives in the system, so
@@ -894,7 +895,7 @@ Upstream 0.6.0's `src/lib/plugins/{admin,data,data-utils,migrations,owned-tables
   ported: looking up newer versions and releases on GitHub, and choosing a release. The per-app settings page
   (`/system/[appId]`) came with Calls (phase 6).
 - **Visible apps.** `/api/apps` answers the apps an account can open; `useVisibleApps()` hides switched-off apps in
-  the sidebar and the apps menu (the Launcher and landing rule are phase 7).
+  the sidebar and the apps menu.
 
 ### Calls (phase 6)
 
@@ -925,6 +926,28 @@ are not ported. Setup for an installation: [calls-cloudflare.md](calls-cloudflar
   Cloudflare app choice live.
 - **Headers.** `/calls/*` gets upstream's guest-call security headers (camera, microphone and screen sharing allowed,
   Cloudflare's hosts reachable); `/calls` keeps the usual ones.
+
+### Launcher and landing (phase 7)
+
+Upstream 0.6.0's Launcher (`packages/plugin-app-launcher`), `/api/apps/badges`, the landing rule
+(`src/lib/apps/landing{,-utils}.ts`, now `server/lib/apps/`) and the `/welcome` page.
+
+- **Landing rule.** A signed-in account goes to the `entry` app of `mailflare.config.json` when it can open it, else
+  the inbox, else its first app in menu order, else `/welcome` ("ask your admin"). Upstream's server pages call
+  `getLandingPath`; this SPA gets the answer from `/api/auth/me`, which now also says `apps` (the app ids the account
+  can open) and `landing` (both left out if the check fails, and the app then falls back to the inbox as before).
+  `/`, sign-in, setup, the route guard's redirects and switching or signing out of an account use it (`landingOf()`).
+- **Page gate.** `definePageMeta({ auth: { app } })` is upstream's `AppPageGate`: a page of an app the account cannot
+  open sends it to its landing page. The Launcher uses it; the other apps keep their `feature` checks until their
+  pages carry it (Email's in phase 7).
+- **Launcher.** `/launch` (the app's layer) is the grid of every menu app the account can open, with each app's
+  number from `/api/apps/badges` (asked again when the window comes back, at most every 30 seconds; 99+ cap). It
+  sits in the fork's usual shell, so the assistant opens from the header, not from upstream's box under the grid. It
+  is in the apps menu. Badges: Calendar (invitations waiting), Booking (upcoming bookings) and Email (unread in the
+  inbox, `packages/plugin-app-email/src/system/lib/email/badge.ts`, registered before the rest of Email moves).
+- **App icons.** Each app package has upstream's `icon.png`; the resolver copies them to `public/app-icons/`
+  (gitignored) and puts the address in the catalog, as upstream's `publishAppIcons` does. The menus keep their
+  Lucide icons; the Launcher shows the images.
 
 ### Contacts (phase 3)
 

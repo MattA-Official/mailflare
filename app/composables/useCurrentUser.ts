@@ -28,6 +28,15 @@ export interface SessionInfo {
   isSetup?: boolean
   managesDns?: boolean
   user?: CurrentUser | null
+  /** The apps this account can open (fork: upstream's server pages ask the system directly). */
+  apps?: string[]
+  /** The page this account opens first (upstream's getLandingPath). */
+  landing?: string
+}
+
+/** Where a signed-in account goes first: the entry app, else the inbox, else its first app, else /welcome. */
+export function landingOf(info: SessionInfo | null | undefined): string {
+  return info?.landing ?? '/inbox'
 }
 
 const MAX_AGE_MS = 5 * 60 * 1000

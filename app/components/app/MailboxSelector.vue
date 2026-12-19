@@ -63,7 +63,7 @@ function selectMailbox(mailbox: MailboxOption) {
 async function logout() {
   const switched = await logoutClientSession()
   open.value = false
-  window.location.assign(switched ? '/inbox' : '/login')
+  window.location.assign(switched ? '/' : '/login')
 }
 
 async function signOutAccount(account: BrowserAccount) {
@@ -83,7 +83,7 @@ async function switchAccount(userId: string) {
     await navigateTo('/login?add=1')
     return
   }
-  window.location.assign('/inbox')
+  window.location.assign('/')
 }
 
 if (import.meta.client) {

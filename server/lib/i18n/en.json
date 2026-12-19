@@ -3743,5 +3743,10 @@
 	"system.app.back": "Back to System",
 	"system.app.noSettings": "This app has no settings of its own.",
 	"system.app.notFound": "This app is not in this build.",
-	"system.app.off": "{name} is off. You can set it up now and switch it on when you are ready."
+	"system.app.off": "{name} is off. You can set it up now and switch it on when you are ready.",
+	"launcher.title": "Launcher",
+	"welcome.title": "No apps are available",
+	"welcome.description": "You are signed in as {email}, but no app is switched on for your account. Ask your admin to turn one on.",
+	"welcome.signOut": "Sign out",
+	"apps.email": "Email"
 }
