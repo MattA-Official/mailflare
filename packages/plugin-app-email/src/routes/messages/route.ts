@@ -10,6 +10,7 @@ import { getContactDisplayNameMap } from "@mailflare/plugin-sdk/host/lib/contact
 import { getPartyDisplayName } from "@mailflare/plugin-sdk/host/lib/contacts/utils";
 import { getFirstEmailAddressEntry, normalizeEmailAddress } from "@mailflare/plugin-sdk/host/lib/email/address";
 import { getMailboxAccessLevel, hasMailboxPermission, listAccessibleMailboxes } from "@mailflare/plugin-sdk/host/lib/mailboxes/access";
+import { scopeUnifiedMailboxes } from "@mailflare/plugin-sdk/host/lib/plugins/host";
 import { tracksAccountIdentity } from "@mailflare/plugin-sdk/host/lib/profile/identity-utils";
 import { buildSearchConditions } from "@mailflare/plugin-sdk/host/lib/search/conditions";
 import { getRequestTimeZone } from "@mailflare/plugin-sdk/host/lib/time/utils";
@@ -59,7 +60,8 @@ async function getHandler(request: Request) {
 
 	const db = getDb(env);
 	const accessibleMailboxes = await listAccessibleMailboxes(db, user);
-	const accessibleMailboxIds = accessibleMailboxes.map((mailbox) => mailbox.id);
+	const allMailboxIds = accessibleMailboxes.map((mailbox) => mailbox.id);
+	const accessibleMailboxIds = mailboxId ? allMailboxIds : await scopeUnifiedMailboxes(env, user, allMailboxIds);
 	const conditions: SQL[] = [];
 	if (mailboxId) {
 		const mailbox = accessibleMailboxes.find((mailbox) => mailbox.id === mailboxId);

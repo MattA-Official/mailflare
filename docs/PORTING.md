@@ -1042,6 +1042,22 @@ so the screens stay in the Email layer here too: `ConversationNotesProvider` pro
 note badge while the plugin is off, which hides every notes screen and action. The fork's version is now 0.6.1
 (`package.json`), since the plugin needs Mailflare 0.6.1: the version follows the last upstream release ported.
 
+### Unified inbox menu plugin (0.6.1)
+
+Upstream `c663d05` (core), app-email `1c49f9a` and coworkinc/plugin-email-unified-inbox `870ba2d` add a plugin that
+replaces the Email left menu: views over all inboxes on top, then each chosen inbox with its folders. Here it is
+`packages/plugin-email-unified-inbox`. The server side is upstream's: the plugin stores each user's choice (`choice`
+route, plugin storage) and answers the new `mail:unifiedScope` hook, which `scopeUnifiedMailboxes`
+(`#lib/plugins/host`) runs for the messages list, counts and navigation when no single inbox is asked for. It only
+narrows, and with nothing chosen it narrows to the primary inbox, as upstream does; switch the plugin off to get the
+old all-inboxes views back. The menu and its page are Vue screens in the layer (`AppScreenEmailUnifiedInboxMailNavigation`,
+`AppScreenEmailUnifiedInboxSettingsPlugins`); `app/layouts/dashboard.vue` shows the first instead of `NavMail` while the
+plugin is on. Upstream's plugin settings pages are `/settings/plugins/<id>`, listed under Plugins in the settings
+menu: a layer names its page in its `app.config.ts` (`pluginSettingsPages`, merged across layers) in place of
+upstream's `definePluginUi({ settings })`. The composer writes from the primary inbox and the account page starts at
+it while all inboxes are shown (`c663d05`). Upstream's Subscriptions view is left out of the menu until the fork has
+that page.
+
 ### Plugin renames (0.7.0)
 
 Upstream renamed `tracking` to `email-tracking` (`40a7787`) and later let a plugin list its former ids in
@@ -1119,11 +1135,12 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-calls 69136d5edadf483b838daef2c7bd67b898c51d11 -->
 <!-- plugin-ported: app-contacts e33dafa3b9edab1c2b12274a5d27f9b65f243024 -->
 <!-- plugin-ported: app-drive 21206a563dc499303c976e5cecc9342e8d55ca04 -->
-<!-- plugin-ported: app-email 9af00d39f153bd46face422334460203b7d44bf8 -->
+<!-- plugin-ported: app-email b5e377458787cfbae3c151053aab5303c3d0157a -->
 <!-- plugin-ported: app-launcher c8dc71311c9dd727ed431245c71dbd9807474b4f -->
 <!-- plugin-ported: calls-cloudflare 5b652bb08fc452004c4e37335c79b78fa5380521 -->
 <!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
 <!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
+<!-- plugin-ported: email-unified-inbox 870ba2dd02261422cf3822ff49b4549b717b4873 -->
 
 Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
 Jitsi calls, and `email-client` (other mail accounts over IMAP/SMTP), all outside Cloudflare. Plugins upstream

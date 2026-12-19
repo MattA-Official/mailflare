@@ -21,6 +21,8 @@ const { app, newDatabase } = await loadApp("draft-trash", `
 `, { mocks });
 
 const seed = `${sharedMailboxSeed("full_access")}
+	-- The unified inbox plugin shows only the main inbox in all-inbox views until a user picks more; these tests are about the core views over every inbox (upstream app-email 21e095d).
+	INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES ('email-unified-inbox', 0, 1);
 	INSERT INTO folders (id, user_id, mailbox_id, name, created_at) VALUES ('f-1', 'admin', 'mb-team', 'Clients', 1);
 	INSERT INTO messages (id, user_id, mailbox_id, direction, from_addr, to_addr, subject, text_body, status, private_draft, created_at) VALUES
 		('m-1', 'admin', 'mb-team', 'inbound', 'x@example.net', 'team@example.com', 'Hello', 'visible', 'received', 0, 2),

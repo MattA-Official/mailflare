@@ -36,7 +36,9 @@ const { t } = useLanguage()
 const toast = useToast()
 const router = useRouter()
 const { showNotice, openDraftComposer, isCurrentNotice } = useCompose()
-const { selectedMailbox, setSelectedMailbox, mailboxes } = useSelectedMailbox()
+const { selectedMailbox: activeMailbox, setSelectedMailbox, mailboxes } = useSelectedMailbox()
+// With all inboxes shown there is no active one: write from the primary inbox (upstream c663d05).
+const selectedMailbox = computed(() => activeMailbox.value ?? mailboxes.value.find(mailbox => mailbox.isPrimary) ?? mailboxes.value[0] ?? null)
 
 const draftId = ref<string | null>(null)
 // The last autosave failed: the title stops claiming the draft is saved until one succeeds.
@@ -161,8 +163,8 @@ function selectSender(value: string) {
   if (selectedMailbox.value?.id !== option.mailbox.id) setSelectedMailbox(option.mailbox)
 }
 
-watch([() => selectedMailbox.value, () => mailboxes.value.length], () => {
-  if (!selectedMailbox.value && mailboxes.value.length === 1) setSelectedMailbox(mailboxes.value[0]!)
+watch([() => activeMailbox.value, () => mailboxes.value.length], () => {
+  if (!activeMailbox.value && mailboxes.value.length === 1) setSelectedMailbox(mailboxes.value[0]!)
 }, { immediate: true })
 
 watch(senderAddresses, (addresses) => {

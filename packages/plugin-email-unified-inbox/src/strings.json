@@ -1,0 +1,9 @@
+{
+	"en": {
+		"settings.title": "Unified inbox",
+		"settings.description": "What the left menu shows, and for which inboxes.",
+		"settings.sections": "Unified sections",
+		"settings.inboxes": "Inboxes",
+		"settings.saveFailed": "Could not save. Try again."
+	}
+}

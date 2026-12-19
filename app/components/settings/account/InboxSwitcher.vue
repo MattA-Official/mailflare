@@ -5,6 +5,11 @@ import { getMailboxAddress } from '~/utils/settings/account/mailbox'
 const { t } = useLanguage()
 const { selectedMailbox, setSelectedMailbox, mailboxes } = useSelectedMailbox()
 const open = ref(false)
+// Settings are about one inbox; with all inboxes shown, start at the primary one (upstream c663d05).
+watchEffect(() => {
+  const primary = mailboxes.value.find(mailbox => mailbox.isPrimary) ?? mailboxes.value[0]
+  if (!selectedMailbox.value && primary) setSelectedMailbox(primary)
+})
 </script>
 
 <template>

@@ -138,6 +138,13 @@
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
+    "packages/plugin-email-unified-inbox": {
+      "name": "@mailflare/plugin-email-unified-inbox",
+      "version": "1.0.0",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+      },
+    },
     "packages/plugin-sdk": {
       "name": "@mailflare/plugin-sdk",
       "version": "1.0.0",
@@ -499,6 +506,8 @@
     "@mailflare/plugin-email-notes": ["@mailflare/plugin-email-notes@workspace:packages/plugin-email-notes"],
 
     "@mailflare/plugin-email-tracking": ["@mailflare/plugin-email-tracking@workspace:packages/plugin-email-tracking"],
+
+    "@mailflare/plugin-email-unified-inbox": ["@mailflare/plugin-email-unified-inbox@workspace:packages/plugin-email-unified-inbox"],
 
     "@mailflare/plugin-sdk": ["@mailflare/plugin-sdk@workspace:packages/plugin-sdk"],
 

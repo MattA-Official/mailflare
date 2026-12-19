@@ -17,7 +17,7 @@ const mocks = {
 	"#lib/cloudflare": "export function getEnv() { return globalThis.messagesRouteFixture.env; }",
 	"#lib/auth/cookies": "export async function getCurrentUser() { return globalThis.messagesRouteFixture.user; }",
 	"#lib/contacts/service": "export function getContactDisplayNameMap(env, userId, addresses) { return globalThis.messagesRouteFixture.contacts(userId, addresses); }",
-	"#lib/plugins/host": "export function decorateMessageList(env, event) { return globalThis.messagesRouteFixture.opens(event.messages.map((message) => message.id)); }",
+	"#lib/plugins/host": "export async function scopeUnifiedMailboxes(env, user, ids) { return ids; } export function decorateMessageList(env, event) { return globalThis.messagesRouteFixture.opens(event.messages.map((message) => message.id)); }",
 };
 await build({
 	entryPoints: {
