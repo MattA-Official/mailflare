@@ -3350,6 +3350,6 @@
 	"adminKeys.perm.pluginsDesc": "List, install, remove, turn on and turn off plugins, and call plugin APIs.",
 	"adminKeys.perm.backups": "Restore backups",
 	"adminKeys.perm.backupsDesc": "List backups, preview what a restore would do and restore one. Restoring replaces data: every conflict needs a decision, and only the primary administrator can use it.",
-	"plugins.missing": "Settings to fix",
-	"system.status.invalid": "Invalid"
+	"plugins.missing": "ਠੀਕ ਕਰਨ ਵਾਲੀਆਂ ਸੈਟਿੰਗਾਂ",
+	"system.status.invalid": "ਅਵੈਧ"
 }

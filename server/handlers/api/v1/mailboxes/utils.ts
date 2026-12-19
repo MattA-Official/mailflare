@@ -4,6 +4,7 @@ import { isReportAddressReserved } from "#lib/deliverability/report-address";
 import { and, eq, or } from "drizzle-orm";
 import { getEnv } from "#lib/cloudflare";
 import { getDb } from "#db";
+import { setDefaultPromotions } from "#lib/promotions/settings";
 import { domains, mailboxAliases, mailboxes, users } from "#db/schema";
 import { authenticateAdminApiKey } from "#lib/api/admin-auth";
 import { newId } from "#lib/ids";
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
 	if (domainAliases.some((row) => normalizeRecipientLocalPart(row.localPart) === normalized)) return NextResponse.json({ error: "An alias already uses this address" }, { status: 409 });
 	if (mailboxType === "shared") await createInboxPrincipal(db, { mailboxId: id, name: parsed.data.displayName || localPart });
 	await db.insert(mailboxes).values({ id, userId: ownerUserId, domainId: domain.id, localPart, displayName: parsed.data.displayName, type: mailboxType });
+	await setDefaultPromotions(db, id);
 	try {
 		await ensureMailboxDomainRouting(env, db, { id, domainId: domain.id, localPart, useAllDomains: true });
 	} catch (error) {
