@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Hover actions on a list row, adapted to the folder on screen: a rail on full-width rows and a
-// small pill (primary action plus a menu) on compact rows beside an open message.
+// Hover actions on a list row, adapted to the folder on screen: the same buttons on full-width rows and on
+// compact rows beside an open message (app-email 9575dfe).
 // Ported from message-list-row-actions.tsx.
-import type { DropdownMenuItem } from '@nuxt/ui'
 import type { Message, MessageFolder } from '~/types/messages'
 import type { RowMessageAction } from '~/utils/messages/types'
 import { confirmDestructive } from '~/utils/confirm-dialog'
@@ -76,55 +75,33 @@ const primary = computed<{ label: string, icon: string, run: () => void, disable
   return { label: t('common.archive'), icon: 'i-lucide-archive', run: () => emit('action', 'archive') }
 })
 
-const menuItems = computed<DropdownMenuItem[][]>(() => {
-  const main: DropdownMenuItem[] = []
-  if (canMarkRead.value) main.push({ label: readLabel.value, icon: readAction.value === 'read' ? 'i-lucide-mail-open' : 'i-lucide-mail', onSelect: () => emit('action', readAction.value) })
-  if (canSnooze.value) main.push({ label: snoozeLabel.value, icon: 'i-lucide-clock', disabled: snoozing.value, onSelect: onSnooze })
-  if (canArchive.value) main.push({ label: t('common.archive'), icon: 'i-lucide-archive', onSelect: () => emit('action', 'archive') })
-  const destructive: DropdownMenuItem[] = []
-  if (canTrash.value) destructive.push({ label: t('common.trash'), icon: 'i-lucide-trash-2', color: 'error', onSelect: () => emit('action', 'trash') })
-  if (canDeleteForever.value) destructive.push({ label: t('common.deleteForever'), icon: 'i-lucide-trash-2', color: 'error', onSelect: () => void handleDeleteForever() })
-  return [main, destructive].filter(group => group.length > 0)
-})
+const size = computed(() => (props.compact ? 'xs' : 'sm'))
 </script>
 
 <template>
+  <!-- The split-view row shows the same buttons as the full-width row, on its last text line (app-email 9575dfe). -->
   <div
-    v-if="compact"
-    class="pointer-events-none absolute right-2 top-1/2 z-10 flex h-8 -translate-y-1/2 items-center gap-0.5 rounded-full p-0.5 opacity-0 shadow-sm ring-1 ring-default transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-data-[state=open]:pointer-events-auto has-data-[state=open]:opacity-100"
-    :class="active ? 'bg-primary/10 backdrop-blur' : 'bg-elevated'"
+    class="pointer-events-none absolute z-10 flex items-center gap-1 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-data-[state=open]:pointer-events-auto has-data-[state=open]:opacity-100"
+    :class="compact ? ['bottom-1.5 right-2 h-8 pl-2', active ? 'bg-primary/10 backdrop-blur' : 'bg-elevated'] : 'right-6 top-1/2 -translate-y-1/2 bg-elevated pl-3'"
   >
-    <MessagesUnsubscribeButton v-if="message.hasUnsubscribe" :key="message.id" :message-id="message.id" variant="row" icon-only />
+    <MessagesUnsubscribeButton v-if="message.hasUnsubscribe" :key="message.id" :message-id="message.id" variant="row" :icon-only="compact" />
     <UTooltip :text="primary.label">
-      <UButton :icon="primary.icon" color="neutral" variant="ghost" size="xs" square :disabled="primary.disabled" :aria-label="primary.label" @click="primary.run" />
-    </UTooltip>
-    <UDropdownMenu :items="menuItems" :content="{ align: 'end' }">
-      <UButton icon="i-lucide-ellipsis-vertical" color="neutral" variant="ghost" size="xs" square :aria-label="t('common.moreActions')" />
-    </UDropdownMenu>
-    <MessagesSnoozeModal v-model:open="snoozeOpen" :message-id="message.id" @snoozed="emit('snoozeChange', message.id, true)" />
-  </div>
-  <div
-    v-else
-    class="pointer-events-none absolute right-6 top-1/2 z-10 flex -translate-y-1/2 items-center gap-1 bg-elevated pl-3 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100"
-  >
-    <MessagesUnsubscribeButton v-if="message.hasUnsubscribe" :key="message.id" :message-id="message.id" variant="row" />
-    <UTooltip :text="primary.label">
-      <UButton :icon="primary.icon" color="neutral" variant="ghost" size="sm" square :disabled="primary.disabled" :aria-label="primary.label" @click="primary.run" />
+      <UButton :icon="primary.icon" color="neutral" variant="ghost" :size="size" square :disabled="primary.disabled" :aria-label="primary.label" @click="primary.run" />
     </UTooltip>
     <UTooltip v-if="canArchive" :text="t('common.archive')">
-      <UButton icon="i-lucide-archive" color="neutral" variant="ghost" size="sm" square :aria-label="t('common.archive')" @click="emit('action', 'archive')" />
+      <UButton icon="i-lucide-archive" color="neutral" variant="ghost" :size="size" square :aria-label="t('common.archive')" @click="emit('action', 'archive')" />
     </UTooltip>
     <UTooltip v-if="canTrash" :text="t('common.trash')">
-      <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" square :aria-label="t('common.trash')" @click="emit('action', 'trash')" />
+      <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" :size="size" square :aria-label="t('common.trash')" @click="emit('action', 'trash')" />
     </UTooltip>
     <UTooltip v-if="canDeleteForever" :text="t('common.deleteForever')">
-      <UButton icon="i-lucide-trash-2" color="error" variant="ghost" size="sm" square :aria-label="t('common.deleteForever')" @click="handleDeleteForever" />
+      <UButton icon="i-lucide-trash-2" color="error" variant="ghost" :size="size" square :aria-label="t('common.deleteForever')" @click="handleDeleteForever" />
     </UTooltip>
     <UTooltip v-if="canMarkRead" :text="readLabel">
-      <UButton :icon="readAction === 'read' ? 'i-lucide-mail-open' : 'i-lucide-mail'" color="neutral" variant="ghost" size="sm" square :aria-label="readLabel" @click="emit('action', readAction)" />
+      <UButton :icon="readAction === 'read' ? 'i-lucide-mail-open' : 'i-lucide-mail'" color="neutral" variant="ghost" :size="size" square :aria-label="readLabel" @click="emit('action', readAction)" />
     </UTooltip>
     <UTooltip v-if="canSnooze" :text="snoozeLabel">
-      <UButton icon="i-lucide-clock" color="neutral" variant="ghost" size="sm" square :disabled="snoozing" :aria-label="snoozeLabel" @click="onSnooze" />
+      <UButton icon="i-lucide-clock" color="neutral" variant="ghost" :size="size" square :disabled="snoozing" :aria-label="snoozeLabel" @click="onSnooze" />
     </UTooltip>
     <MessagesSnoozeModal v-model:open="snoozeOpen" :message-id="message.id" @snoozed="emit('snoozeChange', message.id, true)" />
   </div>

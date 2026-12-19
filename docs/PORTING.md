@@ -707,6 +707,12 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
+### UI backlog from upstream baf94cf..45e894a (0.7.0)
+
+- Settings pages and navigation rework (7c395987): Keys and Passwords, Devices, Import & Export pages, a rules table,
+  passkey and app password tables, Subscriptions page redesign.
+- The Email batch card in the assistant as a table with wrap and actions settings (100369dc).
+
 ### UI backlog from upstream 8ff3d2b..12ab561
 
 - Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): rows split by dividers, autosave instead of Save
@@ -1058,6 +1064,28 @@ upstream's `definePluginUi({ settings })`. The composer writes from the primary 
 it while all inboxes are shown (`c663d05`). Upstream's Subscriptions view is left out of the menu until the fork has
 that page.
 
+### Upstream 0.6.1 to 0.7.0: what was not ported
+
+Ported from `baf94cf` to `45e894a` (0.7.0): the avatar fix, the `email-tracking` rename with plugin aliases, the
+`email-notes` and `email-unified-inbox` plugins, plugin settings pages, incomplete plugin settings, the admin API and
+MCP plugin and backup tools, agent plugin tools and tool routing, Promotions on for new mailboxes, and their
+translations. The fork's version follows upstream's release: 0.7.0. Left out on purpose:
+
+- Send as (`ca3aad1`, app-email `dbdec12`, migration 0122): verified outside addresses are sent through SMTP or a
+  provider that accepts other domains. Cloudflare Email Sending sends only from the account's own domains.
+- Mail, database and storage providers as plugins, and opening apps through a catch-all route (`c3a2292`): the fork
+  is Cloudflare only, and its apps are Nuxt layers with generated route stubs.
+- The Updates pages, plugin store and plugin change workflow through GitHub (`7b96a21`, `4739894`, `0bca0a0`): the
+  fork builds only in-repo packages (`mailflare.config.json`), and Workers Builds deploys every push.
+- The settings rework (`7c39598`, apart from Promotions for new mailboxes) and the Email batch card's table
+  (`100369d`): React UI redesigns, added to the UI backlog.
+- The DNS check ignore (`100369d`, migration 0123): upstream stores the flag but nothing reads it yet. Port it with
+  whatever starts to read it, generating the migration with Drizzle Kit.
+- Licence plan pages and the Business plan (`100369d`): there are no licences here.
+- README, CLAUDE.md, docs, Docker, Vercel and upstream's move notes (`f9f2a70`, `b60bb38` apart from the footer
+  link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
+  `af54acf`).
+
 ### Plugin renames (0.7.0)
 
 Upstream renamed `tracking` to `email-tracking` (`40a7787`) and later let a plugin list its former ids in
@@ -1119,8 +1147,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `baf94cf` Move plugins to their own repositories and add email accounts (2026-12-14)
-<!-- upstream-ported: baf94cf15706e548699532f5c8a6635aa37992db -->
+Last ported upstream commit: `45e894a` Remove nightmail from the mailflare.config.json template (2026-12-18)
+<!-- upstream-ported: 45e894a02cb54d44fc8d1b5b3d2e968e6161bf89 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
@@ -1130,19 +1158,20 @@ Since 0.7.0 each upstream plugin lives in its own repository, `coworkinc/plugin-
 the last commit of that repository whose changes are here. A repository's first commit ("moved from Mailflare")
 is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
 
-<!-- plugin-ported: app-booking c9cb80e44763b2eb4a81906aebb713105cef39d5 -->
-<!-- plugin-ported: app-calendar ff8d9b234c907f63fb732e2ae64585ab55d13a5a -->
-<!-- plugin-ported: app-calls 69136d5edadf483b838daef2c7bd67b898c51d11 -->
-<!-- plugin-ported: app-contacts e33dafa3b9edab1c2b12274a5d27f9b65f243024 -->
-<!-- plugin-ported: app-drive 21206a563dc499303c976e5cecc9342e8d55ca04 -->
-<!-- plugin-ported: app-email b5e377458787cfbae3c151053aab5303c3d0157a -->
-<!-- plugin-ported: app-launcher c8dc71311c9dd727ed431245c71dbd9807474b4f -->
-<!-- plugin-ported: calls-cloudflare 5b652bb08fc452004c4e37335c79b78fa5380521 -->
+<!-- plugin-ported: app-booking b772c860725a490cdd9d64dc37d222bac4fafc4e -->
+<!-- plugin-ported: app-calendar dd89a2667a5882dc8f2d3bf727739fd501bbb0a1 -->
+<!-- plugin-ported: app-calls 6d0aaa44f70fa565f9b5ff5aa6fc0988ddddb90c -->
+<!-- plugin-ported: app-contacts 7313282c09b9fc6a05f70c8289ca65f7568cf133 -->
+<!-- plugin-ported: app-drive 109e65d7d4393c79742c4868ada42a6b4f033eb9 -->
+<!-- plugin-ported: app-email 21e095df9636ac2010195eeddb520a458fdcca5f -->
+<!-- plugin-ported: app-launcher 3cc7bca7892e8d83f1766816bdf6051fe3605e12 -->
+<!-- plugin-ported: calls-cloudflare 04fb04d559daf0a066fbd7dff6524109b880330b -->
 <!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
 <!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
 <!-- plugin-ported: email-unified-inbox 870ba2dd02261422cf3822ff49b4549b717b4873 -->
 
-Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
+Upstream's `db-d1`, `email-cloudflare` and `storage-r2` plugins are part of core here, not packages, since the fork
+runs only on Cloudflare; follow their repositories by hand if they change. Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
 Jitsi calls, and `email-client` (other mail accounts over IMAP/SMTP), all outside Cloudflare. Plugins upstream
 adds later are listed by `port.mjs status all`'s last line; follow a Cloudflare one by adding its package and a
 marker at the repository's first commit. The
