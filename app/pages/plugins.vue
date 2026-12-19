@@ -28,6 +28,7 @@ async function run(action: () => Promise<PluginOverview | undefined>) {
     if (next) data.value = next
     // The apps menu reads its own answer.
     resetVisibleApps()
+    resetEnabledPlugins()
   } catch (cause) {
     actionError.value = apiErrorMessage(cause, t('plugins.loadFailed'))
   } finally {

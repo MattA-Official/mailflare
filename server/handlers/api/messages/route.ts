@@ -17,7 +17,7 @@ import { scheduledMessageCondition } from "#lib/email/scheduled";
 import { selectInBatches } from "#lib/db-params";
 import { getMessageListColumns, loadConversationPage } from "./utils";
 import type { ListMessage } from "./types";
-import { getOpenCounts } from "#lib/tracking/open-tracking";
+import { decorateMessageList } from "#lib/plugins/host";
 import { summarizeNotesForRows } from "#lib/notes/service";
 import { hasLabelId } from "#lib/labels/conditions";
 import { labelsForRows } from "#lib/labels/service";
@@ -195,7 +195,7 @@ export async function GET(request: Request) {
 			? inArray(messages.mailboxId, accessibleMailboxIds)
 			: eq(messages.userId, user.id);
 	// These enrichments depend only on the selected page, not on each other.
-	const [countRows, jobs, openCounts, rowLabels, noteSummaries, contactMaps, attachmentRows] = await Promise.all([
+	const [countRows, jobs, decorations, rowLabels, noteSummaries, contactMaps, attachmentRows] = await Promise.all([
 		threadIds.length > 0
 			? selectInBatches(threadIds, (batch) => db
 				.select({
@@ -213,7 +213,7 @@ export async function GET(request: Request) {
 				.from(outboundJobs)
 				.where(and(inArray(outboundJobs.messageId, batch), eq(outboundJobs.status, "queued"), isNotNull(outboundJobs.scheduledAt))))
 			: [],
-		getOpenCounts(env, rows.filter((row) => row.direction === "outbound").map((row) => row.id)),
+		decorateMessageList(env, { userId: user.id, messages: rows.map((row) => ({ id: row.id, direction: row.direction })) }),
 		labelsForRows(db, rows),
 		// Optional: a database without the notes migration has no notes to show.
 		summarizeNotesForRows(db, rows).catch((error) => {
@@ -270,7 +270,9 @@ export async function GET(request: Request) {
 			snippet: message.snippet,
 			...(scheduledAtByMessageId.has(message.id) ? { scheduledAt: scheduledAtByMessageId.get(message.id) } : {}),
 			...((threadMessageIds.get(message.threadId ?? message.id) ?? [message.id]).some((id) => inviteMessageIds.has(id)) ? { hasInvite: true } : {}),
-			...(openCounts.has(message.id) ? { openCount: openCounts.get(message.id) } : {}),
+			...(decorations.has(message.id) ? { plugins: decorations.get(message.id) } : {}),
+			// Fork: the field read receipts filled before they became a plugin, kept for API clients.
+			...(typeof decorations.get(message.id)?.tracking?.openCount === "number" ? { openCount: decorations.get(message.id)!.tracking!.openCount } : {}),
 			...(noteSummaries.has(message.id) ? { noteCount: noteSummaries.get(message.id)!.count, notePreview: noteSummaries.get(message.id)!.preview } : {}),
 			...(rowLabels.has(message.id) ? { labels: rowLabels.get(message.id) } : {}),
 			fromContactName:

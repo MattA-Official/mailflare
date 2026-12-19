@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Account-wide composer defaults; each message can still change the read receipt in the composer.
+// Account-wide composer defaults. The read-receipt default belongs to the read-receipt plugin, shown while it is on.
 // Ported from legacy/src/components/settings/compose-defaults-settings.tsx.
 import { DEFAULT_UNDO_SEND_SECONDS, UNDO_SEND_OPTIONS } from '#lib/compose/compose-utils'
 import type { ComposePreferences } from '#lib/compose/types'
@@ -38,14 +38,7 @@ async function change(patch: Partial<ComposePreferences>) {
 
 <template>
   <div class="space-y-3">
-    <SettingsMailSettingRow :title="t('settings.compose.trackOpensTitle')" :description="t('settings.compose.trackOpensDescription')">
-      <USwitch
-        :model-value="preferences.trackOpensDefault"
-        :disabled="loading || saving"
-        :aria-label="t('settings.compose.trackOpensTitle')"
-        @update:model-value="change({ trackOpensDefault: $event })"
-      />
-    </SettingsMailSettingRow>
+    <AppPluginSlot plugin="tracking" name="settings-compose" />
     <SettingsMailSettingRow :title="t('settings.compose.undoTitle')" :description="t('settings.compose.undoDescription')">
       <USelect
         :model-value="preferences.undoSendSeconds"

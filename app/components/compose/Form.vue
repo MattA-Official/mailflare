@@ -9,7 +9,6 @@ import type { ReviewSnapshot } from '~/types/agent/send-review'
 import type { ComposeAttachment, ComposeAttachmentPolicy, ComposeStoredAttachment, ComposeThreading } from '~/types/compose/compose'
 import type { SendNoticeParts } from '~/types/compose/notice'
 import { buildSendFormData, fetchDraft } from '~/utils/compose/compose-utils'
-import { getCachedComposePreferences, loadComposePreferences } from '~/utils/compose/compose-preferences'
 import { followUpOptionKey } from '~/utils/compose/follow-up-utils'
 import { useIsPhone } from '~/utils/compose/media'
 import { headerToRecipients, isValidRecipient, mergeRecipients, recipientsToHeader } from '~/utils/compose/recipient-utils'
@@ -77,10 +76,11 @@ const loadedDraftMailboxId = ref<string | null>(null)
 const loadedDraftFrom = ref<string | null>(null)
 const selectedFrom = ref('')
 
-// Read receipts start from the account default (Settings → Inbox → Compose); toggling only affects this message.
-const trackOpensChoice = ref<boolean | null>(null)
-const trackOpensDefault = ref(getCachedComposePreferences()?.trackOpensDefault ?? false)
-const trackOpens = computed(() => trackOpensChoice.value ?? trackOpensDefault.value)
+// Options the plugins' composer buttons set (read receipts), sent with the message for their delivery hooks.
+const pluginOptions = ref<Record<string, Record<string, unknown>>>({})
+function setPluginOption(plugin: string, key: string, value: unknown) {
+  pluginOptions.value = { ...pluginOptions.value, [plugin]: { ...pluginOptions.value[plugin], [key]: value } }
+}
 
 const form = useTemplateRef<HTMLFormElement>('form')
 const editor = useTemplateRef<{ focus: () => void }>('editor')
@@ -225,7 +225,6 @@ onMounted(() => {
       if (response.ok) attachmentPolicy.value = (await response.json()) as ComposeAttachmentPolicy
     })
     .catch(() => {})
-  void loadComposePreferences().then((preferences) => { trackOpensDefault.value = preferences.trackOpensDefault }).catch(() => {})
   if (props.draftIdToLoad) void loadDraft(props.draftIdToLoad)
   const viewport = window.visualViewport
   if (isPopup.value && viewport) {
@@ -417,7 +416,7 @@ async function onSubmit() {
         draftId: draftId.value,
         scheduledAt: scheduledAt.value,
         undoSend: true,
-        trackOpens: trackOpens.value,
+        pluginOptions: pluginOptions.value,
         followUpDays: followUpDays.value,
       }),
     })
@@ -936,18 +935,14 @@ const iconButton = 'rounded-md p-1.5 hover:bg-elevated disabled:pointer-events-n
               <UIcon name="i-lucide-paperclip" class="size-4" />
             </button>
           </UTooltip>
-          <UTooltip :text="trackOpens ? t('compose.trackOpensOn') : t('compose.trackOpensOff')">
-            <button
-              type="button"
-              :aria-label="t('compose.trackOpens')"
-              :aria-pressed="trackOpens"
-              :disabled="busy"
-              :class="[iconButton, trackOpens ? 'text-primary' : 'text-muted hover:text-highlighted']"
-              @click="trackOpensChoice = !trackOpens"
-            >
-              <UIcon :name="trackOpens ? 'i-lucide-eye' : 'i-lucide-eye-off'" class="size-4" />
-            </button>
-          </UTooltip>
+          <AppPluginSlot
+            plugin="tracking"
+            name="compose-toolbar"
+            :options="pluginOptions.tracking ?? {}"
+            :disabled="busy"
+            :button-class="iconButton"
+            @set-option="(key: string, value: unknown) => setPluginOption('tracking', key, value)"
+          />
           <ComposeFollowUpMenu :disabled="busy" :clearable="!!followUpDays" @pick="followUpDays = $event" @clear="followUpDays = null">
             <button
               type="button"

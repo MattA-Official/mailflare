@@ -16,7 +16,7 @@ const mocks = {
 	"#lib/cloudflare": "export function getEnv() { return globalThis.messagesRouteFixture.env; }",
 	"#lib/auth/cookies": "export async function getCurrentUser() { return globalThis.messagesRouteFixture.user; }",
 	"#lib/contacts/service": "export function getContactDisplayNameMap(env, userId, addresses) { return globalThis.messagesRouteFixture.contacts(userId, addresses); }",
-	"#lib/tracking/open-tracking": "export function getOpenCounts(env, ids) { return globalThis.messagesRouteFixture.opens(ids); }",
+	"#lib/plugins/host": "export function decorateMessageList(env, event) { return globalThis.messagesRouteFixture.opens(event.messages.map((message) => message.id)); }",
 };
 await build({
 	entryPoints: {
@@ -77,7 +77,7 @@ async function fixture(t) {
 		},
 		async opens(ids) {
 			await this.read("opens");
-			return new Map(ids.map((id) => [id, 3]));
+			return new Map(ids.map((id) => [id, { tracking: { openCount: 3 } }]));
 		},
 		message(id, { mailbox = "mine", user = "owner", thread = "thread", status = "received", direction = "inbound", read = false, time = 1, fromAddr = "friend@example.com", toAddr = "friend@example.com" } = {}) {
 			database.db.prepare(`INSERT INTO messages (id, user_id, mailbox_id, direction, from_addr, to_addr, status, read, thread_id, snippet, text_body, html_body, raw_r2_key, created_at)
