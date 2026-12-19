@@ -4,7 +4,7 @@
 //   is in the repository), so the page shows the file to commit while the build differs from the choices.
 // - Removing an app with data offers keep or remove; "download its data first" comes with per-app backup.
 import { apiErrorMessage } from '~/utils/auth-client'
-import { changePlugin, fetchPluginData, fetchPlugins, removePluginData, type PluginOverview, type PluginRow } from '~/utils/admin/system/plugins'
+import { changePlugin, downloadPluginData, fetchPluginData, fetchPlugins, removePluginData, type PluginOverview, type PluginRow } from '~/utils/admin/system/plugins'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', primary: true, requireMailbox: true } })
 
@@ -18,7 +18,7 @@ const busy = ref(false)
 const actionError = ref<string | null>(null)
 // Removing an app that still has data asks first.
 const asking = ref<{ plugin: PluginRow, rows: number } | null>(null)
-const decision = ref<'keep-data' | 'remove-data'>('keep-data')
+const decision = ref<'download-remove' | 'keep-data' | 'remove-data'>('download-remove')
 
 async function run(action: () => Promise<PluginOverview | undefined>) {
   busy.value = true
@@ -45,7 +45,7 @@ async function remove(plugin: PluginRow) {
   let rows = 0
   if (plugin.ownsData) rows = await fetchPluginData(plugin.id).then(summary => summary.tables.reduce((total, table) => total + (table.exists ? table.rows : 0), 0), () => 0)
   if (!rows) return run(() => changePlugin({ id: plugin.id, action: 'remove' }))
-  decision.value = 'keep-data'
+  decision.value = 'download-remove'
   asking.value = { plugin, rows }
 }
 
@@ -63,9 +63,12 @@ async function decide() {
     asking.value = null
     return run(() => changePlugin({ id: plugin.id, action: 'remove', keepData: true }))
   }
-  if (!(await confirmDestructive({ title: t('plugins.removeDataTitle', { name: plugin.name }), message: t('plugins.removeDataMessage', { name: plugin.name }), confirmLabel: t('plugins.removeData'), requireText: plugin.name }))) return
+  // Downloading the data first is the backup: the admin keeps a file to restore from Admin -> Backups.
+  const downloaded = decision.value === 'download-remove'
+  if (!downloaded && !(await confirmDestructive({ title: t('plugins.removeDataTitle', { name: plugin.name }), message: t('plugins.removeDataMessage', { name: plugin.name }), confirmLabel: t('plugins.removeData'), requireText: plugin.name }))) return
   asking.value = null
   await run(async () => {
+    if (downloaded) await downloadPluginData(plugin.id)
     if (plugin.enabled) await changePlugin({ id: plugin.id, action: 'disable' })
     await removePluginData(plugin.id)
     return changePlugin({ id: plugin.id, action: 'remove' })
@@ -73,7 +76,8 @@ async function decide() {
 }
 
 const decisionItems = computed(() => [
-  { value: 'keep-data', label: `${t('plugins.conflict.keepData')} ${t('conflicts.recommended')}` },
+  { value: 'download-remove', label: `${t('plugins.conflict.downloadRemove')} ${t('conflicts.recommended')}` },
+  { value: 'keep-data', label: t('plugins.conflict.keepData') },
   { value: 'remove-data', label: t('plugins.conflict.removeData') },
 ])
 

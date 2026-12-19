@@ -2,7 +2,7 @@
 // Ported from legacy/src/app/(admin)/backups/page.tsx.
 import { BACKUP_TABLE_GROUPS } from '#lib/backups/table-groups'
 import type { BackupItem, BackupSettings } from '~/types/admin/system/misc'
-import { WEEKDAYS, backupStatusColor, downloadBackup, fetchBackups, formatBackupDate, formatBackupSize, removeBackup, restoreBackup, saveBackupSettings, startBackup } from '~/utils/admin/system/backups'
+import { WEEKDAYS, backupStatusColor, downloadBackup, fetchBackups, formatBackupDate, formatBackupSize, removeBackup, saveBackupSettings, startBackup } from '~/utils/admin/system/backups'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', primary: true, requireMailbox: true } })
 
@@ -30,7 +30,7 @@ watch(busy, (value) => {
 onBeforeUnmount(() => clearInterval(poll))
 
 const error = ref<string | null>(null)
-const pending = reactive({ settings: false, autoSave: false, run: false, delete: false, download: false, restore: false })
+const pending = reactive({ settings: false, autoSave: false, run: false, delete: false, download: false })
 const settingsOpen = ref(false)
 const settingsError = ref<string | null>(null)
 const restoreInput = ref<HTMLInputElement | null>(null)
@@ -113,16 +113,8 @@ function pickRestore(event: Event) {
   input.value = ''
 }
 
-async function confirmRestore() {
-  const file = restoreFile.value
-  restoreFile.value = null
-  if (!file) return
-  const done = await run('restore', () => restoreBackup(file).then(() => true), t('backups.operationFailed'))
-  if (done) window.location.assign('/login')
-}
-
 const menu = computed(() => [[
-  { label: pending.restore ? t('backups.restoring') : t('backups.restore'), icon: 'i-lucide-upload', disabled: pending.restore, onSelect: () => restoreInput.value?.click() },
+  { label: t('backups.restore'), icon: 'i-lucide-upload', onSelect: () => restoreInput.value?.click() },
   { label: t('backups.settings'), icon: 'i-lucide-settings', disabled: !settings.value || pending.autoSave, onSelect: () => { settingsOpen.value = true } },
 ]])
 
@@ -282,11 +274,6 @@ async function deleteBackup(backup: BackupItem) {
       </template>
     </UModal>
 
-    <UModal :open="!!restoreFile" :title="t('backups.restore')" :description="t('backups.restoreConfirm')" @update:open="open => !open && (restoreFile = null)">
-      <template #footer>
-        <UButton color="neutral" variant="outline" :label="t('common.cancel')" @click="restoreFile = null" />
-        <UButton color="error" :label="t('backups.restore')" @click="confirmRestore" />
-      </template>
-    </UModal>
+    <BackupsRestoreDialog v-if="restoreFile" :file="restoreFile" @close="restoreFile = null" />
   </AdminSystemPage>
 </template>

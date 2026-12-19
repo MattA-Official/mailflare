@@ -2,6 +2,7 @@
 import { formatUserDate } from '#lib/time/utils'
 import { api, authFetch } from '~/utils/auth-client'
 import type { BackupItem, BackupsResponse, BackupSettings } from '~/types/admin/system/misc'
+import type { RestoreChoices, RestorePreview } from '#lib/backups/preview'
 
 export const WEEKDAYS = [
   { value: 0, labelKey: 'weekday.0' },
@@ -29,10 +30,21 @@ export function removeBackup(id: string) {
   return api(`/api/backups/${id}`, { method: 'DELETE' })
 }
 
-export function restoreBackup(file: File) {
+/** The dry run: what restoring this file would do, and every conflict with its options. Changes nothing. */
+export async function previewRestore(file: File): Promise<RestorePreview> {
   const form = new FormData()
   form.set('backup', file)
-  return api('/api/backups/restore', { method: 'POST', body: form })
+  const data = await api<{ preview: RestorePreview }>('/api/backups/restore/preview', { method: 'POST', body: form })
+  return data.preview
+}
+
+/** Restores after the preview: `choices` carries the preview's token and the answer to every conflict. */
+export async function restoreBackup(file: File, choices: RestoreChoices): Promise<{ missingFiles: string[] }> {
+  const form = new FormData()
+  form.set('backup', file)
+  form.set('choices', JSON.stringify(choices))
+  const data = await api<{ missingFiles?: string[] }>('/api/backups/restore', { method: 'POST', body: form })
+  return { missingFiles: data.missingFiles ?? [] }
 }
 
 export async function downloadBackup(backup: BackupItem): Promise<void> {

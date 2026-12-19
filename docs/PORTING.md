@@ -778,7 +778,7 @@ https://claude.ai/artifact/YDtszGSR41eCvmynVCFE9W. Status:
 | 5 Drive | handlers, registers and screens in `packages/plugin-app-drive`, with shared drives | Done (below) |
 | 6 Calls | Calls app, `meetings` service, Cloudflare Realtime provider, "Add a video call" on events, `/system/[appId]` | Done (below) |
 | 7 Email + Launcher + landing | Launcher, landing rule, read-receipt plugin, Email's server code and screens; Email can be switched off | Done (below) |
-| 8 per-app backup and catching up | after phase 7 | To do |
+| 8 per-app backup and catching up | per-app backup and restore (below); then the port from 50a08ef and the daily routine | In progress |
 
 How it is built here:
 
@@ -1005,6 +1005,31 @@ private drafts, the D1 parameter limits) were kept and the imports became `@mail
   mailboxes, import, export) and admin mailboxes and shared-inbox pages carry the same meta and leave the menus,
   the app menus drop Inbox, the back links and the header go to `/`, and Calendar hides the guest field
   (upstream's `canInvite`). Read receipts must be switched off first (it requires Email).
+
+### Per-app backup and restore (phase 8)
+
+Upstream 0.6.0's backup changes, ported with `server/lib/backups/{header,tables,preview,restore-service}.ts`:
+
+- **Backup files** carry a `header` (Mailflare's version, each app's version, on/off state and last migration),
+  `scope` for a one-app file, and `files` (the stored files each app refers to). Files without a header still
+  restore ("versions unknown").
+- **Table lists.** `tables.ts` builds `BACKUP_TABLES` from the core list plus each app's manifest `tables`;
+  `RESTORE_ORDER` is the fork's whole former list (so the fork's extra tables, such as shared drives, the
+  directory and mailbox access, keep their place). `CORE_LATER_TABLES` is upstream's list joined with the fork's
+  former later-migration list. `table-groups.ts` keeps the fork's groups as `CORE_TABLE_GROUPS`.
+- **Restore preview.** `POST /api/backups/restore/preview` reads the file and returns the apps, conflicts and state
+  changes, with a token; `POST /api/backups/restore` refuses (409) until every conflict has an answer and the token
+  still matches. The screen is `BackupsRestoreDialog` with the shared `ConflictsScreen` (upstream's
+  `restore-dialog.tsx` and `conflict-screen.tsx`). One app can be restored on its own.
+- **Plugins.** Removing an app that has data offers "download its data, then remove it" first
+  (`GET /api/admin/plugins/data/export?id=`). Upstream's "installing over data it left" question is not ported:
+  apps here are in the build and are switched on, not installed.
+- **D1 compound SELECT limit.** D1 allows five terms in one compound SELECT. Upstream's
+  `estimateBackupQueries` counts every table in one `UNION ALL`, which D1 refuses ("too many terms in compound
+  SELECT"), so restores (which take a safety copy first) failed. The count now runs five tables per statement in one
+  batch.
+- **Not yet:** `GET/POST /api/v1/backups` and the `manage_backups` MCP tool need the admin API's "backups" scope,
+  which comes with the port from 50a08ef.
 
 ### Contacts (phase 3)
 

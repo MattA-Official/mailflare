@@ -42,7 +42,7 @@ function d1(sqlite) {
 			sqlite.exec("BEGIN");
 			try {
 				const results = [];
-				for (const statement of statements) results.push(await statement.run());
+				for (const statement of statements) results.push(await (/^\s*(SELECT|WITH)\b/i.test(statement.sql) ? statement.all() : statement.run()));
 				sqlite.exec("COMMIT");
 				return results;
 			} catch (error) {
@@ -215,12 +215,14 @@ test("the safety backup is streamed, not built in memory", async () => {
 	assert.equal(bucket.objects.get(result.safetyBackupKey).options.customMetadata.kind, "pre-restore");
 });
 
-/** Counts D1 queries the way the platform does: every statement run or read is one, a batch is one. */
+/** Counts D1 queries the way the platform does: every statement run or read is one, a batch is one. Also refuses
+ * what D1 refuses: more than five terms in one compound SELECT. */
 function countingD1(sqlite) {
 	const target = d1(sqlite);
 	const counter = { queries: 0, inBatch: false };
 	const prepare = target.prepare;
 	target.prepare = (sql) => {
+		if ((sql.match(/\bUNION\b/gi) ?? []).length > 4) throw new Error("D1_ERROR: too many terms in compound SELECT");
 		const statement = prepare(sql);
 		for (const method of ["all", "run", "first"]) {
 			const original = statement[method];
