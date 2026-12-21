@@ -21,9 +21,10 @@ const route = (method) => app.plugin.routes.find((item) => item.method === metho
 const hook = app.plugin.hooks["mail:unifiedScope"].handler;
 const user = { id: "u1" };
 
-test("with nothing chosen the views cover only the primary inbox", async () => {
+// Fork: upstream narrows to the primary inbox until a choice is saved.
+test("with nothing chosen the views cover every inbox", async () => {
 	const ctx = fakeContext();
-	assert.deepEqual(await hook({ userId: "u1", mailboxIds: ["a", "b"], primaryMailboxId: "a" }, ctx), { mailboxIds: ["a"] });
+	assert.equal(await hook({ userId: "u1", mailboxIds: ["a", "b"], primaryMailboxId: "a" }, ctx), undefined);
 	assert.deepEqual(await (await route("GET").handler({ user }, ctx)).json(), { ids: null, sections: null });
 });
 

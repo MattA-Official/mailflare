@@ -10,9 +10,13 @@ export default definePlugin({
 	capabilities: ["storage"],
 	routes,
 	hooks: {
-		// Switched-off inboxes are left out of every view over all inboxes.
+		// Switched-off inboxes are left out of every view over all inboxes. Fork: with nothing chosen yet every
+		// inbox is in (upstream narrows to the primary inbox), so the combined views are combined from the start.
 		"mail:unifiedScope": {
-			handler: async ({ userId, primaryMailboxId }, ctx) => ({ mailboxIds: (await readChoice(ctx, userId)).ids ?? [primaryMailboxId] }),
+			handler: async ({ userId }, ctx) => {
+				const { ids } = await readChoice(ctx, userId);
+				return ids ? { mailboxIds: ids } : undefined;
+			},
 		},
 	},
 });

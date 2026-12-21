@@ -365,7 +365,7 @@ function dragIdsFor(messageId: string) {
           <p v-else-if="compact || isMobile" aria-hidden="true" class="truncate pl-1 font-semibold text-highlighted">{{ title }}</p>
         </div>
         <div v-if="selectedIds.length === 0 || compact" class="flex items-center gap-1 text-muted">
-          <span class="whitespace-nowrap text-xs">{{ t('list.range', { start: pageRange.start, end: pageRange.end, total: pageRange.total }) }}</span>
+          <span class="whitespace-nowrap text-xs">{{ t('list.range', { from: pageRange.start, to: pageRange.end, total: pageRange.total }) }}</span>
           <MessagesListRefreshButton v-if="compact" :disabled="mailboxesLoading" @error="actionError = t('list.refreshFailed')" />
           <UTooltip :text="t('list.previousPage')">
             <UButton
