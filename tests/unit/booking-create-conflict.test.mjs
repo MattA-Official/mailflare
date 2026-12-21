@@ -25,8 +25,14 @@ const { migrations } = JSON.parse(readFileSync(join(root, "server/lib/migrations
 const sqlite = new Database(":memory:");
 for (const migration of migrations) for (const statement of migration.statements) sqlite.exec(statement);
 const orm = d1Drizzle(sqlite);
-// The booking code reads a D1-style result. Fork: the sqlite-proxy driver is async and already answers in that shape.
-globalThis.__db = { run: async (query) => ({ meta: { changes: (await orm.run(query)).meta.changes } }) };
+// D1 counts trigger writes in its change metadata as well as the rows directly inserted. Fork: node:sqlite has no
+// pluck(), and the sqlite-proxy driver is async.
+const totalChanges = sqlite.prepare("SELECT total_changes() AS n");
+globalThis.__db = { run: async (query) => {
+	const before = totalChanges.get().n;
+	await orm.run(query);
+	return { meta: { changes: totalChanges.get().n - before } };
+} };
 sqlite.prepare("INSERT INTO users (id, email, name, password_hash, role, created_at) VALUES ('h1', 'h1@one.test', 'H', 'x', 'user', 1)").run();
 
 const bookable = { name: "Intro", hostIds: ["h1"], location: "", color: "blue", timeZone: "UTC" };
@@ -46,4 +52,13 @@ test("a slot is taken by an accepted, tentative or self-made overlapping event",
 
 test("declined, cancelled and not-yet-answered events do not block a slot, as in the availability list", async () => {
 	for (const status of ["declined", "cancelled", "needs-action"]) { busy(status); assert.equal(await book(), true, status); }
+});
+
+test("CalDAV trigger writes do not make a successful multi-host booking look busy on D1", async () => {
+	sqlite.exec("DELETE FROM calendar_events");
+	sqlite.prepare("INSERT INTO users (id, email, name, password_hash, role, created_at) VALUES ('h2', 'h2@one.test', 'H2', 'x', 'user', 1)").run();
+	const event = { ...bookable, hostIds: ["h1", "h2"] };
+	assert.equal(await createBookedCalendarEvents({}, event, "Guest", "g@x.test", START, END), true);
+	assert.equal(await createBookedCalendarEvents({}, event, "Other guest", "other@x.test", START, END), false);
+	assert.deepEqual(sqlite.prepare("SELECT user_id FROM calendar_events ORDER BY user_id").all().map((row) => row.user_id), event.hostIds);
 });

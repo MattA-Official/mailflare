@@ -1,8 +1,11 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(settings)/settings/security/page.tsx.
+import { useSecurityStatus } from '~/utils/settings/account/security-status'
+
 definePageMeta({ layout: 'dashboard', nav: 'settings' })
 
 const { t } = useLanguage()
+const security = useSecurityStatus()
 </script>
 
 <template>
@@ -34,6 +37,9 @@ const { t } = useLanguage()
             </p>
           </div>
           <SettingsAccountPasskeySettings />
+        </div>
+        <div v-if="security.status.value?.oidc" id="single-sign-on" class="scroll-mt-6 border-t border-default pt-6">
+          <SettingsAccountOidcSettings />
         </div>
       </div>
     </UCard>

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "#db";
+import { decodeSessionCookie } from "#lib/auth/session-cookie-utils";
 import { mailboxes } from "#db/schema";
 import { listSharedMailboxUserIds } from "#lib/mailboxes/access";
 import { getUserMailRevision } from "./revision";
@@ -15,7 +16,7 @@ export function getSessionTokenFromRequest(request: Request): string | undefined
 		const [name, ...valueParts] = part.trim().split("=");
 		if (name === "ep_session") {
 			const value = valueParts.join("=");
-			return value ? decodeURIComponent(value) : undefined;
+			return decodeSessionCookie(value);
 		}
 	}
 

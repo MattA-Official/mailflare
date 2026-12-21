@@ -1,4 +1,5 @@
 import { and, eq } from "drizzle-orm";
+import { setDefaultPromotions } from "@mailflare/plugin-sdk/host/lib/promotions/settings";
 import type { AppDatabase } from "@mailflare/plugin-sdk/host/db";
 import { domains, mailboxes } from "@mailflare/plugin-sdk/host/db/schema";
 import { ensureEmailRoutingRuleToWorker } from "@mailflare/plugin-sdk/host/lib/cloudflare-api";
@@ -45,6 +46,7 @@ export async function ensurePersonalMailbox(env: CloudflareEnv, db: AppDatabase,
 	} catch {
 		return current;
 	}
+	await setDefaultPromotions(db, id);
 	try {
 		await ensureMailboxDomainRouting(env, db, { id, domainId: domain.id, localPart, useAllDomains: true });
 	} catch {

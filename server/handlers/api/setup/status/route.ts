@@ -5,6 +5,8 @@ import { getDomainPlatform } from "#lib/domains/platform";
 import { getPrimaryDomain } from "#lib/user";
 import { hasCloudflareCredentials } from "#lib/cloudflare-api-utils";
 import { isMissingTableError } from "#lib/database-errors";
+import { getOidcConfig } from "#lib/auth/oidc/config";
+import { isPasswordLoginEnabled } from "#lib/auth/password-policy";
 
 export async function GET() {
 	const env = getEnv();
@@ -26,6 +28,9 @@ export async function GET() {
 			primaryDomain: domain
 				? { hostname: domain.hostname, sendingRequested: domain.sendingRequested }
 				: null,
+			// (fork) Upstream's login page reads these on the server; the SPA reads them here.
+			oidcLabel: getOidcConfig(env)?.label ?? null,
+			passwordLogin: isPasswordLoginEnabled(env),
 		}, {
 			headers: { "Cache-Control": "no-store" },
 		});

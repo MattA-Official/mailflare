@@ -8,7 +8,7 @@ import type { DriveFolderNode, SharedDriveRef } from '../../types/drive/drive'
 import { driveAttachmentAction, driveBulk, errorMessage, flattenDriveFolders } from '../../utils/drive/drive-utils'
 
 const props = defineProps<{ selected: DriveItemDto[], trashView: boolean, driveId?: string | null }>()
-const emit = defineEmits<{ done: [] }>()
+const emit = defineEmits<{ done: [], refresh: [] }>()
 const { t } = useLanguage()
 const toast = useToast()
 const folders = ref<DriveFolderNode[] | null>(null)
@@ -41,6 +41,8 @@ async function run(task: () => Promise<number>, message: (count: number) => stri
     emit('done')
   } catch (error) {
     toast.add({ title: errorMessage(error, t('drive.actionFailed')), color: 'error' })
+    // The server or an earlier step may have applied part of the action.
+    emit('refresh')
   } finally {
     busy.value = false
   }

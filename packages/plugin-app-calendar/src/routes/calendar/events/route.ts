@@ -14,6 +14,7 @@ import { normalizeReminderMinutes } from "@mailflare/plugin-sdk/host/lib/calenda
 import { DEFAULT_REPEAT_DAYS, normalizeCalendarRepeat, normalizeCalendarRepeatDays, normalizeRepeatInterval, normalizeRepeatWeek, normalizeRepeatWeekday } from "@mailflare/plugin-sdk/host/lib/calendar/recurrence";
 import { parseRepeatUntil } from "../../../system/lib/calendar/repeat-fields";
 import type { CalendarEventInput } from "./types";
+import { parseEventRange } from "./utils";
 import { getRequestTimeZone, normalizeTimeZone } from "@mailflare/plugin-sdk/host/lib/time/utils";
 import { chunkIds } from "../../../system/lib/calendar/chunks";
 import { authorizeCalendarRequest, calendarKeyCanSendInvitations } from "@mailflare/plugin-sdk/host/lib/calendar/api-auth";
@@ -26,9 +27,9 @@ async function getHandler(request: Request) {
 	const env = getEnv();
 	const { user, error } = await authorizeCalendarRequest(env, request, "calendar:read");
 	if (error) return error;
-	const url = new URL(request.url);
-	const start = new Date(url.searchParams.get("start") ?? Date.now());
-	const end = new Date(url.searchParams.get("end") ?? start.getTime() + 31 * 86_400_000);
+	const range = parseEventRange(new URL(request.url).searchParams);
+	if (!range) return NextResponse.json({ error: "Enter a valid calendar range with the end after the start" }, { status: 400 });
+	const { start, end } = range;
 	const db = getDb(env);
 	const events = await db.select().from(calendarEvents).where(and(eq(calendarEvents.userId, user.id), lt(calendarEvents.startsAt, end), or(gte(calendarEvents.endsAt, start), ne(calendarEvents.repeat, "none")))).orderBy(calendarEvents.startsAt);
 	// Additive occurrence data for the expanders: moved/extra occurrences and per-occurrence guest replies.

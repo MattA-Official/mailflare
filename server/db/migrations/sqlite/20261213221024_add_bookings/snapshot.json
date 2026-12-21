@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "e3a1d89f-e19f-4b1b-8f24-a7dfddcb6cc5",
+  "id": "b8cca4d2-80cd-4809-9c90-b2f87bb55c57",
   "prevIds": [
     "da301fc1-4e74-48ed-a75b-4c9f3ae339a6"
   ],
@@ -315,6 +315,10 @@
       "entityType": "tables"
     },
     {
+      "name": "oidc_attempts",
+      "entityType": "tables"
+    },
+    {
       "name": "oidc_authorization_codes",
       "entityType": "tables"
     },
@@ -396,6 +400,10 @@
     },
     {
       "name": "user_compose_preferences",
+      "entityType": "tables"
+    },
+    {
+      "name": "user_identities",
       "entityType": "tables"
     },
     {
@@ -7459,6 +7467,106 @@
       "entityType": "columns"
     },
     {
+      "table": "oidc_attempts",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "state_hash",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "purpose",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "nonce_hash",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "code_verifier",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "user_id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "binding_hash",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "expires_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "used_at",
+      "type": "integer",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
       "table": "oidc_authorization_codes",
       "name": "id",
       "type": "text",
@@ -9193,6 +9301,66 @@
       "name": "updated_at",
       "type": "integer",
       "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user_identities",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user_identities",
+      "name": "issuer",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user_identities",
+      "name": "subject",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user_identities",
+      "name": "user_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user_identities",
+      "name": "created_at",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "user_identities",
+      "name": "last_login_at",
+      "type": "integer",
+      "notNull": false,
       "autoincrement": false,
       "default": null,
       "generated": null,
@@ -12363,6 +12531,34 @@
       "entityType": "indexes"
     },
     {
+      "table": "oidc_attempts",
+      "name": "oidc_attempts_user_idx",
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "oidc_attempts_expires_idx",
+      "columns": [
+        {
+          "value": "expires_at",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "oidc_authorization_codes",
       "name": "oidc_authorization_codes_code_hash_idx",
       "columns": [
@@ -12862,6 +13058,42 @@
         }
       ],
       "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "user_identities",
+      "name": "user_identities_subject_idx",
+      "columns": [
+        {
+          "value": "issuer",
+          "isExpression": false
+        },
+        {
+          "value": "subject",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "user_identities",
+      "name": "user_identities_user_issuer_idx",
+      "columns": [
+        {
+          "value": "user_id",
+          "isExpression": false
+        },
+        {
+          "value": "issuer",
+          "isExpression": false
+        }
+      ],
+      "isUnique": true,
       "where": null,
       "origin": "manual",
       "entityType": "indexes"
@@ -14663,6 +14895,21 @@
       "entityType": "fks"
     },
     {
+      "table": "oidc_attempts",
+      "name": "fk_oidc_attempts_user_id_users_id_fk",
+      "columns": [
+        "user_id"
+      ],
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
       "table": "oidc_authorization_codes",
       "name": "fk_oidc_authorization_codes_app_id_oidc_apps_id_fk",
       "columns": [
@@ -15130,6 +15377,21 @@
     {
       "table": "user_compose_preferences",
       "name": "fk_user_compose_preferences_user_id_users_id_fk",
+      "columns": [
+        "user_id"
+      ],
+      "tableTo": "users",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
+      "table": "user_identities",
+      "name": "fk_user_identities_user_id_users_id_fk",
       "columns": [
         "user_id"
       ],
@@ -15910,6 +16172,15 @@
       "entityType": "pks"
     },
     {
+      "table": "oidc_attempts",
+      "name": "oidc_attempts_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "oidc_authorization_codes",
       "name": "oidc_authorization_codes_pk",
       "columns": [
@@ -16081,6 +16352,15 @@
       "entityType": "pks"
     },
     {
+      "table": "user_identities",
+      "name": "user_identities_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
       "table": "user_profiles",
       "name": "user_profiles_pk",
       "columns": [
@@ -16166,6 +16446,15 @@
       "name": "mfa_recovery_codes_code_hash_unique",
       "columns": [
         "code_hash"
+      ],
+      "nameExplicit": false,
+      "entityType": "uniques"
+    },
+    {
+      "table": "oidc_attempts",
+      "name": "oidc_attempts_state_hash_unique",
+      "columns": [
+        "state_hash"
       ],
       "nameExplicit": false,
       "entityType": "uniques"

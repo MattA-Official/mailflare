@@ -117,6 +117,9 @@ async function choosePasswordPolicy(choice: PasskeyPolicyChoice) {
   <p v-if="!status" :role="loadFailed ? 'alert' : undefined" class="text-sm text-muted">
     {{ loadFailed ? t('settings.password.failed') : t('mfa.loading') }}
   </p>
+  <p v-else-if="status.passwordLoginEnabled === false" class="text-sm text-muted">
+    {{ t('settings.password.disabledNotice') }}
+  </p>
   <div v-else class="space-y-4">
     <UForm v-if="status.passwordSet" :schema="changeSchema" :state="state" class="space-y-4" @submit="change">
       <UFormField :label="t('settings.password.current')" name="currentPassword">

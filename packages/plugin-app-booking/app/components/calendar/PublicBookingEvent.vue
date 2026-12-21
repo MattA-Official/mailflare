@@ -200,7 +200,7 @@ async function book() {
           <h1 class="text-xl font-semibold tracking-tight text-highlighted">
             {{ event.name }}
           </h1>
-          <p v-if="event.description" class="mt-2 text-sm leading-6 whitespace-pre-wrap text-toned">
+          <p v-if="event.description" class="mt-2 text-sm leading-6 break-words whitespace-pre-wrap text-toned">
             {{ event.description }}
           </p>
           <div class="mt-4 space-y-5 border-t border-default pt-4 text-sm font-medium text-toned">
@@ -208,7 +208,7 @@ async function book() {
               <UIcon name="i-lucide-clock-3" class="size-[18px] shrink-0" />{{ t('public.minutes', { count: event.durationMinutes }) }}
             </p>
             <p v-if="event.location" class="flex items-start gap-3">
-              <UIcon name="i-lucide-map-pin" class="size-[18px] shrink-0" />{{ event.location }}
+              <UIcon name="i-lucide-map-pin" class="size-[18px] shrink-0" /><span class="min-w-0 break-words">{{ event.location }}</span>
             </p>
             <template v-if="selectedSlot">
               <p class="flex items-start gap-3">

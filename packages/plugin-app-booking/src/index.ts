@@ -6,7 +6,7 @@ import { definePlugin } from "@mailflare/plugin-sdk";
  */
 export default definePlugin({
 	id: "app-booking",
-	version: "1.0.0",
+	version: "1.0.2",
 	mailflare: ">=0.5.0",
 	name: "Booking",
 	description: "Public booking pages and availability.",

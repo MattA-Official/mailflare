@@ -18,6 +18,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkMigrationFiles, readMigrationFiles } from "./plugin-migration-files.mjs";
 import { dependencyMap, importViolation, orderByDependencies, parseListFile, patchesGlobals, PLUGIN_ORGANIZATION, schemaTableNames, selectPlugins, validateListVersions, validateOwnedTables, validateSdkRanges } from "./resolve-plugins-utils.mjs";
 
 const defaultRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,7 +68,8 @@ function readList(root, warn) {
  */
 export function resolvePlugins({ root = defaultRoot, env = process.env, warn = console.warn } = {}) {
 	const catalog = readCatalog(root);
-	validateOwnedTables(catalog, schemaTableNames(readFileSync(join(root, "server", "db", "schema", "index.ts"), "utf8")));
+	const coreTables = new Set(schemaTableNames(readFileSync(join(root, "server", "db", "schema", "index.ts"), "utf8")));
+	validateOwnedTables(catalog, coreTables, new Map(catalog.map((plugin) => [plugin.id, readMigrationFiles(plugin)])));
 	const list = readList(root, warn);
 	const coreVersion = readJson(join(root, "package.json")).version;
 	validateSdkRanges(catalog, readJson(join(root, "packages", "plugin-sdk", "package.json")).version);
@@ -119,32 +121,8 @@ async function guardImports(root, plugin) {
 	if (violations.length) throw new Error(`Plugin ${plugin.id} breaks the import rules:\n  ${violations.join("\n  ")}`);
 }
 
-const BREAKPOINT = "--> statement-breakpoint";
-
-/**
- * The numbered SQL files of a plugin (`migrations/sqlite/*.sql`). A baseline is the file whose name ends in
- * `_baseline`. Upstream reads `pg` and `mysql` too; the fork is D1 only.
- */
-export function readMigrationFiles(plugin) {
-	const directory = join(plugin.directory, "migrations", "sqlite");
-	const files = existsSync(directory) ? readdirSync(directory).filter((name) => name.endsWith(".sql")).sort() : [];
-	return {
-		sqlite: files.map((file) => ({
-			name: file.replace(/\.sql$/, ""),
-			...(/_baseline\.sql$/.test(file) ? { baseline: true } : {}),
-			statements: readFileSync(join(directory, file), "utf8").split(BREAKPOINT).map((part) => part.trim()).filter(Boolean),
-		})),
-	};
-}
-
-/** A plugin that owns tables ships a baseline first; one that owns none ships no migrations. */
-export function checkMigrationFiles(plugin, files) {
-	if (!plugin.tables?.length) {
-		if (files.sqlite.length) throw new Error(`Plugin ${plugin.id} has migration files but lists no tables`);
-		return;
-	}
-	if (!files.sqlite.length || !files.sqlite[0].baseline) throw new Error(`App ${plugin.id} owns tables but has no 0000_baseline.sql in migrations/sqlite`);
-}
+// Read and checked by scripts/plugin-migration-files.mjs, as upstream does since 0.7.x.
+export { checkMigrationFiles, readMigrationFiles };
 
 const identifier = (id) => id.replace(/-(\w)/g, (_, letter) => letter.toUpperCase()).replace(/^\w/, (letter) => `plugin${letter.toUpperCase()}`);
 
@@ -175,7 +153,8 @@ export async function writeGenerated(root = defaultRoot) {
 	const { catalog, ids, selected, entry, preset, coreVersion } = resolvePlugins({ root });
 	for (const plugin of selected) await guardImports(root, plugin);
 	const migrationFiles = new Map(catalog.map((plugin) => [plugin.id, readMigrationFiles(plugin)]));
-	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id));
+	const coreTables = new Set(schemaTableNames(readFileSync(join(root, "server", "db", "schema", "index.ts"), "utf8")));
+	for (const plugin of catalog) checkMigrationFiles(plugin, migrationFiles.get(plugin.id), coreTables);
 	publishAppIcons(root, catalog);
 	const output = join(root, "server", "generated", "plugins");
 	mkdirSync(output, { recursive: true });
@@ -223,8 +202,9 @@ export const videoProviders: VideoProvider[] = [${video.map((plugin) => identifi
 	// The plugin migrations ledger (server/lib/plugins/migrations.ts) runs these for the apps in the build.
 	const migrationPlugins = selected.filter((plugin) => plugin.tables?.length).map((plugin) => ({ id: plugin.id, tables: plugin.tables, migrations: migrationFiles.get(plugin.id) }));
 	writeFileSync(join(output, "generated-migrations.json"), `${JSON.stringify({ plugins: migrationPlugins }, null, "\t")}\n`);
+	const pluginTableOrder = orderByDependencies(catalog).flatMap((plugin) => (plugin.tables ?? []).filter((table) => !coreTables.has(table)));
 	const buildId = createHash("sha256").update(JSON.stringify([coreVersion, ids, available.map((plugin) => [plugin.id, plugin.version])])).digest("hex").slice(0, 16);
-	writeFileSync(join(output, "catalog.json"), `${JSON.stringify({ buildId, coreVersion, organization: PLUGIN_ORGANIZATION, preset, entry, included: ids, available }, null, "\t")}\n`);
+	writeFileSync(join(output, "catalog.json"), `${JSON.stringify({ buildId, coreVersion, organization: PLUGIN_ORGANIZATION, preset, entry, included: ids, available, pluginTableOrder }, null, "\t")}\n`);
 	console.log(`Plugins in this build: ${ids.join(", ") || "none"}`);
 }
 

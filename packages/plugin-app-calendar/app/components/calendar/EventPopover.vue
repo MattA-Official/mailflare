@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readStoredAttendees } from '../../../src/system/lib/calendar/stored-attendees'
 // Quick look at an event clicked in the calendar: when, where, who and what, with Edit and Delete.
 // Not in upstream, which opened the editor straight away.
 import { formatUserDate } from '#lib/time/utils'
@@ -31,9 +32,8 @@ const when = computed(() => {
 const guests = computed(() => {
   const event = props.event
   if (!event) return []
-  let attendees: string[] = []
+  const attendees: string[] = readStoredAttendees(event.attendees)
   let replies: Record<string, string> = {}
-  try { attendees = JSON.parse(event.attendees || '[]') as string[] } catch { /* None. */ }
   try { replies = JSON.parse(event.attendeeResponses || '{}') as Record<string, string> } catch { /* None. */ }
   return attendees.filter(Boolean).map(email => ({
     email,

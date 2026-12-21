@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readStoredAttendees } from '../../../src/system/lib/calendar/stored-attendees'
 // Create/edit dialog for a calendar event, including the save and delete requests.
 // Ported from the editor half of legacy/src/app/(calendar)/calendar/page.tsx.
 import { confirmDestructive } from '~/utils/confirm-dialog'
@@ -224,8 +225,7 @@ function openEdit(event: CalendarEvent) {
   // An all-day event shows its last day, the one before it ends.
   endsAt.value = allDay.value ? atMidnight(formatLocalDateTime(new Date(new Date(event.endsAt).getTime() - 1))) : formatLocalDateTime(new Date(event.endsAt))
   durationOptionsOpen.value = false
-  let attendees: string[] = []
-  try { attendees = JSON.parse(event.attendees || '[]') as string[] } catch { /* Unreadable guest lists start empty. */ }
+  const attendees: string[] = readStoredAttendees(event.attendees)
   guests.value = attendees.map(entry => entry.trim()).filter(Boolean)
   open.value = true
 }
@@ -406,7 +406,8 @@ async function remove(event: CalendarEvent | null = editing.value) {
   if (!(await confirmDestructive(recurring ? t('calendar.deleteFuture') : t('calendar.deleteEvent')))) return
   pending.value = 'delete'
   try {
-    await api(`/api/calendar/events/${event.id}`, { method: 'DELETE', body: { effectiveFrom: recurring ? new Date().toISOString() : undefined, from: senderAddress() } })
+    const result = await api<{ inviteErrors?: string[] }>(`/api/calendar/events/${event.id}`, { method: 'DELETE', body: { effectiveFrom: recurring ? new Date().toISOString() : undefined, from: senderAddress() } })
+    if (result?.inviteErrors?.length) toast.add({ title: t('compose.error.sendFailed'), color: 'error' })
     emit('saved')
     open.value = false
     toast.add({ title: t('calendar.eventDeleted'), color: 'success' })

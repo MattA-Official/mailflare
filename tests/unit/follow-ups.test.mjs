@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { afterAll as after, test, onTestFinished } from "vitest";
+import { afterAll as after, test, onTestFinished, vi } from "vitest";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "./helpers/esbuild.mjs";
 
@@ -103,6 +103,32 @@ test("a reply closes the reminder, both before and after it came due", async (t)
 	assert.equal(status("late"), "replied");
 	assert.equal((await service.getMessageFollowUp(env, "u1", "late")).status, "replied");
 });
+
+for (const replied of [false, true]) {
+	test(`the reminder sweep updates 101 ${replied ? "answered" : "unanswered"} rows within the D1 bind limit`, async (t) => {
+		const { env, addMessage, status } = await createFixture(t);
+		const now = new Date();
+		const sentAt = new Date(now.getTime() - 4 * DAY);
+		const prepare = env.DB.prepare.bind(env.DB);
+		vi.spyOn(env.DB, "prepare").mockImplementation((sql) => {
+			const statement = prepare(sql);
+			const bind = statement.bind.bind(statement);
+			statement.bind = (...values) => {
+				assert.ok(values.length <= 100, `D1 received ${values.length} bind parameters`);
+				return bind(...values);
+			};
+			return statement;
+		});
+		for (let index = 0; index < 101; index++) {
+			const messageId = `reminder-${index}`;
+			addMessage(messageId, { threadId: messageId, at: sentAt });
+			if (replied) addMessage(`reply-${index}`, { threadId: messageId, direction: "inbound", at: now });
+			await service.setFollowUp(env, { messageId, userId: "u1", days: 3, from: sentAt });
+		}
+		await service.runFollowUpReminders(env, now);
+		for (let index = 0; index < 101; index++) assert.equal(status(`reminder-${index}`), replied ? "replied" : "due");
+	});
+}
 
 test("reminders that are not yet due stay pending; snooze and dismiss belong to their owner", async (t) => {
 	const { env, addMessage, status } = await createFixture(t);

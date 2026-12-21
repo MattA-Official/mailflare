@@ -1,6 +1,6 @@
 {
 	"name": "@mailflare/plugin-app-email",
-	"version": "1.0.0",
+	"version": "1.0.2",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -11,6 +11,8 @@
 		"id": "app-email",
 		"name": "Email",
 		"description": "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
+		"author": "Cowork Inc",
+		"longDescription": "Email is the main mail app. It gives you mailboxes on your own domains, the inbox, folders, labels, search, the composer, drafts, scheduled and undoable sends, and mail settings.\n\nIt receives and sends mail through the mail providers you set up per domain, and handles threading, spam filtering, routing rules, auto-replies, follow-up reminders, templates and shared mailboxes. Other mail programs can connect over JMAP.\n\nSeveral other plugins add to it, such as read receipts, conversation notes and extra accounts. Mailflare can run without Email, but then no mail is received or sent.",
 		"kind": "app",
 		"legacy": true,
 		"requires": {},

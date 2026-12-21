@@ -26,8 +26,13 @@ export async function fetchDomains(): Promise<AccountDomain[]> {
   return (await api<{ domains?: AccountDomain[] }>('/api/domains')).domains ?? []
 }
 
-export function createAccount(input: { username: string, domainId: string, password: string, role: 'admin' | 'user', useAllDomains: boolean, aliases: { domainId: string, localPart: string }[] }) {
+export function createAccount(input: { username: string, domainId: string, password?: string, resetEmail?: string, sendSetupEmail?: boolean, role: 'admin' | 'user', useAllDomains: boolean, aliases: { domainId: string, localPart: string }[] }) {
   return api<AccountResponse>('/api/accounts', { method: 'POST', body: input })
+}
+
+/** Switches one account off, keeping its other settings (upstream's bulk disable on the accounts page). */
+export function updateAccountDisabled(account: Pick<Account, 'id' | 'name' | 'role' | 'canManageMailboxes'>) {
+  return api(`/api/accounts/${account.id}`, { method: 'PATCH', body: { name: account.name, role: account.role, disabled: true, canManageMailboxes: !!account.canManageMailboxes } })
 }
 
 export function deleteAccounts(ids: string[], transferToId: string | null) {

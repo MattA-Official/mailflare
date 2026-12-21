@@ -1,10 +1,10 @@
 // Ported from upstream's tests/plugin-migrations.test.mjs (0.6.0), SQLite only. The fork's apps own the same
 // kind of tables, but Booking's `bookings` is still a core migration here, so no app has a numbered file yet.
 import assert from "node:assert/strict";
+import { afterAll as after, test } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterAll as after, test } from "vitest";
 import { readCatalog, readMigrationFiles } from "../../scripts/resolve-plugins.mjs";
 import { loadFixture, root } from "./helpers/fixtures.mjs";
 
@@ -177,4 +177,42 @@ test("a half-removed app is repaired instead of skipped", async () => {
 	await lib.forgetPluginMigrations(db, "app-drive");
 	assert.deepEqual(await lib.applyPluginMigrations(db, opts({ only: "app-drive" })), ["plugin:app-drive/0000_baseline"]);
 	assert.deepEqual(shape(sqlite, owned("app-drive")), before);
+});
+
+test("every owned table has one owner and comes from the core schema or its plugin's migrations", async () => {
+	const { schemaTableNames, validateOwnedTables } = await import("../../scripts/resolve-plugins-utils.mjs");
+	const catalog = apps.map(({ id, kind, tables }) => ({ id, kind, tables }));
+	const schema = schemaTableNames(readFileSync(join(root, "server/db/schema/index.ts"), "utf8"));
+	const files = new Map(bundle.map(({ id, migrations }) => [id, migrations]));
+	const owners = validateOwnedTables(catalog, schema, files);
+	assert.equal(owners.size, apps.reduce((total, app) => total + app.tables.length, 0));
+	assert.throws(() => validateOwnedTables([...catalog, { id: "other", kind: "app", tables: ["messages"] }], schema, files), /both own the table "messages"/);
+	assert.throws(() => validateOwnedTables([{ id: "x", kind: "app", tables: ["nope"] }], schema), /no migration in migrations\/sqlite creates it/);
+	assert.throws(() => validateOwnedTables([{ id: "x", kind: "feature", tables: ["users"] }], schema), /cannot claim core table "users"/);
+	for (const table of ["users", "domains", "contacts", "dav_collections", "dav_changes", "dav_sync_state", "plugin_migrations"]) assert.equal(owners.has(table), false, table);
+});
+
+test("an extension can migrate its own tables from a numbered file without a core table or baseline", async () => {
+	const { validateOwnedTables } = await import("../../scripts/resolve-plugins-utils.mjs");
+	const id = "sample-extension";
+	const tables = ["extension_notes"];
+	const catalog = [{ id, kind: "feature", tables }];
+	const migrations = { sqlite: [{ name: "0001_notes", statements: ["-- Plugin-owned\nCREATE TABLE IF NOT EXISTS extension_notes (id VARCHAR(64) PRIMARY KEY)"] }] };
+	const files = new Map([[id, migrations]]);
+	assert.equal(validateOwnedTables(catalog, [], files).get(tables[0]), id);
+	assert.throws(() => validateOwnedTables(catalog, [], new Map([[id, { sqlite: [] }]])), /no migration in migrations\/sqlite creates it/);
+	assert.throws(() => validateOwnedTables([{ ...catalog[0], tables: [] }], [], files), /creates "extension_notes".*does not own it/);
+	const { sqlite, db } = database();
+	try {
+		const options = { bundle: [{ id, tables, migrations }] };
+		sqlite.prepare("INSERT INTO plugin_states (plugin_id, enabled, updated_at) VALUES (?, 0, 1)").run(id);
+		assert.deepEqual(await lib.applyPluginMigrations(db, options), []);
+		assert.deepEqual(shape(sqlite, tables), []);
+		sqlite.prepare("UPDATE plugin_states SET enabled = 1 WHERE plugin_id = ?").run(id);
+		assert.deepEqual(await lib.applyPluginMigrations(db, options), [`plugin:${id}/0001_notes`]);
+		assert.ok(shape(sqlite, tables)[0].includes("extension_notes"));
+		assert.deepEqual(await lib.applyPluginMigrations(db, options), []);
+	} finally {
+		sqlite.close();
+	}
 });

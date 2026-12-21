@@ -35,9 +35,19 @@ export interface Account {
   ownedDomains?: string[]
 }
 
+/** How a new account's person gets in: a mailed setup link, a link to pass on, or an error making one. */
+export interface AccountSetupOutcome {
+  emailed?: boolean
+  link?: string
+  error?: string
+}
+
 export interface AccountResponse {
   accounts?: Account[]
   account?: Account
+  /** Password sign-in is off and single sign-on is on: new accounts start with a setup link. */
+  ssoSetup?: boolean
+  setup?: AccountSetupOutcome
   error?: string
 }
 

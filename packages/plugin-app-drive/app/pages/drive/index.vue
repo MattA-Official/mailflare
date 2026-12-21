@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { createDriveReadTracker } from '../../utils/drive/drive-reads'
 // Drive: My Drive, shared with me, email attachments and the trash, all one listing driven by the
 // query string (view, folder, q, types, and the fork's `drive` for a shared drive). Ported from
 // legacy/src/app/(drive)/drive/page.tsx.
@@ -64,7 +65,9 @@ const loading = computed(() => !current.value)
 const failed = computed(() => failedKey.value === requestKey.value && !current.value)
 const canWrite = computed(() => view.value !== 'trash' && (folder.value || driveId.value ? canEditDrive(role.value) : view.value === 'my'))
 
-async function load() {
+const listingReads = createDriveReadTracker()
+async function load(refreshing = false) {
+  const isCurrent = listingReads.start()
   const key = requestKey.value
   const params = new URLSearchParams({ view: view.value })
   if (folder.value) params.set('parent', folder.value)
@@ -73,22 +76,25 @@ async function load() {
   if (typesParam.value) params.set('types', typesParam.value)
   try {
     const data = await api<DriveListing>(`/api/drive/items?${params}`)
+    // A newer read, or a slow response for a folder we already left, is dropped.
+    if (!isCurrent()) return
     saveDriveListing(key, data)
-    // A slow response for a folder we already left is dropped.
-    if (key !== requestKey.value) return
     listing.value = { key, data }
     failedKey.value = null
     window.dispatchEvent(new CustomEvent(DRIVE_STORAGE_EVENT, { detail: { used: data.storageUsed, limit: data.storageLimit } }))
-    window.dispatchEvent(new Event(DRIVE_FOLDERS_EVENT))
+    if (!refreshing) window.dispatchEvent(new Event(DRIVE_FOLDERS_EVENT))
   } catch {
-    if (key === requestKey.value) failedKey.value = key
+    if (isCurrent()) failedKey.value = key
   }
 }
-// Reload after a change; other cached listings may be stale now, so they are dropped.
+// Reload after a change; other cached listings may be stale now, so they are dropped. A mutation may finish after
+// navigation, so this refreshes whichever listing is open then.
 function refresh() {
   clearDriveListings()
-  return load()
+  window.dispatchEvent(new Event(DRIVE_FOLDERS_EVENT))
+  return load(true)
 }
+onBeforeUnmount(() => listingReads.invalidate())
 
 watch(requestKey, () => {
   selectedIds.value = new Set()
@@ -370,7 +376,7 @@ const sortColumns = computed(() => [
             </span>
           </div>
           <div class="flex items-center gap-2">
-            <DriveBulkActions v-if="selectedItems.length" :selected="selectedItems" :trash-view="view === 'trash'" :drive-id="driveId" @done="selectedIds = new Set(); refresh()" />
+            <DriveBulkActions v-if="selectedItems.length" :selected="selectedItems" :trash-view="view === 'trash'" :drive-id="driveId" @refresh="refresh()" @done="selectedIds = new Set(); refresh()" />
             <template v-if="driveId && drive && !folder">
               <UButton
                 v-if="canEditDrive(role)"

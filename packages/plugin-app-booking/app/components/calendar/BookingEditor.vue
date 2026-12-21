@@ -136,7 +136,7 @@ function fromTime(value: unknown) {
 </script>
 
 <template>
-  <USlideover v-model:open="open" :title="t('booking.editor.details')" :dismissible="!saving" :ui="{ body: 'p-0 sm:p-0', footer: 'justify-end' }">
+  <USlideover v-model:open="open" :title="t('booking.editor.details')" :dismissible="!saving" :ui="{ body: 'p-0 sm:p-0', footer: 'flex-wrap justify-end' }">
     <template #body>
       <section class="border-b border-default p-5">
         <div class="flex items-center gap-3">

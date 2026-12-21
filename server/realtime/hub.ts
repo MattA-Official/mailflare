@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { getLiveSessionIds, getUserMailRevision } from "#lib/realtime/revision";
-import type { NewMessageNotification, AgentDraftNotification, RevisionPing, RevisionNotification } from "#lib/realtime/types";
+import { parseRevisionPing } from "#lib/realtime/ping-utils";
+import type { NewMessageNotification, AgentDraftNotification, RevisionNotification } from "#lib/realtime/types";
 
 export class RealtimeHub extends DurableObject<CloudflareEnv> {
 	override async fetch(request: Request): Promise<Response> {
@@ -47,13 +48,8 @@ export class RealtimeHub extends DurableObject<CloudflareEnv> {
 			return;
 		}
 		if (typeof message !== "string") return;
-		let ping: RevisionPing;
-		try {
-			ping = JSON.parse(message) as RevisionPing;
-		} catch {
-			return;
-		}
-		if (ping.type !== "ping") return;
+		const ping = parseRevisionPing(message);
+		if (!ping) return;
 		try {
 			if ((await this.liveSockets([socket])).length === 0) return;
 			const { userId } = socket.deserializeAttachment() as { userId: string };

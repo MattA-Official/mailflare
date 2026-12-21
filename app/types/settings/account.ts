@@ -34,6 +34,10 @@ export interface PasskeySummary {
 
 export interface SecurityStatus {
   passwordSet: boolean
+  /** False when password sign-in is switched off for single sign-on. */
+  passwordLoginEnabled: boolean
+  /** The single sign-on identity, null when single sign-on is off. */
+  oidc: { label: string, linked: boolean, linkedAt: string | null } | null
   requireSecondFactor: boolean
   totpEnabled: boolean
   recoveryCodesLeft: number

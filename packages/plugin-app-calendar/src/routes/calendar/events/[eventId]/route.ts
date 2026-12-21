@@ -4,9 +4,9 @@ import { getDb } from "@mailflare/plugin-sdk/host/db";
 import { calendarEventOverrides, calendarEvents } from "@mailflare/plugin-sdk/host/db/schema";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { createCalendarInvitation } from "@mailflare/plugin-sdk/host/lib/calendar/utils";
-import { isEmailAppOn } from "@mailflare/plugin-sdk/host/lib/apps/mail-app";
 import { sendEmail } from "@mailflare/plugin-sdk/host/lib/email/send";
 import { sendToAttendees } from "../../../../system/lib/calendar/invite-delivery";
+import { readStoredAttendees } from "../../../../system/lib/calendar/stored-attendees";
 import type { CalendarEventInput } from "../types";
 import type { CalendarEventRouteParams } from "./types";
 import { normalizeCalendarColor } from "@mailflare/plugin-sdk/host/lib/calendar/colors";
@@ -171,15 +171,15 @@ async function deleteHandler(request: Request, { params }: CalendarEventRoutePar
 	await deleteSeriesRows(db, user.id, existing.id);
 	// The room goes with the event. Not being able to close it never stops the delete.
 	await cancelMeetingForEvent(env, user.id, existing.id).catch((cause) => console.error("Cancelling the meeting failed", cause));
+	let inviteErrors: string[] = [];
 	if (!isInboundInvite && existing.mailboxId && input.from) {
-		let attendees: string[] = [];
-		try { attendees = (JSON.parse(existing.attendees || "[]") as string[]).filter((address) => /^\S+@\S+\.\S+$/.test(address)); } catch { attendees = []; }
+		const attendees = readStoredAttendees(existing.attendees).filter((address) => /^\S+@\S+\.\S+$/.test(address));
 		if (attendees.length) {
 			const file = createCalendarInvitation({ title: existing.title, description: existing.description, location: existing.location, startsAt: existing.startsAt, endsAt: existing.endsAt, uid: existing.id, allDay: existing.allDay, timeZone: existing.timeZone, method: "CANCEL", organizer: input.from, attendees, sequence: (existing.eventSequence ?? 0) + 1, reminderMinutes: null, repeat: "none", repeatDays: [], repeatAnchorDay: null, repeatUntil: null, repeatInterval: 1, repeatWeekday: null, repeatWeek: null, excludedOccurrences: [], overrides: [] });
-			if (await isEmailAppOn(env)) await Promise.all(attendees.map((to) => sendEmail(env, { userId: user.id, mailboxId: existing.mailboxId!, from: input.from!, to, subject: `Cancelled: ${existing.title}`, text: `This event has been cancelled: ${existing.title}.`, attachments: [{ filename: "invite.ics", type: "text/calendar; charset=utf-8", content: file }] })));
+			inviteErrors = await sendToAttendees(env, attendees, (to) => sendEmail(env, { userId: user.id, mailboxId: existing.mailboxId!, from: input.from!, to, subject: `Cancelled: ${existing.title}`, text: `This event has been cancelled: ${existing.title}.`, attachments: [{ filename: "invite.ics", type: "text/calendar; charset=utf-8", content: file }] }));
 		}
 	}
-	return NextResponse.json({ ok: true });
+	return NextResponse.json(inviteErrors.length ? { ok: true, inviteErrors: [...new Set(inviteErrors)] } : { ok: true });
 }
 
 export const PATCH = appGate("app-calendar", patchHandler);

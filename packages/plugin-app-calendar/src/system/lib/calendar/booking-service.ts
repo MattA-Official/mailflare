@@ -170,7 +170,8 @@ export async function createBookedCalendarEvents(env: CloudflareEnv, event: Book
 		where (select count(*) from ${calendarEvents} busy where busy.${sql.identifier("user_id")} in (${hostList}) and busy.${sql.identifier("repeat")} = 'none'
 			and (busy.${sql.identifier("response_status")} is null or busy.${sql.identifier("response_status")} not in (${offCalendar}))
 			and busy.${sql.identifier("starts_at")} < ${endSeconds} and busy.${sql.identifier("ends_at")} > ${startSeconds}) = 0`);
-	return (result as unknown as { meta: { changes: number } }).meta.changes === hostIds.length;
+	// The insert creates every host event or none. D1 also counts writes from the CalDAV change-log trigger.
+	return (result as unknown as { meta: { changes: number } }).meta.changes >= hostIds.length;
 }
 
 /** Deletes the events `createBookedCalendarEvents` made for one booking (same hosts, title and times, no mailbox, no repeat). */

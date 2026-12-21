@@ -1,7 +1,7 @@
 import { isNewerVersion } from "./releases-utils";
 import { getDb } from "#db";
 import { listAccessibleMailboxes } from "#lib/mailboxes/access";
-import type { DecorateListEvent, HookName, PluginDefinition } from "@mailflare/plugin-sdk";
+import type { DecorateListEvent, HookName, PluginContext, PluginDefinition } from "@mailflare/plugin-sdk";
 import { plugins } from "#plugins/generated";
 import { idsOf, resolveAlias } from "./alias";
 import { pluginsForHook, runHook, type HookRunOptions } from "./bus-utils";
@@ -16,6 +16,12 @@ export function buildPlugins(): PluginDefinition[] {
 
 export function findPlugin(id: string): PluginDefinition | undefined {
 	return plugins.find((plugin) => plugin.id === resolveAlias(id));
+}
+
+export function getPluginRealtime(env: CloudflareEnv, id: string): PluginContext["realtime"] {
+	if (!env.REALTIME || process.env.NEXT_PUBLIC_MAILFLARE_REALTIME === "poll") return;
+	const plugin = findPlugin(id);
+	return plugin ? pluginContext(env, plugin).realtime : undefined;
 }
 
 export async function isPluginEnabled(env: CloudflareEnv, id: string): Promise<boolean> {

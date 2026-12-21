@@ -111,6 +111,8 @@ export const INTERNAL_TABLES = [
 	"oidc_authorization_codes",
 	"oidc_refresh_tokens",
 	"oidc_signing_keys",
+	// OIDC sign-in attempts and hand-off tickets are single-use bearer secrets, omitted like webauthn_challenges.
+	"oidc_attempts",
 	// Single-use undo-token consumption records. Restoring a stale claim would
 	// let an already-used undo token be replayed, and the table is rewritten by
 	// the installation that owns the tokens.
