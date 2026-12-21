@@ -1074,6 +1074,13 @@ upstream's `definePluginUi({ settings })`. The composer writes from the primary 
 it while all inboxes are shown (`c663d05`). Upstream's Subscriptions view is left out of the menu until the fork has
 that page.
 
+Fork changes to the menu (Matt, 2026-12-21): with nothing chosen it covers every inbox, not only the primary one (both
+the hook and the menu); the app opens on the combined views unless the last choice in the menu was a single inbox;
+each inbox is one row (its name opens its inbox) followed by its labels, and a chevron shows its Sent, Drafts,
+Archived, Spam and Trash, which upstream's menu cannot reach; Archived, Spam and Trash rows take dropped messages.
+Picking another From address in the composer, or opening a draft from another inbox, no longer switches the app to
+that inbox.
+
 ### Upstream 0.6.1 to 0.7.0: what was not ported
 
 Ported from `baf94cf` to `45e894a` (0.7.0): the avatar fix, the `email-tracking` rename with plugin aliases, the

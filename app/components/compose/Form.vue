@@ -37,8 +37,13 @@ const toast = useToast()
 const router = useRouter()
 const { showNotice, openDraftComposer, isCurrentNotice } = useCompose()
 const { selectedMailbox: activeMailbox, setSelectedMailbox, mailboxes } = useSelectedMailbox()
+// The inbox this message is written from. Fork: picking another From address (or opening a draft from another
+// inbox) changes only this, not the inbox the rest of the app shows; upstream switches the whole app to it, which
+// throws the unified inbox menu out of its combined views.
+const senderMailboxId = ref<string | null>(null)
 // With all inboxes shown there is no active one: write from the primary inbox (upstream c663d05).
-const selectedMailbox = computed(() => activeMailbox.value ?? mailboxes.value.find(mailbox => mailbox.isPrimary) ?? mailboxes.value[0] ?? null)
+const selectedMailbox = computed(() => mailboxes.value.find(mailbox => mailbox.id === senderMailboxId.value)
+  ?? activeMailbox.value ?? mailboxes.value.find(mailbox => mailbox.isPrimary) ?? mailboxes.value[0] ?? null)
 
 const draftId = ref<string | null>(null)
 // The last autosave failed: the title stops claiming the draft is saved until one succeeds.
@@ -160,7 +165,7 @@ function selectSender(value: string) {
   const option = senderOptions.value.find(item => item.value === value)
   if (!option) return
   selectedFrom.value = option.address
-  if (selectedMailbox.value?.id !== option.mailbox.id) setSelectedMailbox(option.mailbox)
+  if (selectedMailbox.value?.id !== option.mailbox.id) senderMailboxId.value = option.mailbox.id
 }
 
 watch([() => activeMailbox.value, () => mailboxes.value.length], () => {
@@ -175,7 +180,7 @@ watch(senderAddresses, (addresses) => {
 watch([loadedDraftMailboxId, mailboxes], () => {
   if (!loadedDraftMailboxId.value || selectedMailbox.value?.id === loadedDraftMailboxId.value) return
   const draftMailbox = mailboxes.value.find(mailbox => mailbox.id === loadedDraftMailboxId.value)
-  if (draftMailbox) setSelectedMailbox(draftMailbox)
+  if (draftMailbox) senderMailboxId.value = draftMailbox.id
 })
 
 watch([loadedDraftFrom, senderAddresses], () => {

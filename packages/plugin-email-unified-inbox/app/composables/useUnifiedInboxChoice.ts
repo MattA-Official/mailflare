@@ -28,9 +28,9 @@ export function useUnifiedInboxChoice(mailboxes: Ref<MailboxOption[]>) {
 
   const shown = computed(() => {
     if (choice.value === undefined) return null
+    // Fork: nothing chosen (or none of the chosen left) means every inbox; upstream falls back to the primary one.
     const picked = mailboxes.value.filter(mailbox => choice.value?.ids?.includes(mailbox.id))
-    const main = mailboxes.value.find(mailbox => mailbox.isPrimary) ?? mailboxes.value[0]
-    return picked.length ? picked : main ? [main] : []
+    return picked.length ? picked : mailboxes.value
   })
 
   async function save(patch: { ids?: string[], sections?: string[] }) {

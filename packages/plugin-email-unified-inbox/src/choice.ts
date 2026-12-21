@@ -2,7 +2,7 @@ import type { PluginContext } from "@mailflare/plugin-sdk";
 
 const COLLECTION = "inboxes";
 
-/** `null`: never chosen (only the main inbox, and every section). */
+/** `null`: never chosen (every inbox and every section; upstream: only the main inbox). */
 export type Choice = { ids: string[] | null; sections: string[] | null };
 
 export async function readChoice(ctx: PluginContext, userId: string): Promise<Choice> {
