@@ -3,6 +3,8 @@
  * so a core refactor does not break them.
  */
 
+import type { PluginRealtimeEvent } from "./realtime-types";
+
 export type Capability =
 	| "storage"
 	| "tables"
@@ -85,7 +87,7 @@ export type PluginContext = {
 	};
 	suppressions?: { record(entry: { domainId: string; email: string; reason: "bounce" | "complaint"; detail?: string }): Promise<void> };
 	license?: { read(): Promise<PluginLicense> };
-	realtime?: { notify(userId: string, event: { type: string; data?: unknown }): Promise<void> };
+	realtime?: { notify(userId: string, event: PluginRealtimeEvent): Promise<void> };
 	queue?: { enqueue(job: string, payload: unknown, options?: { delaySeconds?: number }): Promise<void> };
 };
 

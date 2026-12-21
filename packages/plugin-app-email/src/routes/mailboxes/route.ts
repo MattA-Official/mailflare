@@ -1,5 +1,6 @@
 import { isDomainPendingDeletion } from "@mailflare/plugin-sdk/host/lib/domains/deletion";
 import { NextResponse } from "next/server";
+import { setDefaultPromotions } from "@mailflare/plugin-sdk/host/lib/promotions/settings";
 import { isReportAddressReserved } from "@mailflare/plugin-sdk/host/lib/deliverability/report-address";
 import { and, eq } from "drizzle-orm";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
@@ -116,6 +117,7 @@ async function postHandler(request: Request) {
 		displayName: parsed.data.displayName,
 		type: mailboxType,
 	});
+	await setDefaultPromotions(db, id);
 	try {
 		await ensureMailboxDomainRouting(env, db, { id, domainId: domain.id, localPart, useAllDomains: true });
 	} catch (err) {

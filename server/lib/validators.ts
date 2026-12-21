@@ -165,6 +165,8 @@ export const stepUpActionSchema = z.enum([
 	"app_password.create",
 	"api_key.create",
 	"mcp_key.approve_own_sends",
+	"oidc.link",
+	"oidc.unlink",
 ]);
 
 export const loginEmailChangeSchema = z.object({
@@ -333,9 +335,16 @@ export const updateMailboxAliasSchema = z.object({
 });
 
 export const createUserAccountSchema = z.object({
+	// Shown name; the address name is used when left out.
+	name: z.string().trim().min(1).max(100).optional(),
 	username: z.string().trim().min(1).max(64).regex(/^[a-zA-Z0-9._%-]+$/, "Names cannot contain +, which is reserved for tags (name+tag@)"),
 	domainId: z.string().min(1),
-	password: z.string().min(8).max(128),
+	// Left out only when password sign-in is off and single sign-on is on: the account then starts with a setup link.
+	password: z.string().min(8).max(128).optional(),
+	// Where the setup link is mailed, and where password resets go.
+	resetEmail: z.string().trim().email().max(254).optional(),
+	// Mail the setup link to resetEmail, so the new person chooses the password. Left out: only the single sign-on mode mails it.
+	sendSetupEmail: z.boolean().optional(),
 	role: z.enum(["admin", "user"]).default("user"),
 	// Existing API/MCP clients retain the previous behavior when this is omitted.
 	useAllDomains: z.boolean().default(true),

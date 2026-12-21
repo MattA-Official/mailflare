@@ -353,6 +353,9 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
             <div v-if="scheduledAt" class="px-4 sm:px-0 sm:pl-[78px]">
               <MessagesScheduledSendBanner :message-id="message.id" :scheduled-at="scheduledAt" @rescheduled="onRescheduled" />
             </div>
+            <div v-if="message.direction === 'outbound' && (message.status === 'failed' || message.deliveryFailure)" class="mb-4 px-4 sm:px-0 sm:pl-[78px] sm:pr-4">
+              <MessagesFailedDelivery :message-id="message.id" :failure="message.deliveryFailure" />
+            </div>
 
             <div class="max-w-none px-4 text-highlighted sm:px-0 sm:pl-[78px]">
               <div v-if="bodyError" role="alert" class="rounded-lg border border-default bg-elevated p-4">

@@ -707,6 +707,16 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
+### UI backlog from upstream 45e894a..9be9f9e (0.6.4)
+
+- Reading layouts, toolbar menus and the menu and dialog restyle (`c6aca83`, `ba1edaa`, `9be9f9e`, `4849878`):
+  two-column reading options, toolbar overflow menus, white dialogs and neutral menu hovers.
+- Bulk account creation on the Accounts page (`6e00211`): the table-style create form. The server route and the MCP
+  bulk tools are ported, and single accounts get the personal email and setup email options.
+- The assistant's message times ("Just now", minutes, hours) and its turn header changes (`c6aca83`, `5117df4`).
+  `agentChatTime` is ported; the panel does not show times yet.
+- Plugin settings drawing their own boxes (`ba1edaa`).
+
 ### UI backlog from upstream baf94cf..45e894a (0.7.0)
 
 - Settings pages and navigation rework (7c395987): Keys and Passwords, Devices, Import & Export pages, a rules table,
@@ -1086,6 +1096,36 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
 
+### Upstream after 0.7.0 (45e894a..9be9f9e)
+
+Upstream's root version went back to 0.6.4 with no release commit, so the fork stays at 0.7.0. Ported: optional
+OpenID Connect sign-in (`COWORKINC_OIDC_*` variables, older unprefixed names as fallback; migration
+`0124_oidc_sign_in` adds `oidc_attempts` and `user_identities`, both in the backup lists), SSO setup links and
+emails, the SSO column and actions menu (disable, delete, SSO setup) on Accounts, MCP and assistant tools to list,
+create and disable accounts in bulk, outbound failure records with a resend (`retry-delivery`, the Email app's
+`FailedDelivery` alert and a badge on collapsed conversations), the D1 parameter limit for follow-up reminders,
+validated realtime revision pings, input validation and English plural fallback, and the app fixes from Booking,
+Calendar (stored attendees), Drive (stale read guards) and Email (folder labels from the bulk bar). How it maps:
+
+- The login page is an SPA page, so `/api/setup/status` also answers `oidcLabel` and `passwordLogin` (fork-only
+  fields) where upstream's server page read the config. `/sso-setup` 404s while single sign-on is off.
+- The fork's own OIDC provider (`server/lib/oidc`, apps signing in with Mailflare) is separate from upstream's OIDC
+  sign-in client (`server/lib/auth/oidc`). Both are kept.
+- Plugin migration checks moved to `scripts/plugin-migration-files.mjs` (D1 only) and catalog.json gains
+  `pluginTableOrder`, as upstream.
+
+Left out on purpose:
+
+- Licence seat checks in account creation, the bulk account tools and their MCP descriptions: there are no licences.
+- Send as, mail accounts and saving a sent copy through another provider in `send.ts`: Cloudflare Email Sending only.
+- The Worker's dev-only realtime origin helper for a local TLS proxy (`isWorkerRealtimeOriginAllowed`): the fork's
+  custom entry runs only in builds. Vercel and Node runtime cases in tests are removed.
+- The plugin version prompt, the Updates pages and `update/[slug]` changes: no plugin store here.
+- The Sheets canvas menus and the Sheets selection in the assistant (`e62f37e`, `8b3d90e`): the fork has no Sheets app.
+- The DNS check ignore in the DNS banner: the flag is still not ported (see above).
+- React component tests (`booking-links`, `dialog-replace-view`, `oidc-login-ui`, `oidc-settings-ui`,
+  `drive-refresh`): the screens are Vue. `drive-refresh` is rewritten against the shared read tracker.
+
 ### Plugin renames (0.7.0)
 
 Upstream renamed `tracking` to `email-tracking` (`40a7787`) and later let a plugin list its former ids in
@@ -1147,8 +1187,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `45e894a` Remove nightmail from the mailflare.config.json template (2026-12-18)
-<!-- upstream-ported: 45e894a02cb54d44fc8d1b5b3d2e968e6161bf89 -->
+Last ported upstream commit: `9be9f9e` Use neutral hover color in menus (2026-12-21)
+<!-- upstream-ported: 9be9f9ed626753f61b8114104b140d41c0d0f838 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
@@ -1158,12 +1198,12 @@ Since 0.7.0 each upstream plugin lives in its own repository, `coworkinc/plugin-
 the last commit of that repository whose changes are here. A repository's first commit ("moved from Mailflare")
 is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
 
-<!-- plugin-ported: app-booking b772c860725a490cdd9d64dc37d222bac4fafc4e -->
-<!-- plugin-ported: app-calendar dd89a2667a5882dc8f2d3bf727739fd501bbb0a1 -->
+<!-- plugin-ported: app-booking 93adb1e09b301cc90d7323f44ff86b6648a665ea -->
+<!-- plugin-ported: app-calendar 85dbf0dae878513b4ded6543d902f2396b0a1b40 -->
 <!-- plugin-ported: app-calls 6d0aaa44f70fa565f9b5ff5aa6fc0988ddddb90c -->
 <!-- plugin-ported: app-contacts 7313282c09b9fc6a05f70c8289ca65f7568cf133 -->
-<!-- plugin-ported: app-drive 109e65d7d4393c79742c4868ada42a6b4f033eb9 -->
-<!-- plugin-ported: app-email 21e095df9636ac2010195eeddb520a458fdcca5f -->
+<!-- plugin-ported: app-drive f259bd149efe2b6f683c48b92b61b2e54381e034 -->
+<!-- plugin-ported: app-email ded7595acfb9207e32eaa4d8457978d01455348e -->
 <!-- plugin-ported: app-launcher 3cc7bca7892e8d83f1766816bdf6051fe3605e12 -->
 <!-- plugin-ported: calls-cloudflare 04fb04d559daf0a066fbd7dff6524109b880330b -->
 <!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->

@@ -52,6 +52,7 @@ import * as r47 from "./routes/subscriptions/preference/route";
 import * as r48 from "./routes/subscriptions/trash/route";
 import * as r49 from "./routes/templates/route";
 import * as r50 from "./routes/templates/[id]/route";
+import * as r51 from "./routes/messages/[messageId]/retry-delivery/route";
 
 /** Route handlers by the path they answer under /api, picked up by the build's generated app registry. */
 export default {
@@ -92,6 +93,7 @@ export default {
 	"messages/[messageId]/reschedule": r32,
 	"messages/[messageId]/send-now": r33,
 	"messages/[messageId]/send-status": r34,
+	"messages/[messageId]/retry-delivery": r51,
 	"messages/[messageId]/snooze": r35,
 	"messages/[messageId]/star": r36,
 	"messages/[messageId]/status": r37,

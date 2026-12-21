@@ -44,6 +44,11 @@ export async function submitLogin(input: { email: string, password: string, turn
   return session(await postJson('/api/auth/login', input))
 }
 
+/** Redeems the one-time ticket the single sign-on callback put in the URL fragment. */
+export async function submitOidcTicket(ticket: string) {
+  return session(await postJson('/api/auth/oidc/complete', { ticket }, 20_000))
+}
+
 /** Second step: the challenge from the password step plus a TOTP or recovery code. */
 export async function submitMfaCode(challengeToken: string, code: string) {
   return session(await postJson('/api/auth/mfa/verify', { challengeToken, code }))

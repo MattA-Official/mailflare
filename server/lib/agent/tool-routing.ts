@@ -7,6 +7,9 @@ const fileReference = /\b(?:files?|attached|uploads?|uploaded|csv|tsv|spreadshee
 const writing = /\b(?:draft|write|compose|prepare|generate|personali[sz]e|reach out|email (?:each|every|all|these|those|them))\b/i;
 const analysis = /\b(?:look at|read|inspect|summari[sz]e|analy[sz]e|extract|count|list|how many|translate|review)\b/i;
 const otherActions = /\b(?:reply|replies|forward|thread|edit|delete|move|archive|unsubscribe|snooze|remind|save as|(?:schedule|book|update) (?:a|an|the|this|my)|send (?:at|on|tomorrow|later)|set up|create (?:a |an )?(?:event|rule|meeting)|plugins?|mcp)\b/i;
+/** Bulk account work (admin): keep every tool on, since it reads a file and then proposes changes. */
+const accountAdmin = /\b(?:accounts?|users?|people|staff|employees?)\b/i;
+const accountAdminAction = /\b(?:disable|deactivate|suspend|create|add|onboard|import|bulk)\b/i;
 const calendarRead = /\b(?:my calendar|my availability|my schedule|free (?:time|slots?)|when (?:i(?:'m| am) free|am i free)|check (?:the )?calendar)\b/i;
 const calendarTools = ["get_calendars", "get_schedule", "find_free_time", "search_events", "get_event"];
 const mailRead = /\b(?:inbox|mailbox|sent mail|sent folder|(?:previous|past|prior|sent) (?:emails?|messages?|conversations?)|correspondence|contacted|emailed|written to|search (?:my |the )?(?:mail|emails?))\b/i;
@@ -70,6 +73,7 @@ export function chatToolFilter(request: ChatToolRequest): PrepareStepFunction<To
 
 	const continuing = /^(?:please )?(?:continue|go ahead|do it|next batch|keep going)[.! ]*$/i.test(text.trim());
 	const intent = continuing && fileCount ? previousText : text;
+	if (accountAdmin.test(intent) && accountAdminAction.test(intent)) return;
 	if (otherActions.test(intent)) return;
 	const words = normalizedWords(intent);
 	if (request.mcpServers.some(({ name }) => words.includes(normalizedWords(name)))) return;

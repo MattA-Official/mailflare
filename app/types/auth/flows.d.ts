@@ -26,6 +26,10 @@ export interface SetupStatus {
   hasAdminAccount: boolean
   hasPrimaryDomain: boolean
   primaryDomain?: { hostname: string, sendingRequested: boolean } | null
+  /** The single sign-on button's label, null when single sign-on is off. */
+  oidcLabel?: string | null
+  /** False when password sign-in is switched off for single sign-on. */
+  passwordLogin?: boolean
   error?: string
 }
 

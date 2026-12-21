@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { readStoredAttendees } from '../../src/system/lib/calendar/stored-attendees'
 // Month, week and day calendar with drag-to-move, resize, an event editor and invitation answers.
 // Ported from legacy/src/app/(calendar)/calendar/page.tsx and the (calendar) layout.
 import { formatUserDate, getUserTimeZone } from '#lib/time/utils'
@@ -385,8 +386,7 @@ async function saveEventTimes(event: CalendarEvent, startsAt: Date, endsAt: Date
       savedStart = next.startsAt
       savedEnd = next.endsAt
     }
-    let attendees: string[] = []
-    try { attendees = JSON.parse(event.attendees || '[]') as string[] } catch { /* Keep none. */ }
+    const attendees: string[] = readStoredAttendees(event.attendees)
     await api(`/api/calendar/events/${event.id}`, {
       method: 'PATCH',
       body: {

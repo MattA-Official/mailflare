@@ -24,6 +24,7 @@ const firstMessage = computed(() => slice.value[0])
 const lastMessage = computed(() => slice.value.at(-1))
 const middleMessages = computed(() => slice.value.slice(1, -1))
 const collapsed = computed(() => !expandedAll.value && middleMessages.value.length > 0)
+const hiddenDeliveryIssue = computed(() => middleMessages.value.some(message => message.direction === 'outbound' && (message.status === 'failed' || !!message.deliveryFailure)))
 const collapsedLabel = computed(() => t(props.position === 'before' ? 'thread.messagesCollapsed.older' : 'thread.messagesCollapsed.newer', { count: middleMessages.value.length }))
 const cardProps = computed(() => ({
   mailboxId: props.mailboxId,
@@ -64,6 +65,7 @@ watch(expandedAll, (value) => {
       <li v-if="collapsed" class="my-4 flex h-px items-center justify-center gap-1 border-y border-default py-2 text-center">
         <span class="flex flex-row items-center gap-2 bg-default px-6">
           <span class="text-sm font-medium text-toned">{{ collapsedLabel }}</span>
+          <UBadge v-if="hiddenDeliveryIssue" variant="outline" color="neutral">{{ t('message.delivery.hidden') }}</UBadge>
           <UButton
             color="neutral"
             variant="ghost"

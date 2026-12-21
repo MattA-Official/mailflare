@@ -1,5 +1,8 @@
 // Message shapes the app reads from /api/messages. Ported from legacy/src/hooks/types.d.ts and
 // legacy/src/lib/messages/detail-cache-types.d.ts.
+import type { OutboundFailure } from '#lib/email/outbound-failure-types'
+
+export type { OutboundFailure }
 export type MessageStatus = 'received' | 'sent' | 'draft' | 'queued' | 'failed' | 'archived' | 'trash' | 'spam'
 
 export type MessageFolder = 'inbox' | 'promotions' | 'starred' | 'snoozed' | 'sent' | 'scheduled' | 'drafts' | 'archived' | 'trash' | 'spam'
@@ -58,6 +61,8 @@ export type Message = {
   spamAnalysisError?: string | null
   /** Messages in the same conversation (excluding drafts and trash), when the list API computed it. */
   threadCount?: number
+  /** Why an outbound message was not sent; absent when it was, or before the failure was recorded. */
+  deliveryFailure?: OutboundFailure
   /** Unread messages in the conversation; zero means the grouped thread is read. */
   threadUnread?: number
   /** In conversation view: every message this row stands for within the current folder. */

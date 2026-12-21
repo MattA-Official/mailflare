@@ -5,6 +5,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { formatDriveSize } from '@mailflare/plugin-sdk/host/lib/drive/utils'
 import type { DriveFolderNode, DriveStorageDetail, SharedDriveRef } from '../../types/drive/drive'
 import { canDropDrive, driveDropHandlers, type DriveDropTarget } from '../../utils/drive/drive-drag'
+import { createDriveReadTracker } from '../../utils/drive/drive-reads'
 import { DRIVE_FOLDERS_EVENT, DRIVE_NEW_FOLDER_EVENT, DRIVE_REFRESH_EVENT, DRIVE_SHARED_DRIVES_EVENT, DRIVE_STORAGE_EVENT, DRIVE_UPLOAD_EVENT, errorMessage, flattenDriveFolders } from '../../utils/drive/drive-utils'
 
 defineProps<{ collapsed?: boolean }>()
@@ -79,10 +80,15 @@ function dropProps(key: string, target: DriveDropTarget) {
   })
 }
 
+const folderReads = createDriveReadTracker()
 async function loadFolders() {
+  const isCurrent = folderReads.start()
   try {
     const response = await authFetch('/api/drive/folders', { redirectOnUnauthorized: false })
-    if (response.ok) folders.value = (await response.json() as { folders: DriveFolderNode[] }).folders
+    if (!response.ok) return
+    const { folders: list } = await response.json() as { folders: DriveFolderNode[] }
+    // A slower, older read must not replace a newer list.
+    if (isCurrent()) folders.value = list
   } catch { /* the list stays as it was */ }
 }
 
@@ -103,6 +109,7 @@ onBeforeUnmount(() => {
   window.removeEventListener(DRIVE_STORAGE_EVENT, onStorage)
   window.removeEventListener(DRIVE_FOLDERS_EVENT, onFoldersEvent)
   window.removeEventListener(DRIVE_SHARED_DRIVES_EVENT, loadSharedDrives)
+  folderReads.invalidate()
 })
 function onFoldersEvent() {
   if (foldersOpen.value) void loadFolders()

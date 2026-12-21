@@ -3,6 +3,7 @@
 // the focused message instead of replacing it. Ported from bulk-message-action-bar.tsx.
 import type { BulkMessageAction } from '#handlers/api/messages/bulk/types'
 import { PartialDeleteError } from '#lib/messages/permanent-delete-utils'
+import { setConversationLabel } from '~/utils/labels/client'
 import { runBulkMessageAction } from '~/utils/messages/list-utils'
 import type { MessageFolder } from '~/types/messages'
 import type { SelectedMessage } from '~/utils/messages/types'
@@ -19,7 +20,10 @@ async function runAction(action: BulkMessageAction, folderId?: string) {
   pending.value = true
   error.value = null
   try {
-    await runBulkMessageAction(props.selectedMessages.map(message => message.id), action, true, folderId)
+    const ids = props.selectedMessages.map(message => message.id)
+    // A label goes on the conversation; the mail stays where it is (as on the folder page).
+    if (action === 'folder' && folderId) await Promise.all(ids.map(id => setConversationLabel(id, folderId, true)))
+    else await runBulkMessageAction(ids, action, true, folderId)
     emit('clearSelection')
   }
   catch (actionError) {

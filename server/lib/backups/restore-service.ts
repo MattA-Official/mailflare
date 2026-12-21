@@ -29,7 +29,7 @@ export async function describeInstallation(db: D1Database): Promise<CurrentInsta
 	} catch (error) {
 		if (!isMissingTableError(error)) throw error;
 	}
-	const apps: InstalledApp[] = catalog.available.filter((plugin) => plugin.kind === "app").map((plugin) => ({
+	const apps: InstalledApp[] = catalog.available.filter((plugin) => plugin.kind === "app" || plugin.tables?.length).map((plugin) => ({
 		id: plugin.id,
 		name: plugin.name,
 		version: plugin.version,

@@ -3,6 +3,7 @@
 import { getAccountPurgeDate, getAccountStatus } from '#lib/accounts/deletion-utils'
 import type { Account } from '~/types/admin/system/accounts'
 import { formatAccountDate, formatAccountDateTime } from '~/utils/admin/system/accounts'
+import { ssoState, type SsoInfo } from '~/utils/admin/system/sso-setup'
 
 const props = defineProps<{
   accounts: Account[]
@@ -10,13 +11,18 @@ const props = defineProps<{
   isPrimaryAdmin: boolean
   loading: boolean
   restoringId: string | null
+  /** Single sign-on state; adds the SSO column and setup actions. Null while it is off. */
+  sso?: SsoInfo | null
 }>()
 const selected = defineModel<Set<string>>('selected', { required: true })
-const emit = defineEmits<{ deleteSelected: [], restore: [account: Account] }>()
+const emit = defineEmits<{ deleteSelected: [], disableSelected: [], ssoSetup: [mode: 'email' | 'link'], restore: [account: Account] }>()
 const { t } = useLanguage()
 const NuxtLink = resolveComponent('NuxtLink')
 
-const columns = 'grid grid-cols-[auto_minmax(0,1fr)_1.75rem] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_1.75rem]'
+const COLUMNS = 'grid grid-cols-[auto_minmax(0,1fr)_1.75rem] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_1.75rem]'
+// With the SSO column, one narrow column more.
+const COLUMNS_SSO = 'grid grid-cols-[auto_minmax(0,1fr)_1.75rem] items-center gap-x-4 md:grid-cols-[auto_minmax(0,2fr)_3.5rem_minmax(0,1fr)_minmax(0,1fr)_1.75rem]'
+const columns = computed(() => (props.sso ? COLUMNS_SSO : COLUMNS))
 const statusColor = { active: 'success', disabled: 'neutral', pendingDeletion: 'error' } as const
 
 function isSelectable(account: Account) {
@@ -45,11 +51,23 @@ const rows = computed(() => props.accounts.map((account) => {
     statusLabel: status === 'pendingDeletion' && account.deletedAt
       ? t('accounts.status.pendingDeletion', { date: formatAccountDate(getAccountPurgeDate(new Date(account.deletedAt)).toISOString()) })
       : t(`accounts.status.${status}`),
+    sso: ssoState(props.sso ?? null, account),
     roleLabel: account.isPrimaryAdmin ? t('accounts.primaryAdmin') : t(account.role === 'admin' ? 'accounts.role.admin' : 'accounts.role.user'),
   }
 }))
 
-const menu = computed(() => [[{ label: t('accounts.deleteSelected'), icon: 'i-lucide-trash-2', color: 'error' as const, disabled: !selected.value.size, onSelect: () => emit('deleteSelected') }]])
+const menu = computed(() => [
+  ...(props.sso
+    ? [[
+        { label: t('oidc.admin.sendEmail'), icon: 'i-lucide-mail', disabled: !selected.value.size, onSelect: () => emit('ssoSetup', 'email') },
+        { label: t('oidc.admin.createLink'), icon: 'i-lucide-cloud', disabled: !selected.value.size, onSelect: () => emit('ssoSetup', 'link') },
+      ]]
+    : []),
+  [
+    { label: t('accounts.disableSelected'), icon: 'i-lucide-ban', disabled: !selected.value.size, onSelect: () => emit('disableSelected') },
+    { label: t('accounts.deleteSelected'), icon: 'i-lucide-trash-2', color: 'error' as const, disabled: !selected.value.size, onSelect: () => emit('deleteSelected') },
+  ],
+])
 </script>
 
 <template>
@@ -57,6 +75,7 @@ const menu = computed(() => [[{ label: t('accounts.deleteSelected'), icon: 'i-lu
     <div :class="columns" class="border-b border-default px-5 py-3 text-xs font-medium uppercase text-muted">
       <UCheckbox :model-value="allSelected" :disabled="!selectable.length" :aria-label="t('accounts.selectAll')" @update:model-value="value => toggleAll(value === true)" />
       <span>{{ selected.size ? t('common.selectedCount', { count: selected.size }) : t('accounts.colAccount') }}</span>
+      <span v-if="sso" class="hidden md:block">{{ t('oidc.admin.column') }}</span>
       <span class="hidden md:block">{{ t('accounts.colStatus') }}</span>
       <span class="hidden md:block">{{ t('accounts.colLastSignIn') }}</span>
       <span class="flex justify-end">
@@ -92,6 +111,14 @@ const menu = computed(() => [[{ label: t('accounts.deleteSelected'), icon: 'i-lu
             </span>
             <span class="block truncate text-sm text-muted">{{ row.account.email }}</span>
           </span>
+        </span>
+        <span v-if="sso" class="hidden md:block">
+          <UTooltip v-if="row.sso === 'linked'" :text="t('oidc.admin.linked', { label: sso.label })">
+            <UIcon name="i-lucide-check" class="size-4 text-success" :aria-label="t('oidc.admin.linked', { label: sso.label })" />
+          </UTooltip>
+          <UTooltip v-else-if="row.sso === 'locked_out'" :text="t('oidc.admin.lockedOut', { label: sso.label })">
+            <UIcon name="i-lucide-triangle-alert" class="size-4 text-error" :aria-label="t('oidc.admin.lockedOut', { label: sso.label })" />
+          </UTooltip>
         </span>
         <span class="hidden md:block"><UBadge :color="statusColor[row.status]" variant="subtle" size="sm" :label="row.statusLabel" /></span>
         <span class="hidden text-sm text-muted md:block">{{ row.account.lastSignInAt ? formatAccountDateTime(row.account.lastSignInAt) : t('accounts.neverSignedIn') }}</span>

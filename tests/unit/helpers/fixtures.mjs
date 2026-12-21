@@ -11,7 +11,19 @@ export { root };
 
 // Bundle one app module with literal module mocks and import it. Call dispose()
 // once the test file's last import is done so the temporary directory is removed.
-export async function loadFixture({ name, entryPoint, mocks }) {
+// Upstream's tests mock `next/server` and `next/headers`; here the code imports both from `#lib/http/next-compat`.
+// Merge them into one mock of that module, taking whatever is not mocked from the real shim.
+function withNextCompat(mocks) {
+	if (!mocks || "#lib/http/next-compat" in mocks || !("next/server" in mocks || "next/headers" in mocks)) return mocks;
+	const parts = [mocks["next/server"], mocks["next/headers"]].filter(Boolean);
+	const declared = new Set(parts.join("\n").match(/\b(?:NextResponse|cookies|headers|toNextRequest)\b(?=\s*[=(])/g) ?? []);
+	const rest = ["NextResponse", "cookies", "headers", "toNextRequest"].filter((name) => !declared.has(name));
+	if (rest.length) parts.push(`export { ${rest.join(", ")} } from ${JSON.stringify(join(root, "server/lib/http/next-compat.ts"))};`);
+	return { ...mocks, "#lib/http/next-compat": parts.join("\n") };
+}
+
+export async function loadFixture({ name, entryPoint, mocks: given }) {
+	const mocks = withNextCompat(given);
 	mkdirSync(join(root, "node_modules", ".cache"), { recursive: true });
 	const temporary = mkdtempSync(join(root, "node_modules", ".cache", `${name}-test-`));
 	await build({

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
-import { uniqueAgentDraftActions } from "../../app/utils/agent/agent-utils.ts";
+import { agentChatTime, uniqueAgentDraftActions } from "../../app/utils/agent/agent-utils.ts";
 
 function tool(id, content, toolState = "used") {
 	return { id, role: "tool", content: JSON.stringify(content), toolState };
@@ -31,4 +31,19 @@ test("separate drafts each keep one action, and a sent draft drops its action", 
 		tool("sent", { draftId: "d1", revision: 1, status: "sent" }),
 	]);
 	assert.deepEqual(actions.map((action) => action.draftId), ["d2"]);
+});
+
+// (fork) upstream's Sheets selection test is left out: the fork has no Sheets app.
+
+test("a message from the last minute says just now, and the full stamp stays available", () => {
+	const now = Date.parse("2026-12-19T00:30:00.000Z");
+	const recent = agentChatTime(new Date(now - 20_000).toISOString(), now);
+	assert.equal(recent.kind, "now");
+	assert.match(recent.full, /2026$/);
+	const older = agentChatTime(new Date(now - 5 * 60_000).toISOString(), now);
+	assert.equal(older.kind, "minutes");
+	assert.equal(older.n, 5);
+	const dated = agentChatTime(new Date(now - 3 * 86_400_000).toISOString(), now);
+	assert.equal(dated.kind, "date");
+	assert.equal(dated.label, undefined);
 });

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { cpSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, onTestFinished } from "vitest";
@@ -8,6 +8,9 @@ import { importViolation } from "../../scripts/resolve-plugins-utils.mjs";
 import { publishAppIcons, readCatalog, resolvePlugins } from "../../scripts/resolve-plugins.mjs";
 
 // The fork's resolver: packages in this repository only, each app a Nuxt layer.
+
+/** The version an in-repo package has now, so the test follows upstream's releases. */
+const versionOf = (dir) => JSON.parse(readFileSync(join(root, "packages", dir, "package.json"), "utf8")).version;
 
 /** A copy of what the resolver reads (packages, the schema, package.json) with its own mailflare.config.json. */
 function sandbox(config) {
@@ -35,7 +38,7 @@ test("the committed list builds the seven apps the fork has today, the Cloudflar
 
 test("an app left out of the list brings no layer; no list builds everything", () => {
 	const warnings = [];
-	const without = resolvePlugins({ root: sandbox({ plugins: { "app-email": "1.0.0", "app-drive": "1.0.0" } }), env: {}, warn: (text) => warnings.push(text) });
+	const without = resolvePlugins({ root: sandbox({ plugins: { "app-email": versionOf("plugin-app-email"), "app-drive": versionOf("plugin-app-drive") } }), env: {}, warn: (text) => warnings.push(text) });
 	assert.deepEqual([...without.ids].sort(), ["app-drive", "app-email"]);
 	assert.deepEqual(without.layers.map((path) => path.split(/[\\/]/).at(-1)).sort(), ["plugin-app-drive", "plugin-app-email"]);
 	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 11);

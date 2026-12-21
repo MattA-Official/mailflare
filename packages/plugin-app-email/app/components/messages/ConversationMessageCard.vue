@@ -108,6 +108,7 @@ function toggle() {
           <span>{{ shortDate }}</span>
         </div>
       </div>
+      <MessagesFailedDelivery v-if="outbound && (message.status === 'failed' || message.deliveryFailure)" :message-id="message.id" :failure="message.deliveryFailure" class="mb-3 sm:ml-[78px]" />
       <MessagesSenderCheckNotice v-if="expanded" :message="message" :details-open="detailsOpen" class="mb-3 sm:ml-[78px]" @view-details="detailsOpen = !detailsOpen" />
       <div v-if="detailsOpen" class="mb-3 sm:pl-[78px]">
         <MessagesMessageDetailsPanel :message="message" closable @close="detailsOpen = false" />

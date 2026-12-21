@@ -3,6 +3,7 @@ import { getCurrentUser } from "@mailflare/plugin-sdk/host/lib/auth/cookies";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { getMessageThreadForUser } from "@mailflare/plugin-sdk/host/lib/email/thread-view";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { readDeliveryFailures } from "../../delivery-utils";
 
 type MessageRouteParams = {
 	params: Promise<{ messageId: string }>;
@@ -22,7 +23,11 @@ async function getHandler(request: Request, { params }: MessageRouteParams) {
 		return NextResponse.json({ error: "Not found" }, { status: 404 });
 	}
 
-	return NextResponse.json(data);
+	const failures = await readDeliveryFailures(env, user, data.messages);
+	return NextResponse.json({
+		...data,
+		messages: data.messages.map((message) => ({ ...message, deliveryFailure: failures.get(message.id) })),
+	});
 }
 
 export const GET = appGate("app-email", getHandler);
