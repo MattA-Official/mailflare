@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { eq, desc, and, or, count, isNull, isNotNull, inArray, lte, gt, notInArray, ne, sql, sum } from "drizzle-orm";
+import { eq, desc, and, or, count, isNull, isNotNull, inArray, lte, gt, notInArray, ne, sql, sum, aliasedTable, notExists } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { getCurrentUser } from "@mailflare/plugin-sdk/host/lib/auth/cookies";
@@ -119,6 +119,18 @@ async function getHandler(request: Request) {
 	}
 	if (read === "read") {
 		conditions.push(eq(messages.read, true));
+		// A conversation with anything unread is listed as unread only, never in both.
+		if (groupByThread && status === "received" && !folderId) {
+			const other = aliasedTable(messages, "unread_member");
+			conditions.push(notExists(db.select({ id: other.id }).from(other).where(and(
+				eq(other.threadId, messages.threadId),
+				eq(other.mailboxId, messages.mailboxId),
+				eq(other.read, false),
+				eq(other.status, "received"),
+				isNull(other.folderId),
+				or(isNull(other.snoozedUntil), lte(other.snoozedUntil, new Date())),
+			))));
+		}
 	}
 	if (read === "unread") {
 		conditions.push(eq(messages.read, false));

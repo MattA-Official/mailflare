@@ -707,6 +707,18 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
+### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
+
+- Admin pages rework (`0e89308`): sticky page titles and primary actions, admin column, update banner, menu styling
+  (the Updates views themselves are not ported, see below). Toolbar menus keeping items at the end (`a353866`).
+- Email 1.0.3 and 1.0.4 (`7927f97`, `64a1b3c`, `275601e`, `34d60d5`, `e745634`): reading layout menu with a stacked
+  list-above-reader split, label menu, folder items below Show original with icons, the open folder shown in the
+  search box, no Trash count, the tidier sender line, and the bulk bar sharing the reader toolbar's row (a selection
+  then replaces the open message). The server side (conversations listed as read only when nothing in them is
+  unread) is ported, and `mail-search-utils.ts` comes across for the search box work.
+- Drive's active menu item in semibold (`c83d8db`) and the Unified inbox menu's filled active icon, row dividers and
+  settings menu outside the box (`916a712`, `6391595`).
+
 ### UI backlog from upstream 45e894a..9be9f9e (0.6.4)
 
 - Reading layouts, toolbar menus and the menu and dialog restyle (`c6aca83`, `ba1edaa`, `9be9f9e`, `4849878`):
@@ -1103,6 +1115,19 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
 
+### Upstream 9be9f9e..6bd59fe and the 21 December app releases
+
+Ported: app versions (Calls 1.0.2, Contacts 1.0.2, Drive 1.0.3, Email 1.0.4, Launcher 1.0.2, Cloudflare Realtime
+1.0.1, Unified inbox menu 1.0.1, in each package.json and mailflare.config.json; the fork keeps Email as its entry
+app), the shared-file notice fix, the messages list rule for read conversations, and translations. Left out:
+
+- Upstream's root version went from 0.6.4 to 0.6.5 (`0b2c0d7`). The fork is already at 0.7.0 and does not go back;
+  it follows upstream again once upstream passes 0.7.0.
+- The pnpm lock removal and `useTwoColumnReading` kept for released React Email builds (`0b2c0d7`): bun only, and
+  the fork's Email app is built with the host.
+- The Updates views, installed and library pages, and the update banner (`0e89308`): no plugin store or Updates pages.
+- Upstream pins for plugins the fork does not ship (database, mail and storage providers, email-client).
+
 ### Upstream after 0.7.0 (45e894a..9be9f9e)
 
 Upstream's root version went back to 0.6.4 with no release commit, so the fork stays at 0.7.0. Ported: optional
@@ -1194,8 +1219,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `9be9f9e` Use neutral hover color in menus (2026-12-21)
-<!-- upstream-ported: 9be9f9ed626753f61b8114104b140d41c0d0f838 -->
+Last ported upstream commit: `6bd59fe` Pin Launcher, Calls, Contacts and Drive to their latest releases (2026-12-21)
+<!-- upstream-ported: 6bd59fee315775aa9ff8c59474d6c45e390f45d8 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
@@ -1207,15 +1232,15 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 
 <!-- plugin-ported: app-booking 93adb1e09b301cc90d7323f44ff86b6648a665ea -->
 <!-- plugin-ported: app-calendar 85dbf0dae878513b4ded6543d902f2396b0a1b40 -->
-<!-- plugin-ported: app-calls 6d0aaa44f70fa565f9b5ff5aa6fc0988ddddb90c -->
-<!-- plugin-ported: app-contacts 7313282c09b9fc6a05f70c8289ca65f7568cf133 -->
-<!-- plugin-ported: app-drive f259bd149efe2b6f683c48b92b61b2e54381e034 -->
-<!-- plugin-ported: app-email ded7595acfb9207e32eaa4d8457978d01455348e -->
-<!-- plugin-ported: app-launcher 3cc7bca7892e8d83f1766816bdf6051fe3605e12 -->
-<!-- plugin-ported: calls-cloudflare 04fb04d559daf0a066fbd7dff6524109b880330b -->
+<!-- plugin-ported: app-calls e31a179aff436e5b7c37940b6ae98311b4be2a11 -->
+<!-- plugin-ported: app-contacts a7c89c8d0eadbb9baa0927bc1a3224307ad4f850 -->
+<!-- plugin-ported: app-drive fb4f2fcbc3493ca6f65f263c07653e791d516052 -->
+<!-- plugin-ported: app-email c73ff6eb909dc2a313a2c3a251a51ee6ab2d7002 -->
+<!-- plugin-ported: app-launcher d039a2ea84be7a1706f8995535235f57b2557b99 -->
+<!-- plugin-ported: calls-cloudflare 2a719410da83edb71893aca05fb54d91d005f255 -->
 <!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
 <!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
-<!-- plugin-ported: email-unified-inbox 870ba2dd02261422cf3822ff49b4549b717b4873 -->
+<!-- plugin-ported: email-unified-inbox d6a45af796a68c76175a46ca0044de901c6812e4 -->
 
 Upstream's `db-d1`, `email-cloudflare` and `storage-r2` plugins are part of core here, not packages, since the fork
 runs only on Cloudflare; follow their repositories by hand if they change. Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,

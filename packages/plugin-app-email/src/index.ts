@@ -7,7 +7,7 @@ import { definePlugin } from "@mailflare/plugin-sdk";
  */
 export default definePlugin({
 	id: "app-email",
-	version: "1.0.2",
+	version: "1.0.4",
 	mailflare: ">=0.5.0",
 	name: "Email",
 	description: "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
