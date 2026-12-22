@@ -69,56 +69,56 @@
     },
     "packages/plugin-app-booking": {
       "name": "@mailflare/plugin-app-booking",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-calendar": {
       "name": "@mailflare/plugin-app-calendar",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-calls": {
       "name": "@mailflare/plugin-app-calls",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-contacts": {
       "name": "@mailflare/plugin-app-contacts",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-drive": {
       "name": "@mailflare/plugin-app-drive",
-      "version": "1.0.0",
+      "version": "1.0.3",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-email": {
       "name": "@mailflare/plugin-app-email",
-      "version": "1.0.0",
+      "version": "1.0.4",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-launcher": {
       "name": "@mailflare/plugin-app-launcher",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-calls-cloudflare": {
       "name": "@mailflare/plugin-calls-cloudflare",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "dependencies": {
         "@cloudflare/realtimekit": "^2.2.0",
         "@mailflare/plugin-sdk": "workspace:*",
@@ -140,7 +140,7 @@
     },
     "packages/plugin-email-unified-inbox": {
       "name": "@mailflare/plugin-email-unified-inbox",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },

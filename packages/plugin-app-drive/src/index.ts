@@ -7,7 +7,7 @@ import { definePlugin } from "@mailflare/plugin-sdk";
  */
 export default definePlugin({
 	id: "app-drive",
-	version: "1.0.1",
+	version: "1.0.3",
 	mailflare: ">=0.5.0",
 	name: "Drive",
 	description: "Files, folders, sharing and previews.",

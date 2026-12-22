@@ -3,14 +3,14 @@
 	"plugins": {
 		"app-booking": "1.0.2",
 		"app-calendar": "1.0.2",
-		"app-calls": "1.0.0",
-		"app-contacts": "1.0.0",
-		"app-drive": "1.0.1",
-		"app-email": "1.0.2",
-		"app-launcher": "1.0.0",
-		"calls-cloudflare": "1.0.0",
+		"app-calls": "1.0.2",
+		"app-contacts": "1.0.2",
+		"app-drive": "1.0.3",
+		"app-email": "1.0.4",
+		"app-launcher": "1.0.2",
+		"calls-cloudflare": "1.0.1",
 		"email-notes": "1.0.0",
-		"email-unified-inbox": "1.0.0",
+		"email-unified-inbox": "1.0.1",
 		"email-tracking": "1.0.1"
 	}
 }
