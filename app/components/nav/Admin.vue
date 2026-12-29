@@ -19,6 +19,7 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
       // Fork-only: every shared inbox, for admins who manage them.
       { href: '/shared-inboxes', labelKey: 'admin.nav.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes', app: 'app-email' },
       { href: '/domains', labelKey: 'admin.nav.domains', icon: 'i-lucide-globe', permission: 'domains' },
+      { href: '/deliverability', labelKey: 'admin.nav.deliverability', icon: 'i-lucide-shield-alert', permission: 'domains', app: 'app-email' },
       { href: '/routing', labelKey: 'admin.nav.routing', icon: 'i-lucide-route', permission: 'domains' },
       { href: '/webhooks', labelKey: 'admin.nav.webhooks', icon: 'i-lucide-webhook', permission: 'primary' },
       { href: '/spam-filter', labelKey: 'admin.nav.spamFilter', icon: 'i-lucide-shield-check', permission: 'primary' },

@@ -98,3 +98,8 @@ export type MtaStsOverview = MtaStsState & {
   mxDrift: { liveMx: string[]; differs: boolean } | { error: true } | null
 }
 export type MtaStsBody = { mode: 'testing' | 'enforce' | 'none'; maxAge?: number; acknowledgeRisk?: boolean }
+
+export type SendingDay = { day: string; sent: number; bounced: number; complained: number }
+export type SendingStats = { days: DmarcRange; tracking: boolean; series: SendingDay[] }
+export type DnsRecordName = 'spf' | 'dkim' | 'dmarc'
+export type DnsAudit = Record<DnsRecordName, { status: 'ok' | 'missing' | 'unknown' }>

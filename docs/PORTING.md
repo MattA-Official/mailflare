@@ -237,6 +237,10 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ## Deviations from upstream
 
+- (fork) Admin > Deliverability (upstream app-email 1.1) has no Resend and Amazon SES feed switches on its
+  Blocking settings tab: the fork sends only through Cloudflare, so bounces come from delivery reports alone.
+  The page lives in core (`app/pages/deliverability`) next to the other Email admin pages, and its charts are
+  UChart.
 - (fork) Drizzle 1.0 (Matt, 2026-11-15), while upstream stays on 0.x. Migrations are in Drizzle Kit
   1.0's folder layout: `server/db/migrations/sqlite/<name>/migration.sql`, configured by
   `drizzle.config.ts`. Write migrations with Drizzle Kit, not by hand (Matt): change the schema, run
@@ -710,7 +714,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
 ### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
 
 - Plugin admin settings pages (`2f80be0`) and SpamLite's own Spam filter settings page (the fork's Spam filter page
-  stays), the webhook events page (`0c9aaf0`, Email `f0dd70e`), and Email's reworked deliverability, webhooks,
+  stays), the webhook events page (`0c9aaf0`, Email `f0dd70e`), and Email's reworked webhooks,
   mailboxes and routing screens (`78bbc58`, `f0dd70e`), brands on Email General (`1f323df`).
 - Activity: the switches screen and its clickable rows (`7e4001f`, `ab5c561`); the types and recording are ported,
   every type is off until switched on, so nothing is recorded until that screen exists.
@@ -726,9 +730,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Apps owning their settings screens (`8e53281`): admin and user settings menus built from each app's
   `mailflare.app.settings`, and the split of core pages into thin entries. The fork's apps keep their own screens
   (`AppScreen<App><Screen>`); `/api/apps` now also returns `on`, the apps the installation has on.
-- The simpler Deliverability page (`f1feb24`, `9704670`): daily sending chart, the manual block form and the delivery
-  activity view. Their APIs are ported (`/api/deliverability/[domainId]/sending`, `POST .../suppressions`,
-  `/api/webhooks/events`).
+- The delivery activity view (`9704670`): its API is ported (`/api/webhooks/events`).
 - Settings navigation and admin page layout (`4277d1b`).
 
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
@@ -803,10 +805,7 @@ The server side is ported; these screens are not yet.
 The server side of every commit in this range is ported; these screens are not yet, and their
 endpoints work without them. Util modules already ported are listed so the screen can use them.
 
-- Admin > Deliverability page (44d7a14, a1271d4, dd11cbe): suppression list and mode, DMARC tab
-  (chart, sources, reporters, record preview), TLS-RPT tab, MTA-STS tab and dialog; plus the domains
-  page changes from dd11cbe. Utils: `app/utils/admin/email/deliverability-{dmarc,mta-sts}.ts`, types
-  in `app/types/admin/email/deliverability.ts`.
+- The domains page changes from dd11cbe.
 - Settings > Import, Google Takeout cards for Calendar, Contacts and Drive (a8f6cab, 5a1466a,
   546c8ae) and the shared `takeout-data-import`. Utils: `app/utils/settings/mail/takeout-*-card.ts`,
   types in `app/types/settings/takeout-cards.ts`; `uploadDriveSource` in `packages/plugin-app-drive/app/utils/drive/drive-upload.ts`.
