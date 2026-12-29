@@ -22,7 +22,6 @@ onMounted(async () => {
 const managesDns = computed(() => session.value?.managesDns ?? true)
 
 const createOpen = ref(false)
-const expandedId = ref<string | null>(null)
 const removingId = ref<string | null>(null)
 // Removing only schedules it; the dialog asks what happens to each mailbox first.
 const removeTarget = ref<Domain | null>(null)
@@ -52,7 +51,6 @@ async function remove(domain: Domain, mailboxes: Record<string, MailboxRemovalCh
       await send(true)
     }
     removeTarget.value = null
-    if (expandedId.value === domain.id) expandedId.value = null
     await refresh()
   } catch (error) {
     showError(error, t('domains.removeFailed'))
@@ -141,12 +139,9 @@ async function changeLoginEmail(stepUpToken: string) {
         :key="domain.id"
         :item="domain"
         :dns="data.dns?.[domain.id]"
-        :expanded="expandedId === domain.id"
         :removing="removingId === domain.id"
         :can-set-primary="data.canSetPrimary"
         :setting-primary="settingPrimary"
-        @toggle="expandedId = expandedId === domain.id ? null : domain.id"
-        @changed="refresh()"
         @remove="removeTarget = domain"
         @keep="keep(domain)"
         @set-primary="previewPrimary(domain)"

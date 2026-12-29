@@ -90,3 +90,8 @@
   color: color-mix(in srgb, var(--label-color) 74%, white);
   background-color: color-mix(in srgb, color-mix(in srgb, var(--label-color) 55%, white) 22%, transparent);
 }
+
+/* The admin search hides settings that do not mention the query (useSettingsFilter). */
+[data-search-hidden] {
+  display: none !important;
+}
