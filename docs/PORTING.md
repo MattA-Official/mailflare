@@ -1259,7 +1259,7 @@ the last commit of that repository whose changes are here. A repository's first 
 is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
 
 <!-- plugin-ported: app-booking 93adb1e09b301cc90d7323f44ff86b6648a665ea -->
-<!-- plugin-ported: app-calendar 85dbf0dae878513b4ded6543d902f2396b0a1b40 -->
+<!-- plugin-ported: app-calendar baa47381b919ad739eee65e5f67ba7a44ad6a222 -->
 <!-- plugin-ported: app-calls f5087db3e9ff6975592c470a5e85e2e64ed1880c -->
 <!-- plugin-ported: app-contacts cde8586c86ec4cc2d25ede0f73e39d60cc9313b3 -->
 <!-- plugin-ported: app-drive 6c1b9eacb050ff0dc8b37ebd9bc11d284f1ed017 -->

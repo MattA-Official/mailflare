@@ -12,6 +12,8 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 const state = {};
 globalThis.calendarEventApiTest = state;
 const stubs = {
+	"@mailflare/plugin-sdk/host/lib/activity/record": "export const recordActivity = async () => {}; export const recordActivities = async () => {}; export const isActivityOn = async () => {}; export const recordAccessDenied = async () => {}; export const markForwardDraft = async () => {}; export const recordForwardSent = async () => {}; export const recordEditSession = async () => {};",
+	"@mailflare/plugin-sdk/host/lib/activity/outside": "export const recordOutsideInvitation = async () => {};",
 	"next/server": "export const NextResponse = Response;",
 	"@mailflare/plugin-sdk/host/db": "export const getDb = () => state.getDb();",
 	"@mailflare/plugin-sdk/host/lib/cloudflare": "export const getEnv = () => ({});",

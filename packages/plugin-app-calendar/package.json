@@ -1,6 +1,6 @@
 {
 	"name": "@mailflare/plugin-app-calendar",
-	"version": "1.0.2",
+	"version": "1.1.1",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -18,7 +18,7 @@
 			"app-email": "^1.0.0",
 			"app-calls": "^1.0.0"
 		},
-		"mailflare": ">=0.5.0",
+		"mailflare": ">=0.7.0",
 		"capabilities": [],
 		"tables": [
 			"calendar_event_overrides",
@@ -42,7 +42,7 @@
 				"/calendar"
 			]
 		},
-		"sdk": "^1.0.0",
+		"sdk": "^1.4.0",
 		"isolated": true
 	},
 	"dependencies": {
