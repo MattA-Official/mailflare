@@ -3,6 +3,7 @@
 // legacy/src/components/settings/inbox-rules.tsx.
 import { MAIL_TYPE_BULK, MAIL_TYPE_UNSAFE_ACTION, ruleErrorMessage } from '#lib/email/mail-type-rule'
 import type { InboxRule, InboxRuleField, InboxRuleInput, InboxRuleOperator, RuleFolder } from '~/types/settings/mail'
+import type { RuleRow } from '~/types/settings/rules'
 import {
   createInboxRule,
   deleteInboxRule,
@@ -15,6 +16,8 @@ import {
 } from '~/utils/settings/mail/inbox-rules'
 import { needsStepUp, useSecurityStatus } from '~/utils/settings/account/security-status'
 
+// `embedded`: Settings -> Rules draws the table from the exposed `rows`; only the dialogs render here.
+defineProps<{ embedded?: boolean }>()
 const { t } = useLanguage()
 const toast = useToast()
 const { selectedMailbox } = useSelectedMailbox()
@@ -25,7 +28,7 @@ const { data: folders } = useAsyncData<RuleFolder[]>(
   () => mailboxId.value ? fetchMailboxFolders(mailboxId.value) : Promise.resolve([]),
   { default: () => [] },
 )
-const { data: rules, refresh: refreshRules } = useAsyncData<InboxRule[]>(
+const { data: rules, refresh: refreshRules, status: rulesStatus } = useAsyncData<InboxRule[]>(
   () => `settings-inbox-rules-${mailboxId.value}`,
   () => mailboxId.value ? fetchInboxRules(mailboxId.value) : Promise.resolve([]),
   { default: () => [] },
@@ -154,6 +157,24 @@ async function save(stepUpToken?: string) {
   }
 }
 
+// Settings -> Rules: the selected inbox's rules, applied after delivery.
+const ruleCondition = (rule: InboxRule) => rule.matchField === 'mail_type'
+  ? getRuleFieldLabel(rule.matchField, t)
+  : `${getRuleFieldLabel(rule.matchField, t)} ${getRuleOperatorLabel(rule.matchOperator, t)} ${rule.matchValue || rule.pattern}`
+const rows = computed<RuleRow[]>(() => rules.value.map(rule => ({
+  key: `inbox:${rule.id}`,
+  icon: ruleIcon(rule),
+  name: ruleCondition(rule),
+  // Upstream names the destination only in the icon's tooltip; it is spelt out here too.
+  detail: destinationLabel(rule),
+  when: t('rules.whenAfter'),
+  action: destinationLabel(rule),
+  onEdit: () => openEdit(rule),
+  onDelete: () => void remove(rule),
+})))
+const loading = computed(() => rulesStatus.value === 'pending' && rules.value.length === 0)
+defineExpose({ rows, loading, mailboxId, openCreate })
+
 async function remove(rule: InboxRule) {
   removing.value = true
   try {
@@ -169,7 +190,7 @@ async function remove(rule: InboxRule) {
 
 <template>
   <section class="space-y-4">
-    <div class="flex items-center gap-4">
+    <div v-if="!embedded" class="flex items-center gap-4">
       <header class="flex-1">
         <h2 class="text-2xl font-semibold text-highlighted">{{ t('rules.mailboxTitle') }}</h2>
         <p class="mt-1 text-sm text-muted">{{ t('rules.appliedAfterDelivery') }}</p>
@@ -177,7 +198,7 @@ async function remove(rule: InboxRule) {
       <UButton icon="i-lucide-plus" :label="t('rules.new')" :disabled="!mailboxId" @click="openCreate" />
     </div>
 
-    <UCard>
+    <UCard v-if="!embedded">
       <p v-if="rules.length === 0" class="text-sm text-muted">{{ t('rules.none') }}</p>
       <div v-else class="space-y-1">
         <div
