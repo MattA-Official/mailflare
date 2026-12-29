@@ -17,10 +17,10 @@ async function addPixel(ctx: PluginContext, message: { messageId: string; from: 
 
 export default definePlugin({
 	id: "email-tracking",
-	version: "1.0.1",
+	version: "1.1.0",
 	mailflare: ">=0.1.0",
 	name: "Read receipts",
-	capabilities: ["tables", "env", "messages:read", "domains:read", "email:transformHtml"],
+	capabilities: ["tables", "env", "messages:read", "domains:read", "domains:hosts", "email:transformHtml"],
 	// Created by core's migrations, which shipped before this became a plugin.
 	tables: ["message_tracking", "message_opens", "domain_tracking_hosts"],
 	env: ["APP_URL"],

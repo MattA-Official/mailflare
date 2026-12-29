@@ -9,6 +9,7 @@ import { RequestBodyTooLargeError } from "@mailflare/plugin-sdk/host/lib/http/er
 import { readJsonBody } from "@mailflare/plugin-sdk/host/lib/http/request";
 import { getMailboxAccessLevel } from "@mailflare/plugin-sdk/host/lib/mailboxes/access";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 const MAX_BODY_BYTES = 1024 * 1024;
 
@@ -36,7 +37,10 @@ async function postHandler(request: Request) {
 	const access = await getMailboxAccessLevel(db, user, input.value.mailboxId);
 	if (!access?.isOwner) return NextResponse.json({ error: "Mailbox not found" }, { status: 404 });
 	try {
-		return NextResponse.json(await importContacts(db, { userId: access.mailbox.userId, body: input.value }));
+		const summary = await importContacts(db, { userId: access.mailbox.userId, body: input.value });
+		const count = summary.created + summary.updated;
+		if (count) await recordActivity(env, { type: "contacts.imported", actorUserId: user.id, mailboxId: input.value.mailboxId, metadata: { count }, request });
+		return NextResponse.json(summary);
 	} catch (caught) {
 		if (caught instanceof RequestBodyTooLargeError) return NextResponse.json({ error: caught.message }, { status: 413 });
 		if (caught instanceof ContactDetailsUnavailableError) return NextResponse.json({ error: caught.message }, { status: 409 });
