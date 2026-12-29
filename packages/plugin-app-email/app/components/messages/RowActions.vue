@@ -76,13 +76,15 @@ const primary = computed<{ label: string, icon: string, run: () => void, disable
 })
 
 const size = computed(() => (props.compact ? 'xs' : 'sm'))
+// The text under the buttons fades out instead of being cut off (upstream's row action style).
+const fade = 'before:pointer-events-none before:absolute before:inset-y-0 before:right-full before:bg-linear-to-r before:from-transparent before:to-(--ui-bg-elevated)'
 </script>
 
 <template>
   <!-- The split-view row shows the same buttons as the full-width row, on its last text line (app-email 9575dfe). -->
   <div
     class="pointer-events-none absolute z-10 flex items-center gap-1 opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 has-data-[state=open]:pointer-events-auto has-data-[state=open]:opacity-100"
-    :class="compact ? ['bottom-1.5 right-2 h-8 pl-2', active ? 'bg-primary/10 backdrop-blur' : 'bg-elevated'] : 'right-6 top-1/2 -translate-y-1/2 bg-elevated pl-3'"
+    :class="compact ? ['bottom-1.5 right-2 h-8 pl-2', active ? 'bg-primary/10 backdrop-blur' : ['bg-elevated', fade, 'before:w-8']] : ['right-6 top-1/2 -translate-y-1/2 bg-elevated pl-3', fade, 'before:w-16']"
   >
     <MessagesUnsubscribeButton v-if="message.hasUnsubscribe" :key="message.id" :message-id="message.id" variant="row" :icon-only="compact" />
     <UTooltip :text="primary.label">

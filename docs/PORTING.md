@@ -805,7 +805,7 @@ The server side is ported; these screens are not yet.
   MCP server into the chat (`mcp-offer`, `mcp-pending-servers`), the MCP approval card (deny, always
   allow, run) with the resume after approval, and Settings > MCP servers (`mcp-credentials-settings`,
   `/settings/mcp-credentials`). Until then the Assistant has no MCP servers, as none can be saved.
-- Email row action style (81684ad) and the Subscriptions page changes.
+- The Subscriptions page changes (81684ad); its row action style is done.
 
 ### UI backlog from upstream dd5df0d..74de052
 
