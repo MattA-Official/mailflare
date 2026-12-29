@@ -734,6 +734,23 @@ export const emailSuppressions = sqliteTable(
 	],
 );
 
+/** Outgoing recipients, bounces and complaints per sending domain and UTC day, for the Deliverability graph. `id` is `<domain_id>:<day>`. */
+export const deliveryDailyStats = sqliteTable(
+	"delivery_daily_stats",
+	{
+		id: text("id").primaryKey(),
+		domainId: text("domain_id").notNull().references(() => domains.id, { onDelete: "cascade" }),
+		day: text("day").notNull(),
+		sent: integer("sent").notNull().default(0),
+		bounced: integer("bounced").notNull().default(0),
+		complained: integer("complained").notNull().default(0),
+	},
+	(t) => [
+		index("delivery_daily_stats_domain_day_idx").on(t.domainId, t.day),
+		index("delivery_daily_stats_day_idx").on(t.day),
+	],
+);
+
 /** DMARC reporting per sending domain. No row means off. */
 export const domainDeliverability = sqliteTable("domain_deliverability", {
 	domainId: text("domain_id").primaryKey().references(() => domains.id, { onDelete: "cascade" }),

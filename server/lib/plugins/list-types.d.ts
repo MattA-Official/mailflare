@@ -15,6 +15,32 @@ export type AppEntry = {
 	routes: string[];
 	/** Pages the app serves, for the browser's availability check. */
 	pages: string[];
+	/** The admin and user settings screens the app registers. Older Mailflare ignores it. */
+	settings?: AppSettingDeclaration[];
+};
+
+/** One settings screen an app registers (`mailflare.app.settings`). */
+export type AppSettingDeclaration = {
+	/** Listed in Admin, or in a person's own Settings. */
+	scope: "admin" | "user";
+	/** Key of the screen in the app's `pages` export: `admin/…` or `settings/…` when there is no `address`. */
+	page: string;
+	/** Translation key or plain name. */
+	label: string;
+	/** A name from core's settings icons; anything else shows the plugin icon. */
+	icon?: string;
+	/** Who sees it. Default: `primary` in Admin, `none` in Settings. */
+	permission?: "primary" | "domains" | "users" | "mailboxes" | "none";
+	/** An address core already serves for this app. Without it the screen gets a general address. */
+	address?: string;
+	/** Admin only: also a card on the admin overview, with this text. */
+	description?: string;
+	/** Translation key prefixes the settings search looks through. */
+	search?: string[];
+	/** User only: list the main screen first among the sub pages, as General. */
+	mainPage?: boolean;
+	/** User only: sub pages. `when: "send-as"` hides one while Send as is switched off. */
+	children?: { id: string; label: string; when?: "send-as" }[];
 };
 
 export type CatalogPlugin = {

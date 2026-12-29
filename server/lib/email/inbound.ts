@@ -1,5 +1,6 @@
 import { isEmailAppOn } from "#lib/apps/mail-app";
 import { and, eq, isNotNull } from "drizzle-orm";
+import { collectPluginSpamSignals, emitAfterReceive } from "#lib/plugins/host";
 import { getDb } from "#db";
 import { messages, outboundJobs, users } from "#db/schema";
 import { newId } from "#lib/ids";
@@ -19,6 +20,7 @@ import { getMailboxAccessLevel, getMessageWithAccess } from "#lib/mailboxes/acce
 import { listMessageAttachments, storeMessageAttachments } from "#lib/email/attachments";
 import { getMessageThreadForAnchor } from "#lib/email/thread-view";
 import { registerInboundInvite } from "#lib/calendar/invite-store";
+import { isMissingTableError } from "#lib/database-errors";
 import { inboundAttachmentLimitReason } from "#lib/email/inbound-attachments";
 import { inboundMessageId } from "#lib/email/inbound-id";
 import { extractUnsubscribeLinkFromBody, extractUnsubscribeUrlFromRaw, getUnsubscribeUrlFromRawR2Key } from "#lib/email/unsubscribe";
@@ -165,6 +167,7 @@ export async function processInboundMessage(
 				strictness: owner?.strictness,
 				message: parsed,
 				intelligenceProvider: new ExternalSpamIntelligenceProvider(intelligence, env.BUCKET),
+				pluginSignals: (event) => collectPluginSpamSignals(env, event),
 			});
 		} catch (error) {
 			spamAnalysisError = error instanceof Error ? error.message.slice(0, 300) : "Spam analysis failed";

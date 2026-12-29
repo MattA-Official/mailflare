@@ -1,4 +1,5 @@
 import type { ParsedEmail } from "#lib/email/parse";
+import type { SpamSignalsEvent } from "@mailflare/plugin-sdk";
 
 export type SpamStrictness = "relaxed" | "normal" | "strict";
 export type SpamVerdict = "inbox" | "suspicious" | "spam";
@@ -34,6 +35,8 @@ export type SpamAnalysisInput = {
 	strictness?: SpamStrictness;
 	message: ParsedEmail;
 	intelligenceProvider?: SpamIntelligenceProvider;
+	/** Signals from plugins (`email:spamSignals`), already checked and limited. */
+	pluginSignals?: (event: SpamSignalsEvent) => Promise<SpamSignal[]>;
 };
 
 export type SpamAnalysisResult = {

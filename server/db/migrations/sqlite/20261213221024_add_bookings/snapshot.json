@@ -1,7 +1,7 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "b8cca4d2-80cd-4809-9c90-b2f87bb55c57",
+  "id": "05882a19-2f7b-4ae9-b2be-b34a8de4666b",
   "prevIds": [
     "da301fc1-4e74-48ed-a75b-4c9f3ae339a6"
   ],
@@ -132,6 +132,10 @@
     },
     {
       "name": "deliverability_reports",
+      "entityType": "tables"
+    },
+    {
+      "name": "delivery_daily_stats",
       "entityType": "tables"
     },
     {
@@ -3773,6 +3777,66 @@
       "notNull": true,
       "autoincrement": false,
       "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "id",
+      "type": "text",
+      "notNull": false,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "domain_id",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "day",
+      "type": "text",
+      "notNull": true,
+      "autoincrement": false,
+      "default": null,
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "sent",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "bounced",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
+      "generated": null,
+      "entityType": "columns"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "complained",
+      "type": "integer",
+      "notNull": true,
+      "autoincrement": false,
+      "default": "0",
       "generated": null,
       "entityType": "columns"
     },
@@ -11113,6 +11177,38 @@
       "entityType": "indexes"
     },
     {
+      "table": "delivery_daily_stats",
+      "name": "delivery_daily_stats_domain_day_idx",
+      "columns": [
+        {
+          "value": "domain_id",
+          "isExpression": false
+        },
+        {
+          "value": "day",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "delivery_daily_stats_day_idx",
+      "columns": [
+        {
+          "value": "day",
+          "isExpression": false
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "origin": "manual",
+      "entityType": "indexes"
+    },
+    {
       "table": "dmarc_daily_stats",
       "name": "dmarc_daily_stats_domain_day_key_idx",
       "columns": [
@@ -13875,6 +13971,21 @@
       "entityType": "fks"
     },
     {
+      "table": "delivery_daily_stats",
+      "name": "fk_delivery_daily_stats_domain_id_domains_id_fk",
+      "columns": [
+        "domain_id"
+      ],
+      "tableTo": "domains",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "nameExplicit": false,
+      "entityType": "fks"
+    },
+    {
       "table": "directory_settings",
       "name": "fk_directory_settings_org_root_user_id_users_id_fk",
       "columns": [
@@ -15796,6 +15907,15 @@
     {
       "table": "deliverability_reports",
       "name": "deliverability_reports_pk",
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "entityType": "pks"
+    },
+    {
+      "table": "delivery_daily_stats",
+      "name": "delivery_daily_stats_pk",
       "columns": [
         "id"
       ],

@@ -4,6 +4,7 @@ import { appSettings, domains, emailSuppressions, messages } from "#db/schema";
 import { getEmailAddressList } from "#lib/email/address";
 import { newId } from "#lib/ids";
 import { getAuthorizedSenderAddress } from "#lib/email/sender";
+import { countDelivery } from "./delivery-stats";
 import { parseDeliveryStatus } from "./dsn";
 import {
 	addressDomain, cleanAddress, filterSuppressed, MAX_SUPPRESSION_DETAIL, SuppressedRecipientError,
@@ -103,6 +104,10 @@ export async function recordSuppressionEvents(
 	for (const entry of input.entries) {
 		await recordSuppression(env, { domainId, email: entry.email, reason: entry.reason, source: input.source, detail: entry.detail, confirmed: !entry.unconfirmed });
 	}
+	await countDelivery(env, domainId, {
+		bounced: input.entries.filter((entry) => entry.reason === "hard_bounce").length,
+		complained: input.entries.filter((entry) => entry.reason === "complaint").length,
+	});
 	return input.entries.length;
 }
 
@@ -155,6 +160,7 @@ export async function recordDsnBounces(env: CloudflareEnv, input: { mailboxId: s
 	for (const [email, diagnostic] of entries) {
 		await recordSuppression(env, { domainId, email, reason: "hard_bounce", source: "dsn", detail: diagnostic, confirmed: false, evidenceRef: input.authenticated ? id : null });
 	}
+	await countDelivery(env, domainId, { bounced: entries.size });
 	return entries.size;
 }
 
