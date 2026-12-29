@@ -7,6 +7,7 @@ import type { RowMessageAction } from '~/utils/messages/types'
 import { confirmDestructive } from '~/utils/confirm-dialog'
 import { getPermanentDeleteConfirmText } from '#lib/messages/permanent-delete-utils'
 import { isMessageSnoozed, unsnoozeMessage } from '~/utils/messages/row-actions-utils'
+import type { MoveTarget } from '#lib/promotions/move-utils'
 
 const props = withDefaults(defineProps<{
   message: Message
@@ -16,10 +17,13 @@ const props = withDefaults(defineProps<{
   compact?: boolean
   /** The row holds the open message, so the pill uses the active-row surface. */
   active?: boolean
-}>(), { folder: 'inbox', folderId: undefined, compact: false, active: false })
+  /** Where "Move to Promotions / Inbox" sends the row; unset where the move is not offered. */
+  promotionTarget?: MoveTarget
+}>(), { folder: 'inbox', folderId: undefined, compact: false, active: false, promotionTarget: undefined })
 const emit = defineEmits<{
   action: [action: RowMessageAction]
   snoozeChange: [messageId: string, snoozed: boolean]
+  promotionMove: []
 }>()
 const { t } = useLanguage()
 const snoozeOpen = ref(false)
@@ -27,6 +31,7 @@ const snoozing = ref(false)
 const snoozed = computed(() => isMessageSnoozed(props.message.snoozedUntil))
 const readAction = computed<RowMessageAction>(() => (props.message.read ? 'unread' : 'read'))
 const readLabel = computed(() => (readAction.value === 'read' ? t('common.markRead') : t('common.markUnread')))
+const moveCategoryLabel = computed(() => (props.promotionTarget === 'inbox' ? t('promotions.move.toInbox') : t('promotions.move.toPromotions')))
 const snoozeLabel = computed(() => (snoozed.value ? t('common.unsnooze') : t('common.snooze')))
 
 // The row leaves these folders through a state change, so offering the same move as a secondary
@@ -101,6 +106,9 @@ const fade = 'before:pointer-events-none before:absolute before:inset-y-0 before
     </UTooltip>
     <UTooltip v-if="canMarkRead" :text="readLabel">
       <UButton :icon="readAction === 'read' ? 'i-lucide-mail-open' : 'i-lucide-mail'" color="neutral" variant="ghost" :size="size" square :aria-label="readLabel" @click="emit('action', readAction)" />
+    </UTooltip>
+    <UTooltip v-if="promotionTarget" :text="moveCategoryLabel">
+      <UButton :icon="promotionTarget === 'inbox' ? 'i-lucide-inbox' : 'i-lucide-tag'" color="neutral" variant="ghost" :size="size" square :aria-label="moveCategoryLabel" @click="emit('promotionMove')" />
     </UTooltip>
     <UTooltip v-if="canSnooze" :text="snoozeLabel">
       <UButton icon="i-lucide-clock" color="neutral" variant="ghost" :size="size" square :disabled="snoozing" :aria-label="snoozeLabel" @click="onSnooze" />
