@@ -1140,7 +1140,7 @@ API, and translations. Left out:
 - The S3 storage plugin and the reworked Updates views (`f03b0d9`): R2 only, and no plugin store or Updates pages.
 - The self-hosted server bundle fix (`efb6473`): no Node runtime.
 - The root version: upstream went 0.6.5 to 0.6.6, still below the fork's 0.7.0.
-- This port stops before `9d3fb5e`: that commit (`9d3fb5e`) moves mail receiving into the Email app and spam filtering
+- This port stops before `9d3fb5e`: it moves mail receiving into the Email app and spam filtering
   into the spamlite and spamml plugins, so it is ported together with the Email 1.1 release.
 
 ### Upstream 9be9f9e..6bd59fe and the 21 December app releases
