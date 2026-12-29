@@ -507,8 +507,8 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - (fork) One page layout. List, admin and settings pages render through `AppPage`
   (`app/components/app/Page.vue`): title and main "New …" button in the header, an optional one-line
   description, then a centred column. `AdminSystemPage` and `SettingsMailSettingsPage` wrap it. The New
-  mailbox and New API key buttons moved from the page body to the header (the dialogs open through a
-  `createOpen` model), and Contacts and Bookings lost their second, larger page title.
+  API key button moved from the page body to the header (its dialog opens through a `createOpen`
+  model; New mailbox now swaps the list for upstream's in-page form, the title and button changing with it), and Contacts and Bookings lost their second, larger page title.
 - (fork) Detail pages on the standard layout too: a mailbox's page is titled with its address and has a
   back button to Mailboxes (the address line above the cards is gone; the Shared and Primary badges
   stay), Settings → Account and a group's settings page use `AppPage`, and Compose centres its form.
@@ -720,8 +720,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
 ### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
 
 - Plugin admin settings pages (`2f80be0`) and SpamLite's own Spam filter settings page (the fork's Spam filter page
-  stays), the webhook events page (`0c9aaf0`, Email `f0dd70e`), and Email's reworked webhooks,
-  mailboxes and routing screens (`78bbc58`, `f0dd70e`), brands on Email General (`1f323df`).
+  stays, now without the brand list, which moved to Email's General screen).
 - Activity: the switches screen and its clickable rows (`7e4001f`, `ab5c561`); the types and recording are ported,
   every type is off until switched on, so nothing is recorded until that screen exists.
 - Text size, date and time format settings and the light default (`4ae7b58`); the time helpers are ported.
@@ -733,10 +732,11 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 - The tidier domain setup page (`f30b545`). The domains list with a page per domain is done (`app/pages/domains/[domain].vue`).
   The plugin hook that attaches a Worker hostname is ported.
-- Apps owning their settings screens (`8e53281`): admin and user settings menus built from each app's
-  `mailflare.app.settings`, and the split of core pages into thin entries. The fork's apps keep their own screens
-  (`AppScreen<App><Screen>`); `/api/apps` now also returns `on`, the apps the installation has on.
-- The delivery activity view (`9704670`): its API is ported (`/api/webhooks/events`).
+- Apps owning their settings screens (`8e53281`), the rest of it: the user settings menu built from each app's
+  `mailflare.app.settings`, and General screens for Booking, Calendar, Contacts and Drive. The admin menu's app rows
+  are done (`NavAdminApp`, listed by hand in `NavAdmin`), as is Email's General screen at upstream's address
+  `/admin/apps/app-email/general`. The fork's apps keep their own screens (`AppScreen<App><Screen>`); `/api/apps`
+  now also returns `on`, the apps the installation has on.
 - Settings navigation (`4277d1b`); the admin page layout is done.
 
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases

@@ -6,9 +6,10 @@ const creating = ref(false)
 </script>
 
 <template>
-  <AppPage id="mailboxes" :title="t('mailboxes.title')">
+  <AppPage id="mailboxes" :title="t(creating ? 'mailboxes.createTitle' : 'mailboxes.title')" :description="t(creating ? 'mailboxes.createDescription' : 'mailboxes.pageDescription')">
     <template #actions>
-      <UButton icon="i-lucide-plus" :label="t('mailboxes.new')" @click="creating = true" />
+      <UButton v-if="creating" color="neutral" variant="ghost" :label="t('common.cancel')" @click="creating = false" />
+      <UButton v-else icon="i-lucide-plus" :label="t('mailboxes.new')" @click="creating = true" />
     </template>
     <AdminEmailMailboxesList v-model:create-open="creating" />
   </AppPage>

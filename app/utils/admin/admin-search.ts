@@ -7,7 +7,10 @@ const pageKeyPrefixes: Record<string, string[]> = {
   '/admin': ['admin.title'],
   '/domains': ['domains.', 'dns.'],
   '/api-keys': ['apiKeys.', 'adminKeys.'],
-  '/general': ['general.'],
+  // Core General now holds only what an app has not taken to its own screen yet.
+  '/general': ['general.drive', 'general.dav', 'general.unitGb'],
+  // Email's General screen (upstream app-email's `search` list).
+  '/admin/apps/app-email/general': ['general.attachments', 'general.maxAttachments', 'general.appliesToMax', 'general.directAttach', 'general.linksExpire', 'spamFilter.brands'],
   '/agent': ['agentAdmin.'],
   '/accounts': ['accounts.'],
   '/activity': ['activity.'],
@@ -17,7 +20,7 @@ const pageKeyPrefixes: Record<string, string[]> = {
   '/deliverability': ['deliverability.', 'dmarc.', 'mtasts.', 'tls.'],
   '/routing': ['routingAdmin.'],
   '/webhooks': ['webhooks.'],
-  '/spam-filter': ['spamFilter.'],
+  '/spam-filter': ['spamFilter.blocklists', 'spamFilter.spamhaus', 'spamFilter.abusech', 'spamFilter.domainAge'],
   '/groups': ['groups.'],
   '/shared-inboxes': ['sharedInboxes.'],
   '/shared-drives': ['sharedDrives.'],

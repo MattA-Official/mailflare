@@ -3,14 +3,17 @@
 // Ported from legacy/src/components/settings/domain-routing/domain-routing.tsx. Upstream fell back
 // to the selected mailbox's domain when no domain was passed; callers now pass it explicitly
 // (/settings/rules passes the selected mailbox's domain).
+import type { TableColumn } from '@nuxt/ui'
 import type { DomainRule, DomainRuleInput } from '~/types/admin/email/routing'
 import { canManageDomains } from '#lib/auth/admin'
 import { errorMessage } from '~/utils/admin/email/domains'
 import { MAIL_TYPE_UNSAFE_ACTION } from '#lib/email/mail-type-rule'
-import { validationMessage, ACTION_LABELS, MATCH_FIELD_LABELS, MATCH_OPERATOR_LABELS, createDomainRule, deleteDomainRule, emptyRuleInput, fetchDomainRules, ruleToInput, updateDomainRule } from '~/utils/admin/email/routing'
+import { validationMessage, ACTION_ICONS, describeRule, formatLastMatched, ACTION_LABELS, MATCH_FIELD_LABELS, MATCH_OPERATOR_LABELS, createDomainRule, deleteDomainRule, emptyRuleInput, fetchDomainRules, ruleToInput, updateDomainRule } from '~/utils/admin/email/routing'
 import { needsStepUp, useSecurityStatus } from '~/utils/settings/account/security-status'
 
-const props = defineProps<{ domain: { id: string, hostname: string } }>()
+// `headerless`: the page shows the title and the add button itself and opens the dialog through `createOpen`.
+const props = defineProps<{ domain: { id: string, hostname: string }, headerless?: boolean }>()
+const createOpen = defineModel<boolean>('createOpen', { default: false })
 const { t } = useLanguage()
 const toast = useToast()
 const user = useCurrentUser()
@@ -23,8 +26,16 @@ const { data, status, refresh } = useAsyncData(
 )
 const rules = computed(() => data.value?.rules ?? [])
 const mailboxes = computed(() => data.value?.mailboxes ?? [])
-const blockRules = computed(() => rules.value.filter(rule => rule.action === 'reject'))
-const fallbackRules = computed(() => rules.value.filter(rule => rule.action !== 'reject'))
+// Block rules first, then the fallbacks, in one table as upstream.
+const orderedRules = computed(() => [...rules.value.filter(rule => rule.action === 'reject'), ...rules.value.filter(rule => rule.action !== 'reject')])
+const ruleName = (rule: DomainRule) => rule.name || describeRule(rule, mailboxes.value, props.domain.hostname, t)
+const columns = computed<TableColumn<DomainRule>[]>(() => [
+  { id: 'type', header: () => h('span', { class: 'sr-only' }, t('routing.action')), meta: { class: { th: 'w-px', td: 'w-px' } } },
+  { id: 'name', header: t('common.name') },
+  { id: 'priority', header: t('routing.priority'), cell: ({ row }) => row.original.priority, meta: { class: { td: 'text-muted' } } },
+  { id: 'activity', header: t('common.activity'), cell: ({ row }) => t('routing.activity', { count: row.original.matchCount, last: formatLastMatched(row.original.lastMatchedAt, t) }), meta: { class: { td: 'text-muted' } } },
+  { id: 'actions', header: () => h('span', { class: 'sr-only' }, t('common.actions')), meta: { class: { td: 'w-px whitespace-nowrap text-right' } } },
+])
 
 const dialogOpen = ref(false)
 const editing = ref<DomainRule | null>(null)
@@ -61,6 +72,12 @@ function openCreate() {
   form.value = emptyRuleInput(props.domain.id)
   dialogOpen.value = true
 }
+
+watch(createOpen, (open) => {
+  if (!open) return
+  createOpen.value = false
+  openCreate()
+})
 
 function openEdit(rule: DomainRule) {
   editing.value = rule
@@ -120,7 +137,7 @@ const toggleOpen = computed({
 
 <template>
   <div v-if="canManage" class="space-y-6">
-    <div class="flex flex-wrap items-end justify-between gap-4">
+    <div v-if="!headerless" class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <div class="flex items-center gap-2">
           <h2 class="text-xl font-semibold text-highlighted">
@@ -137,31 +154,35 @@ const toggleOpen = computed({
       <UButton icon="i-lucide-plus" :label="t('routing.addRoute')" @click="openCreate" />
     </div>
 
-    <div v-if="status === 'pending' && !data" class="grid gap-2">
-      <USkeleton v-for="n in 2" :key="n" class="h-32 w-full rounded-lg" />
-    </div>
-    <div v-else class="space-y-2">
-      <AdminEmailRoutingRuleSection
-        :title="t('routing.blockRules')"
-        :description="t('routing.blockRulesDescription')"
-        :rules="blockRules"
-        :hostname="domain.hostname"
-        :mailboxes="mailboxes"
-        @edit="openEdit"
-        @delete="remove"
-        @toggle="toggle"
-      />
-      <AdminEmailRoutingRuleSection
-        :title="t('routing.catchAll')"
-        :description="t('routing.catchAllDescription')"
-        :rules="fallbackRules"
-        :hostname="domain.hostname"
-        :mailboxes="mailboxes"
-        @edit="openEdit"
-        @delete="remove"
-        @toggle="toggle"
-      />
-    </div>
+    <USkeleton v-if="status === 'pending' && !data" class="h-12 w-full rounded-lg" />
+    <UTable v-else :data="orderedRules" :columns="columns" :caption="t('routingAdmin.title')" :empty="t('routing.noRules')" :ui="{ tr: 'group', td: 'text-default' }">
+      <template #type-cell="{ row }">
+        <UTooltip :text="t(ACTION_LABELS[row.original.action])">
+          <UIcon :name="ACTION_ICONS[row.original.action]" class="size-4 text-muted" role="img" tabindex="0" :aria-label="t(ACTION_LABELS[row.original.action])" />
+        </UTooltip>
+      </template>
+      <template #name-cell="{ row }">
+        <span class="flex flex-wrap items-center gap-2 font-medium text-highlighted">
+          {{ ruleName(row.original) }}
+          <UBadge v-if="!row.original.enabled" color="neutral" variant="soft" :label="t('routing.disabled')" />
+        </span>
+        <span v-if="row.original.name" class="block text-xs text-muted">{{ describeRule(row.original, mailboxes, domain.hostname, t) }}</span>
+      </template>
+      <template #actions-cell="{ row }">
+        <span class="inline-flex items-center gap-3">
+          <!-- Hidden until the row is hovered or focused; always shown on touch screens. -->
+          <span class="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:opacity-100">
+            <UTooltip :text="t('routing.editRule')">
+              <UButton icon="i-lucide-pencil" color="neutral" variant="ghost" size="sm" :aria-label="`${t('routing.editRule')}: ${ruleName(row.original)}`" @click="openEdit(row.original)" />
+            </UTooltip>
+            <UTooltip :text="t('rules.delete')">
+              <UButton icon="i-lucide-trash-2" color="neutral" variant="ghost" size="sm" :aria-label="`${t('rules.delete')}: ${ruleName(row.original)}`" @click="remove(row.original.id)" />
+            </UTooltip>
+          </span>
+          <USwitch size="sm" :model-value="row.original.enabled" :aria-label="`${t('routing.enableRule')}: ${ruleName(row.original)}`" @update:model-value="toggle(row.original)" />
+        </span>
+      </template>
+    </UTable>
 
     <UModal v-model:open="dialogOpen" :title="editing ? t('routing.editRule') : t('routing.addRule')" :description="t('routing.dialogDescription')" :ui="{ content: 'sm:max-w-xl' }">
       <template #body>

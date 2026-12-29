@@ -12,6 +12,8 @@ const props = defineProps<{
   collapsed?: boolean
   /** Active when the route is this path or below it. Defaults to `to`. */
   activePath?: string
+  /** Active only on that exact path, not below it. */
+  exact?: boolean
   onMessageDrop?: (messageIds: string[]) => void
   onPrefetch?: () => void
 }>()
@@ -21,7 +23,7 @@ const route = useRoute()
 const dragOver = ref(false)
 const active = computed(() => {
   const path = props.activePath ?? props.to
-  return !!path && (route.path === path || route.path.startsWith(`${path}/`))
+  return !!path && (route.path === path || (!props.exact && route.path.startsWith(`${path}/`)))
 })
 const countLabel = computed(() => (props.count && props.count > 0 ? (props.count > 99 ? '99+' : String(props.count)) : undefined))
 

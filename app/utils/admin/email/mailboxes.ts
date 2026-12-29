@@ -30,6 +30,14 @@ export function formatAccountDateTime(value: string): string {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
 }
 
+/** Time of day when the date is today, otherwise the date (upstream's formatAccountSignIn). */
+export function formatAccountDay(value: string): string {
+  const date = new Date(value)
+  return date.toDateString() === new Date().toDateString()
+    ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date)
+    : new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' }).format(date)
+}
+
 export async function fetchMailbox(id: string): Promise<MailboxDetail> {
   const json = await api<{ mailbox?: MailboxDetail }>(`/api/mailboxes/${id}`)
   if (!json.mailbox) throw new Error('Failed to load mailbox')

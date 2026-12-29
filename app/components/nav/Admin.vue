@@ -5,43 +5,21 @@ import type { TranslationKey } from '#lib/i18n/types'
 import { matchesAdminSearch } from '~/utils/admin/admin-search'
 
 type Permission = 'primary' | 'domains' | 'users' | 'sharedInboxes'
-type AdminLink = { href: string, labelKey: TranslationKey, icon: string, permission?: Permission, app?: string }
+type AdminLink = { href: string, labelKey: TranslationKey, icon: string, permission?: Permission, app?: string, exact?: boolean }
 
 defineProps<{ collapsed?: boolean }>()
 
 // `id` names a section for its remembered open state; it is not shown.
 const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[] = [
-  // Upstream's order: core pages first, then each app's admin pages, then administration.
   {
     links: [
-      { href: '/admin', labelKey: 'admin.nav.overview', icon: 'i-lucide-house' },
+      { href: '/admin', labelKey: 'admin.nav.overview', icon: 'i-lucide-house', exact: true },
       { href: '/general', labelKey: 'admin.nav.general', icon: 'i-lucide-settings', permission: 'primary' },
       { href: '/accounts', labelKey: 'admin.nav.accounts', icon: 'i-lucide-users' },
       // Fork-only: groups of accounts that shared inboxes can be given to.
       { href: '/groups', labelKey: 'admin.nav.groups', icon: 'i-lucide-network' },
       { href: '/domains', labelKey: 'admin.nav.domains', icon: 'i-lucide-globe', permission: 'domains' },
       { href: '/api-keys', labelKey: 'admin.nav.apiKeys', icon: 'i-lucide-key-round', permission: 'primary' },
-    ],
-  },
-  {
-    id: 'Email',
-    labelKey: 'admin.nav.email',
-    links: [
-      { href: '/mailboxes', labelKey: 'admin.nav.mailboxes', icon: 'i-lucide-mail', app: 'app-email' },
-      // Fork-only: every shared inbox, for admins who manage them.
-      { href: '/shared-inboxes', labelKey: 'admin.nav.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes', app: 'app-email' },
-      { href: '/deliverability', labelKey: 'admin.nav.deliverability', icon: 'i-lucide-shield-alert', permission: 'domains', app: 'app-email' },
-      { href: '/routing', labelKey: 'admin.nav.routing', icon: 'i-lucide-route', permission: 'domains' },
-      { href: '/webhooks', labelKey: 'admin.nav.webhooks', icon: 'i-lucide-webhook', permission: 'primary' },
-      { href: '/spam-filter', labelKey: 'admin.nav.spamFilter', icon: 'i-lucide-shield-check', permission: 'primary' },
-    ],
-  },
-  {
-    id: 'Drive',
-    labelKey: 'account.drive',
-    links: [
-      // Fork-only: every shared drive, for admins who manage users.
-      { href: '/shared-drives', labelKey: 'admin.nav.sharedDrives', icon: 'i-lucide-hard-drive', permission: 'users', app: 'app-drive' },
     ],
   },
   {
@@ -60,6 +38,34 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
   },
 ]
 
+// Each app comes below the API keys, as upstream lists them: its logo and name, with its screens in a list
+// when it has more than one (upstream's app `settings` entries of scope admin, then its plugins' pages).
+type AdminAppScreen = { href: string, labelKey: TranslationKey, permission?: Permission }
+const apps: { id: string, labelKey: TranslationKey, screens: AdminAppScreen[] }[] = [
+  {
+    id: 'app-email',
+    labelKey: 'apps.email',
+    screens: [
+      { href: '/admin/apps/app-email/general', labelKey: 'admin.nav.general', permission: 'primary' },
+      { href: '/mailboxes', labelKey: 'admin.nav.mailboxes' },
+      // Fork-only: every shared inbox, for admins who manage them.
+      { href: '/shared-inboxes', labelKey: 'admin.nav.sharedInboxes', permission: 'sharedInboxes' },
+      { href: '/deliverability', labelKey: 'admin.nav.deliverability', permission: 'domains' },
+      { href: '/routing', labelKey: 'admin.nav.routing', permission: 'domains' },
+      { href: '/webhooks', labelKey: 'admin.nav.webhooks', permission: 'primary' },
+      { href: '/spam-filter', labelKey: 'admin.nav.spamFilter', permission: 'primary' },
+    ],
+  },
+  {
+    id: 'app-drive',
+    labelKey: 'account.drive',
+    screens: [
+      // Fork-only: every shared drive, for admins who manage users.
+      { href: '/shared-drives', labelKey: 'admin.nav.sharedDrives', permission: 'users' },
+    ],
+  },
+]
+
 const { t } = useLanguage()
 // Back to the inbox, or to the landing page while Email is off for this account.
 const { isVisible: isAppVisible } = useVisibleApps()
@@ -67,7 +73,7 @@ const { appName } = useBranding()
 const home = computed(() => (isAppVisible('app-email') ? { to: '/inbox', label: t('navigation.inbox') } : { to: '/', label: appName.value }))
 const user = useCurrentUser()
 
-function canSee(link: AdminLink): boolean {
+function canSee(link: { permission?: Permission, app?: string }): boolean {
   // Mail pages drop out while Email is switched off.
   if (link.app && !isAppVisible(link.app)) return false
   if (!link.permission) return true
@@ -81,12 +87,29 @@ function canSee(link: AdminLink): boolean {
 
 // The admin search in the top bar narrows the menu to pages whose name or wording mentions it.
 const query = useAdminSearch()
+const searching = computed(() => query.value.trim() !== '')
+const visibleApps = computed(() => apps
+  .filter(app => isAppVisible(app.id))
+  .map((app) => {
+    const label = t(app.labelKey)
+    return {
+      id: app.id,
+      label,
+      image: `/app-icons/${app.id}.png`,
+      // Upstream counts the screens before the search narrows them, so a match keeps the list form.
+      single: app.screens.filter(screen => canSee(screen)).length === 1,
+      links: app.screens
+        .filter(screen => canSee(screen) && matchesAdminSearch(query.value, screen.href, [t(screen.labelKey), label], t))
+        .map(screen => ({ href: screen.href, label: t(screen.labelKey) })),
+    }
+  })
+  .filter(app => app.links.length > 0))
 const visibleSections = computed(() => sections
   .map((section) => {
     const sectionLabel = section.labelKey ? t(section.labelKey) : ''
     return { ...section, links: section.links.filter(link => canSee(link) && matchesAdminSearch(query.value, link.href, [t(link.labelKey), sectionLabel], t)) }
   })
-  .filter(section => section.links.length > 0))
+  .filter(section => section.links.length > 0 || (!section.id && visibleApps.value.length > 0)))
 </script>
 
 <template>
@@ -95,12 +118,15 @@ const visibleSections = computed(() => sections
     <NavItem :to="home.to" :label="home.label" icon="i-lucide-arrow-left" :collapsed="collapsed" active-path="/__never" />
     <NavSection
       v-for="section in visibleSections"
-      :key="section.id ?? section.links[0]!.href"
+      :key="section.id ?? 'core'"
       :label="section.labelKey ? t(section.labelKey) : undefined"
       :storage-key="section.id ? `mailflare:nav:admin-section-open:${section.id}` : undefined"
       :collapsed="collapsed"
     >
-      <NavItem v-for="link in section.links" :key="link.href" :to="link.href" :label="t(link.labelKey)" :icon="link.icon" :collapsed="collapsed" />
+      <NavItem v-for="link in section.links" :key="link.href" :to="link.href" :label="t(link.labelKey)" :icon="link.icon" :exact="link.exact" :collapsed="collapsed" />
+      <template v-if="!section.id">
+        <NavAdminApp v-for="app in visibleApps" :key="app.id" v-bind="app" :collapsed="collapsed" :searching="searching" />
+      </template>
     </NavSection>
   </div>
 </template>
