@@ -202,6 +202,7 @@ function status(name) {
 	const result = classify(src, from, to);
 	console.log(`\nCarried across by \`apply\` (${result.auto.length}):`);
 	for (const item of result.auto) console.log(`  ${item.status} ${item.path} -> ${item.target}`);
+	if (deleted.length) console.log(`\nDeleted, as upstream did (check for fork-only code first):\n${deleted.map((item) => `  ${item.target}`).join("\n")}`);
 	console.log(`\nPort by hand (${result.manual.length}):\n${result.manual.map((line) => `  ${line}`).join("\n")}`);
 	if (result.dropped.length) console.log(`\nSkipped, deleted in the fork (${result.dropped.length}):\n${result.dropped.map((line) => `  ${line}`).join("\n")}`);
 	if (result.unmapped.length) console.log(`\nNo mapping, decide by hand (${result.unmapped.length}):\n${result.unmapped.map((line) => `  ${line}`).join("\n")}`);
@@ -236,9 +237,12 @@ function apply(name, target) {
 		console.log("No server-side changes to carry across.");
 		return;
 	}
-	const paths = result.auto.map((item) => item.path);
+	// A file upstream deletes is removed outright: a fork copy that differs from upstream's would fail the whole patch.
+	const deleted = result.auto.filter((item) => item.status === "D");
+	for (const item of deleted) git("rm", "-q", "--", item.target);
+	const paths = result.auto.filter((item) => item.status !== "D").map((item) => item.path);
 	// Untrimmed: a hunk can end in a context line that is a single space.
-	let patch = gitRaw("diff", "--binary", "--full-index", "--no-renames", from, to, "--", ...paths);
+	let patch = paths.length ? gitRaw("diff", "--binary", "--full-index", "--no-renames", from, to, "--", ...paths) : "";
 	// Rewrite the paths on the header lines only; hunks stay as they are.
 	patch = patch.split("\n").map((line) => {
 		if (!/^(diff --git|--- |\+\+\+ )/.test(line)) return line;
@@ -248,13 +252,13 @@ function apply(name, target) {
 	const file = join(dir, "server.patch");
 	writeFileSync(file, patch);
 	let conflicts = "";
-	try {
+	if (patch) try {
 		execFileSync("git", ["apply", "--3way", "--index", file], { stdio: ["ignore", "inherit", "inherit"] });
 	} catch {
 		conflicts = git("diff", "--name-only", "--diff-filter=U");
 		if (!conflicts) throw new Error("git apply failed without leaving conflicts; see the output above");
 	}
-	const touched = result.auto.map((item) => item.target);
+	const touched = result.auto.filter((item) => item.status !== "D").map((item) => item.target);
 	for (const path of touched) rewriteImports(path);
 	const tests = touched.filter((path) => /^tests\/unit\/[^/]+\.test\.mjs$/.test(path) && existsSync(path));
 	if (tests.length) execFileSync("node", ["scripts/upstream/port-test.mjs", ...tests], { stdio: "inherit" });
