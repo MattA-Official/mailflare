@@ -777,7 +777,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 - Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): rows split by dividers, autosave instead of Save
   buttons and choice pickers. The search and the Appearance page are done.
-- Reply, forward and reader toolbar redesign with a reply bar under the message (adc3e1fb).
 - Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
   composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
 - Mobile toasts and Compose button placement (c89ce3d8).
