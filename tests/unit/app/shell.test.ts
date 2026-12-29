@@ -131,6 +131,7 @@ describe('settings modal', () => {
     expect(parseSettingsParam('credentials%2Fapi-keys')).toEqual({ section: 'credentials', sub: 'api-keys', id: undefined })
     expect(parseSettingsParam('mailboxes/abc')).toEqual({ section: 'mailboxes', sub: undefined, id: 'abc' })
     expect(parseSettingsParam('nonsense').section).toBe('appearance')
+    expect(parseSettingsParam('inbox/subscriptions/all/mbx_1')).toEqual({ section: 'inbox', sub: 'subscriptions', id: undefined, detail: 'all/mbx_1' })
     expect(legacySettingsValue('/settings/rules')).toBe('inbox/rules')
     expect(legacySettingsValue('/settings/groups/g1')).toBe('groups/g1')
     expect(legacySettingsValue('/settings')).toBe('appearance')

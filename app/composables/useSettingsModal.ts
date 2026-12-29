@@ -3,7 +3,7 @@
 import type { InjectionKey, Ref } from 'vue'
 import { SETTINGS_PARAM, settingsQuery } from '~/utils/settings/modal'
 
-export type SettingsModalContext = { sub: Ref<string | undefined>, id: Ref<string | undefined> }
+export type SettingsModalContext = { sub: Ref<string | undefined>, id: Ref<string | undefined>, detail: Ref<string | undefined> }
 export const settingsModalKey: InjectionKey<SettingsModalContext> = Symbol('settings-modal')
 
 /** Set while a page renders inside the settings modal; null on a page of its own. */

@@ -38,12 +38,13 @@ export function canonicalSettingsValue(value: string): string {
 }
 
 /** Reads a `?settings=` value such as `inbox`, `credentials/api-keys` or `mailboxes/<id>`. Unknown values open Appearance. */
-export function parseSettingsParam(value: string): { section: SettingsSection, sub?: string, id?: string } {
-  const [name = '', second] = canonicalSettingsValue(value).split('/').filter(Boolean)
+/** `detail` is whatever follows a sub page, such as `all/<mailbox id>` in `inbox/subscriptions/all/<mailbox id>`. */
+export function parseSettingsParam(value: string): { section: SettingsSection, sub?: string, id?: string, detail?: string } {
+  const [name = '', second, ...rest] = canonicalSettingsValue(value).split('/').filter(Boolean)
   const section = SECTIONS.find(item => item === name) ?? 'appearance'
   const withSub = section === 'credentials' || section === 'inbox'
   const withId = section === 'mailboxes' || section === 'groups' || section === 'plugins'
-  return { section, sub: withSub ? second : undefined, id: withId ? second : undefined }
+  return { section, sub: withSub ? second : undefined, id: withId ? second : undefined, detail: withSub && second && rest.length ? rest.join('/') : undefined }
 }
 
 /** The current page's query with the settings modal opened on `value`, or closed when it is null. */

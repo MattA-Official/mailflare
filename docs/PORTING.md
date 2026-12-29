@@ -515,7 +515,10 @@ Tick in the PR that lands it. Add rows for anything discovered.
   read their sub page or id from `useSettingsModal()`, since the route is the page behind; `AppPage` draws a
   breadcrumb header there instead of a panel. Groups is a fork-only General page. Every plugin settings page is
   listed under Email, because the fork's `pluginSettingsPages` do not name an app. The inbox switcher moved from
-  Account to the menu's footer, and the signature from Account to Inbox, as upstream has them.
+  Account to the menu's footer, and the signature from Account to Inbox, as upstream has them. All subscriptions is
+  `?settings=inbox/subscriptions/all[/<mailbox id>]` rather than upstream's `&view=list&mailbox=`, so the modal
+  never leaves extra parameters on the page behind (`view` is Drive's and the org chart's); `parseSettingsParam`
+  hands the rest of the path to the page as `detail`. Its results are success toasts, not an inline notice.
 - (fork) One page layout. List, admin and settings pages render through `AppPage`
   (`app/components/app/Page.vue`): title and main "New …" button in the header, an optional one-line
   description, then a centred column. `AdminSystemPage` and `SettingsMailSettingsPage` wrap it. The New
@@ -609,8 +612,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
   scope ask for the same step-up.
 - (upstream 5a1466a) Imported contact details show in the contact popover and the Contacts page
   slideover (`ContactsImportedDetails`). The slideover treats an imported contact as saved.
-- (upstream 8e606ef) The Promotions link to the Subscriptions page is left out of
-  `PromotionsSettings.vue` until that page is ported.
 - Tests from this range that rendered React components were rewritten against the Vue code:
   `contacts-imported-details` (Vue server renderer), `mailbox-options-owner` (the composable module),
   `promotions-rtl-classes` (the Vue files that exist). `drive-import-routes` allows five queries per
@@ -769,7 +770,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream baf94cf..45e894a (0.7.0)
 
-- Settings pages rework (7c395987): a rules table, passkey and app password tables, the Subscriptions page redesign.
+- Settings pages rework (7c395987): a rules table, passkey and app password tables. The Subscriptions page is done.
   The new menu and the Devices and Import & Export pages are done (settings modal).
 - The Email batch card in the assistant as a table with wrap and actions settings (100369dc).
 
@@ -805,7 +806,6 @@ The server side is ported; these screens are not yet.
   MCP server into the chat (`mcp-offer`, `mcp-pending-servers`), the MCP approval card (deny, always
   allow, run) with the resume after approval, and Settings > MCP servers (`mcp-credentials-settings`,
   `/settings/mcp-credentials`). Until then the Assistant has no MCP servers, as none can be saved.
-- The Subscriptions page changes (81684ad); its row action style is done.
 
 ### UI backlog from upstream dd5df0d..74de052
 
@@ -816,8 +816,6 @@ endpoints work without them. Util modules already ported are listed so the scree
 - Settings > Import, Google Takeout cards for Calendar, Contacts and Drive (a8f6cab, 5a1466a,
   546c8ae) and the shared `takeout-data-import`. Utils: `app/utils/settings/mail/takeout-*-card.ts`,
   types in `app/types/settings/takeout-cards.ts`; `uploadDriveSource` in `packages/plugin-app-drive/app/utils/drive/drive-upload.ts`.
-- Promotions (8e606ef): the Subscriptions page. The folder, its counts, the chip, settings and "Move to
-  Promotions/Inbox" (row actions, reader menu, toast as a Nuxt UI toast in `usePromotionMove`) are done.
 - Message list and details revamp with folder editing (06ffa4a): list pages, skeleton, windowed list,
   details panel, empty pane, reading header button, folder editing in the nav.
 
@@ -1113,8 +1111,8 @@ old all-inboxes views back. The menu and its page are Vue screens in the layer (
 plugin is on. Upstream's plugin settings pages are `/settings/plugins/<id>`, listed under Plugins in the settings
 menu: a layer names its page in its `app.config.ts` (`pluginSettingsPages`, merged across layers) in place of
 upstream's `definePluginUi({ settings })`. The composer writes from the primary inbox and the account page starts at
-it while all inboxes are shown (`c663d05`). Upstream's Subscriptions view is left out of the menu until the fork has
-that page.
+it while all inboxes are shown (`c663d05`). Upstream's Subscriptions view is left out of the menu; the page is in Settings
+(`?settings=inbox/subscriptions/all`).
 
 Fork changes to the menu (Matt, 2026-12-21): with nothing chosen it covers every inbox, not only the primary one (both
 the hook and the menu); the app opens on the combined views unless the last choice in the menu was a single inbox;
