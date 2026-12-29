@@ -770,8 +770,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream baf94cf..45e894a (0.7.0)
 
-- Settings pages rework (7c395987): passkey and app password tables. The rules table and the Subscriptions page are done.
-  The new menu and the Devices and Import & Export pages are done (settings modal).
 - The Email batch card in the assistant as a table with wrap and actions settings (100369dc).
 
 ### UI backlog from upstream 8ff3d2b..12ab561
