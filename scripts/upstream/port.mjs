@@ -216,6 +216,8 @@ function rewriteImports(file) {
 		.replace(/(["'])@\/lib\//g, "$1#lib/")
 		.replace(/(["'])@\/app\/api\//g, "$1#handlers/api/")
 		.replace(/(["'])@\/plugins\//g, "$1#plugins/")
+		// Upstream's plugins live in extensions/ (0.7.1); the fork keeps them in packages/.
+		.replace(/\bextensions\/(plugin-[\w-]+)/g, "packages/$1")
 		// Packages reach upstream's src/ by relative path; here the server code is under server/.
 		.replace(/(["'](?:\.\.\/)+)src\/(lib|db)\//g, "$1server/$2/")
 		// Packages keep upstream's `next/server` and `next/headers`: nuxt.config.ts and vitest alias them to the shim,

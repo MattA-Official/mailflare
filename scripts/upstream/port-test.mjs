@@ -15,6 +15,8 @@ const rules = [
 	[/\bt\.after\(/g, "onTestFinished("],
 	// node:test diagnostics have no vitest counterpart
 	[/\bt\.diagnostic\(/g, "console.debug("],
+	// upstream's plugins live in extensions/ (0.7.1); the fork keeps them in packages/
+	[/\bextensions\/(plugin-[\w-]+)/g, "packages/$1"],
 	// upstream's tests/fixtures live in tests/unit/fixtures
 	[/(["'`])tests\/fixtures\//g, "$1tests/unit/fixtures/"],
 	// node:test's t.mock.method(object, "name", impl) -> vi.spyOn; vitest.config restores mocks between tests
