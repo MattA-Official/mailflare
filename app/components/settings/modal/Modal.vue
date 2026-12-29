@@ -27,7 +27,8 @@ const current = computed(() => {
 })
 const sub = computed(() => parsed.value.sub)
 const id = computed(() => parsed.value.id)
-provide(settingsModalKey, { sub, id })
+const detail = computed(() => parsed.value.detail)
+provide(settingsModalKey, { sub, id, detail })
 
 // An old name in the address (`?settings=security`) moves to its new one.
 watch(value, (next) => {

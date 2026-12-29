@@ -17,6 +17,7 @@ const MODE_HELP = {
 } as const
 
 const { t } = useLanguage()
+const settingsLink = useSettingsLink()
 const { mailboxes, isLoading } = useSelectedMailbox()
 const states = ref<Record<string, MailboxState>>({})
 const modeItems = computed(() => PROMOTION_MODE_OPTIONS.map(option => ({ value: option.value, label: t(option.labelKey) })))
@@ -107,15 +108,19 @@ function failureText(mailbox: MailboxOption): string | null {
           <span role="alert">{{ t('settings.promotions.loadFailed') }}</span>
           <UButton color="neutral" variant="outline" size="sm" :label="t('settings.promotions.reload')" @click="load(mailbox.id)" />
         </span>
-        <USelect
-          v-else
-          :model-value="states[mailbox.id]!.mode"
-          :items="modeItems"
-          :disabled="!canManagePromotions(mailbox.permission) || states[mailbox.id]!.saving"
-          :aria-labelledby="`promotions-${mailbox.id}-label`"
-          class="w-full sm:w-64"
-          @update:model-value="value => save(mailbox.id, value as PromotionModeValue)"
-        />
+        <span v-else class="flex w-full flex-wrap items-center justify-end gap-4 sm:w-auto">
+          <ULink v-if="states[mailbox.id]!.mode !== 'off'" :to="settingsLink(`inbox/subscriptions/all/${mailbox.id}`)" replace class="text-sm font-medium whitespace-nowrap text-primary hover:underline">
+            {{ t('settings.promotions.viewSubscriptions') }}
+          </ULink>
+          <USelect
+            :model-value="states[mailbox.id]!.mode"
+            :items="modeItems"
+            :disabled="!canManagePromotions(mailbox.permission) || states[mailbox.id]!.saving"
+            :aria-labelledby="`promotions-${mailbox.id}-label`"
+            class="w-full sm:w-64"
+            @update:model-value="value => save(mailbox.id, value as PromotionModeValue)"
+          />
+        </span>
       </div>
       <template v-if="states[mailbox.id]?.status === 'ready'">
         <p class="mt-2 text-sm text-muted">{{ t(MODE_HELP[states[mailbox.id]!.mode]) }}</p>
@@ -141,6 +146,5 @@ function failureText(mailbox: MailboxOption): string | null {
         />
       </div>
     </div>
-    <!-- Upstream links to /subscriptions here; that page is not ported yet (docs/PORTING.md, UI backlog). -->
   </div>
 </template>
