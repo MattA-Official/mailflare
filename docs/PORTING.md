@@ -707,6 +707,18 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
+### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
+
+- Plugin admin settings pages (`2f80be0`) and SpamLite's own Spam filter settings page (the fork's Spam filter page
+  stays), the webhook events page (`0c9aaf0`, Email `f0dd70e`), and Email's reworked deliverability, webhooks,
+  mailboxes and routing screens (`78bbc58`, `f0dd70e`), brands on Email General (`1f323df`).
+- Activity: the switches screen and its clickable rows (`7e4001f`, `ab5c561`); the types and recording are ported,
+  every type is off until switched on, so nothing is recorded until that screen exists.
+- Text size, date and time format settings and the light default (`4ae7b58`); the time helpers are ported.
+- Activity and backup table restyles and the wider sticky title (`d253dbf`, `d70071c`).
+- General admin pages of Booking, Calendar and Drive; Email's shift-click range selection (`d813816`) and hidden
+  select box on empty Inbox sections (`c75ec9f`).
+
 ### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
 
 - Admin layout and the domains page as a table with a page per domain (`0b1ccab`, `67d5f75`, `f30b545`), including
@@ -1126,6 +1138,38 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
 - README, CLAUDE.md, docs, Docker, Vercel and upstream's move notes (`f9f2a70`, `b60bb38` apart from the footer
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
+
+### Upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
+
+Ported:
+
+- **Mail receiving moved into the Email app** (`9d3fb5e`, Email `78bbc58`, Email 1.1). Core hands arriving mail to
+  the app's `mail.incoming.v1` service (`#lib/email/incoming-service`); the routing, forwarding, intake and queue
+  processing now live in `packages/plugin-app-email/src/system/lib/incoming/`. Upstream's `email-cloudflare`
+  connector is not used: `server/worker.ts` adapts Cloudflare's `ForwardableEmailMessage` itself
+  (`server/worker/incoming-mail.ts`), and the SDK's `./mail` entry carries only `IncomingMailAdapter`. Fork changes
+  carried into the moved code: no licence gate or `INBOUND_WEBHOOK_SECRET` in account forwarding, no Gravatar
+  lookup, and no provider intake (`intakeProvider`, mail providers are not plugins here).
+- **Spam filtering left core** (`9d3fb5e`). Core keeps basic checks and asks a spam engine plugin for the rest. The
+  fork ships `packages/plugin-email-spamlite` (upstream's SpamLite 0.1.0, the engine that was in core), so scoring,
+  learning and reputation work as before. Its React settings page is not ported. Upstream's Email manifest names
+  SpamML (a 2.5 MB local model) as the default spam filter; the fork leaves that out and has not added SpamML.
+- Plugin SDK 1.4.0: spam engine hook, admin settings pages, activity types. Activity types (`7e4001f`): apps
+  declare them, each is off until an administrator switches it on (core plugin storage), and the apps record
+  mailbox, mail, contact, Drive, Calendar and Booking activity.
+- App releases: Booking 1.1.0, Calendar 1.1.1, Contacts 1.1.0, Drive 1.1.0, Email 1.1.1, Read receipts 1.1.0,
+  Cloudflare Realtime 1.0.2, Unified inbox menu 1.0.2. Root version 0.7.2.
+
+Left out:
+
+- The licence change to MIT (`4ff0217` and each plugin's): Matt chose to keep AGPL (29 December 2026).
+- The default config in code (`c92775a`): the fork keeps its own `mailflare.config.json`, and the download-list
+  helpers (`DEFAULT_PLUGINS`, `DEFAULT_CONFIG`) are not used.
+- The System page's update check (POST), Send as, mail connectors and licence seats wherever the activity work
+  touched them.
+- Plugin changelogs, screenshots and React page helpers under `packages/*/src/pages`.
+- Not yet ported, next: backing up every table and picking apps instead of table groups (`2d69b8a`), which reworks
+  the fork's per-app backup and its screen; then 0.7.3.
 
 ### Upstream 6bd59fe..7da7304 (0.6.6)
 
