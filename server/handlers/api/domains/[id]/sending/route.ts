@@ -10,12 +10,13 @@ import { hasValidSessionMutationOrigin } from "#lib/auth/origin";
 import { getDomainForUser } from "#lib/domains/service";
 import { adoptCloudflareZone } from "#lib/domains/adopt-zone";
 import { isManualZone } from "#lib/domains/provision";
-import { clearProviderStates } from "#lib/domains/provider-state";
+import { clearProviderStates, readProviderState } from "#lib/domains/provider-state";
 import { getPlatformMailer } from "#lib/domains/platform";
 import { findCloudflareSending, removeCloudflareSending } from "#lib/domains/cloudflare-sending";
 import { setupDomainDnsRecord } from "#lib/domains/dns-setup";
 import { MxConflictError } from "#lib/domains/receiving-dns";
 import { mtaStsBlockedResponse } from "#lib/deliverability/mta-sts-block-response";
+import { recordActivity } from "#lib/activity/record";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -51,6 +52,7 @@ export async function PUT(request: Request, { params }: Params) {
 		.update(domains)
 		.set({ sendingProvider: provider, sendingRequested: provider === "cloudflare" ? true : domain.sendingRequested })
 		.where(eq(domains.id, domain.id));
+	if (provider !== domain.sendingProvider) await recordActivity(env, { type: "domain.provider_changed", actorUserId: user.id, metadata: { hostname: domain.hostname, kind: "sending", provider }, request });
 
 	let warning: string | undefined;
 	if (viaCloudflare && !isManualZone(domain.zoneId)) {

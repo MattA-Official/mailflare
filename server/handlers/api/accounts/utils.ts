@@ -1,3 +1,4 @@
+import { recordAccessDenied } from "#lib/activity/record";
 import { and, count, desc, eq, inArray } from "drizzle-orm";
 import { NextResponse } from "#lib/http/next-compat";
 import { getDb } from "#db";
@@ -126,6 +127,7 @@ export async function requireTeamAdmin(request: Request) {
 	const env = getEnv();
 	try {
 		const user = await requireUser(env, request);
+		if (user.role !== "admin") await recordAccessDenied(env, user.id, "accounts", request);
 		assertAdmin(user);
 		return { env, user, error: null };
 	} catch {

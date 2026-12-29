@@ -8,9 +8,11 @@ import { upsertContactsFromAddresses } from "#lib/contacts/service";
 import { getAuthorizedSenderAddress } from "#lib/email/sender";
 import { getEmailAddress, getEmailAddressList, joinEmailAddressList, splitEmailAddressList } from "#lib/email/address";
 import { formatMessageIdHeader, normalizeMessageId, parseMessageIdList } from "#lib/email/threading";
+import { recordActivity } from "#lib/activity/record";
 import { createAuditLog } from "#lib/mailboxes/audit";
-import { hydrateOutboundAttachmentContents, loadMessageAttachmentRefs, storeMessageAttachments, validateAttachments, loadMessageAttachmentContents } from "#lib/email/attachments";
+import { hydrateOutboundAttachmentContents, loadMessageAttachmentRefs, storeMessageAttachments, validateAttachments } from "#lib/email/attachments";
 import type { AttachmentContent } from "#lib/email/attachment-types";
+import type { OutboundProviderMessage } from "#lib/email/outbound-provider-types";
 import { getOutboundAttachmentMaxMb } from "#lib/email/attachment-policy";
 import { getOutboundProviderConfig, sendThroughProvider } from "#lib/email/outbound-provider";
 import { prepareOutboundAttachments } from "#lib/email/cloud-attachment-utils";
@@ -372,6 +374,7 @@ export async function deliverEmail(env: CloudflareEnv, delivery: PreparedDeliver
 			db.update(messages).set({ status: "failed" }).where(eq(messages.id, messageId)),
 		]);
 		await dispatchWebhooks(env, input.userId, "message.failed", { messageId, error: failure.detail });
+		await recordActivity(env, { type: "email.delivery_failed", actorUserId: input.userId, mailboxId, metadata: { kind: failure.kind } });
 		throw err;
 	}
 }

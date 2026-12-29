@@ -409,6 +409,16 @@ export type PluginRegisters = {
 	services?: ServiceMap;
 	/** The number on the app's icon on the launcher: what is waiting for this account. */
 	"app.badge"?: AppBadge;
+	/** Kinds of activity an administrator can switch on. Recorded with `recordActivity`, shown on Admin -> Activity. */
+	activities?: ActivityTypeEntry[];
+};
+
+/** One kind of activity. `type` is dotted and lower case (`drive.link_created`); each one is off until switched on. */
+export type ActivityTypeEntry = {
+	type: string;
+	/** A plain string or a core translation key. */
+	label: string;
+	description?: string;
 };
 
 export type RegisterName = keyof PluginRegisters;

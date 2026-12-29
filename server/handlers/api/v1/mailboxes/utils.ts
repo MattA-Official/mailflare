@@ -10,8 +10,9 @@ import { authenticateAdminApiKey } from "#lib/api/admin-auth";
 import { newId } from "#lib/ids";
 import { mailboxSchema } from "#lib/validators";
 import { ensureMailboxDomainRouting } from "#lib/mailboxes/domain-addresses";
-import { createInboxPrincipal, discardInboxPrincipal, grantCreatorFullAccess, inboxPrincipalId } from "#lib/mailboxes/principals";
 import { normalizeRecipientLocalPart } from "#lib/email/recipient-address";
+import { recordActivity } from "#lib/activity/record";
+import { createInboxPrincipal, discardInboxPrincipal, grantCreatorFullAccess, inboxPrincipalId } from "#lib/mailboxes/principals";
 
 export async function GET(request: Request) {
 	const env = getEnv();
@@ -66,5 +67,6 @@ export async function POST(request: Request) {
 		return NextResponse.json({ error: error instanceof Error ? error.message : "Failed to create Cloudflare routing rule" }, { status: 502 });
 	}
 	if (mailboxType === "shared") await grantCreatorFullAccess(db, id, auth.userId);
+	await recordActivity(env, { type: "email.mailbox_created", actorUserId: auth.userId, mailboxId: id, metadata: { address: `${localPart}@${domain.hostname}`, kind: mailboxType } });
 	return NextResponse.json({ id, address: `${localPart}@${domain.hostname}`, type: mailboxType }, { status: 201 });
 }
