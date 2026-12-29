@@ -6,8 +6,10 @@ import { settingsNavSections } from '~/utils/settings/nav'
 const routeTitles: Array<[string, TranslationKey]> = [
   ['/settings', 'settings.nav.settings'],
   ['/admin', 'admin.title'],
+  ['/admin/apps/app-email', 'apps.email'],
   ['/mailboxes', 'admin.nav.mailboxes'],
   ['/domains', 'admin.nav.domains'],
+  ['/deliverability', 'admin.nav.deliverability'],
   ['/routing', 'admin.nav.routing'],
   ['/webhooks', 'admin.nav.webhooks'],
   ['/spam-filter', 'admin.nav.spamFilter'],

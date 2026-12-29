@@ -1,45 +1,20 @@
 <script setup lang="ts">
-// Admin settings for the spam filter's external lookups and the installation's own brand list.
+// Admin settings for the spam filter's external lookups. The brand list moved to Email's General screen.
 // Ported from legacy/src/app/(admin)/spam-filter/page.tsx.
 import type { SpamFilterSettingsResponse } from '~/types/admin/email/spam-filter'
 import { errorMessage } from '~/utils/admin/email/domains'
-import { ABUSECH_SIGNUP_URL, SPAMHAUS_SIGNUP_URL, formatBrandLines, loadSpamFilterSettings, parseBrandLines, saveSpamFilterSettings } from '~/utils/admin/email/spam-filter'
+import { ABUSECH_SIGNUP_URL, SPAMHAUS_SIGNUP_URL, loadSpamFilterSettings, saveSpamFilterSettings } from '~/utils/admin/email/spam-filter'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', primary: true, requireMailbox: true } })
 const { t } = useLanguage()
-const toast = useToast()
 
-const brandText = ref('')
-const brandStatus = ref('')
-const brandSaving = ref(false)
 const ageSaving = ref(false)
 const ageStatus = ref('')
 
 const { data: settings, error: loadFailure } = useAsyncData<SpamFilterSettingsResponse | null>('admin-spam-filter-settings', loadSpamFilterSettings)
 const loadError = computed(() => loadFailure.value ? errorMessage(loadFailure.value, t('spamFilter.loadFailed')) : '')
 
-// Fill the editor once, when the settings first arrive; saves update it themselves.
-watch(settings, (value, previous) => {
-  if (value && !previous) brandText.value = formatBrandLines(value.brands)
-}, { immediate: true })
-
 const editable = computed(() => Boolean(settings.value?.available))
-const parsedBrands = computed(() => parseBrandLines(brandText.value))
-
-async function saveBrands() {
-  if (parsedBrands.value.invalidLines.length) return
-  brandSaving.value = true
-  brandStatus.value = ''
-  try {
-    settings.value = await saveSpamFilterSettings({ brands: parsedBrands.value.brands })
-    brandText.value = formatBrandLines(settings.value.brands)
-    toast.add({ title: t('spamFilter.saved'), color: 'success' })
-  } catch (error) {
-    brandStatus.value = errorMessage(error, t('spamFilter.saveFailed'))
-  } finally {
-    brandSaving.value = false
-  }
-}
 
 async function toggleDomainAge(checked: boolean) {
   ageSaving.value = true
@@ -97,22 +72,5 @@ async function toggleDomainAge(checked: boolean) {
       <UAlert v-if="ageStatus" role="alert" color="error" variant="subtle" :title="ageStatus" class="mt-3" />
     </UCard>
 
-    <UCard>
-      <template #header>
-        <h2 class="font-semibold text-highlighted">
-          {{ t('spamFilter.brands') }}
-        </h2>
-        <p class="mt-1 text-sm text-muted">
-          {{ t('spamFilter.brandsHint') }}
-        </p>
-      </template>
-      <form class="space-y-4" @submit.prevent="saveBrands">
-        <UFormField :label="t('spamFilter.brandsLabel')" :help="t('spamFilter.brandsBuiltIn')" :error="parsedBrands.invalidLines.length ? t('spamFilter.brandsInvalid', { lines: parsedBrands.invalidLines.join(', ') }) : undefined">
-          <UTextarea v-model="brandText" :rows="6" :disabled="!editable || brandSaving" :placeholder="'PostFinance = postfinance.ch\nSwisscom = swisscom.ch, swisscom.com'" class="font-mono text-sm" />
-        </UFormField>
-        <UAlert v-if="brandStatus" role="alert" color="error" variant="subtle" :title="brandStatus" />
-        <UButton type="submit" :disabled="!editable || brandSaving || parsedBrands.invalidLines.length > 0" :label="brandSaving ? t('common.saving') : t('spamFilter.saveBrands')" />
-      </form>
-    </UCard>
   </AppPage>
 </template>

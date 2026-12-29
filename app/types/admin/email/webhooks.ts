@@ -34,7 +34,10 @@ export interface WebhookDelivery {
   lastAttemptAt: string | number | null
   nextRetryAt: string | number | null
   createdAt: string | number
-  payload: string
+  payload?: string
+  /** Set in the list across all webhooks. */
+  webhookId?: string
+  target?: string
 }
 
 export interface CreateWebhookInput {
@@ -54,4 +57,12 @@ export interface UpdateWebhookInput {
   enabled?: boolean
   maxAttempts?: number
   rotateSecret?: true
+}
+
+export interface WebhookActivityData {
+  /** Missing on a Mailflare without the event list. */
+  list?: boolean
+  days: number
+  points: { status: WebhookDeliveryStatus, createdAt: string | number }[]
+  recent: { id: string, eventType: string, status: WebhookDeliveryStatus, target: string, createdAt: string | number }[]
 }

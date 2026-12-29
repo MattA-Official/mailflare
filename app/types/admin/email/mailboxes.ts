@@ -14,6 +14,7 @@ export interface Mailbox {
   isPrimary?: boolean
   status?: MailboxStatus
   lastSignInAt?: string | null
+  createdAt?: string
 }
 
 export interface MailboxDomain { id: string, hostname: string }
