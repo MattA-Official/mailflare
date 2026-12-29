@@ -1247,8 +1247,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `2f80be0` Let plugins add their own admin settings page (plugin SDK 1.3.0) (2026-12-28)
-<!-- upstream-ported: 2f80be065e3675f963634f569c7f071bcce1cb56 -->
+Last ported upstream commit: `d70071c` Widen sticky page title to the admin page width (2026-12-28)
+<!-- upstream-ported: d70071c8e0139a8533abb62f69c8c0a56ef6703a -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.

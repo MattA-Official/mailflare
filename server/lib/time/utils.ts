@@ -87,6 +87,16 @@ export function formatUserDate(value: Date | string, options: Intl.DateTimeForma
 	return getDisplayFormatter(getDisplayLocale(), options, zone).format(new Date(value));
 }
 
+/** Dates in tables: the time today, "MMM DD" this year, else "MMM DD, YYYY". `todayKey` is today as YYYY-MM-DD in the user's zone. */
+export function formatTableDate(value: Date | string, todayKey?: string): string {
+	const zone = getUserTimeZone();
+	const today = todayKey ?? zonedDateFields(new Date(), zone).toISOString().slice(0, 10);
+	const day = zonedDateFields(new Date(value), zone).toISOString().slice(0, 10);
+	if (day === today) return formatUserDate(value, { hour: "2-digit", minute: "2-digit" });
+	if (day.slice(0, 4) === today.slice(0, 4)) return formatUserDate(value, { month: "short", day: "2-digit" });
+	return formatUserDate(value, { month: "short", day: "2-digit", year: "numeric" });
+}
+
 export function formatUserDateTimeLocal(value: Date): string {
 	return zonedDateFields(value, getUserTimeZone()).toISOString().slice(0, 16);
 }

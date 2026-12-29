@@ -1978,6 +1978,7 @@
 	"activity.login": "Login",
 	"activity.logout": "Logout",
 	"activity.unknownEmail": "(unknown email)",
+	"activity.col.location": "Location",
 	"activity.unknownCity": "(unknown city)",
 	"activity.unknownCountry": "(unknown country)",
 	"activity.unknownDevice": "(unknown device)",
