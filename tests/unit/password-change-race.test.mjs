@@ -6,7 +6,7 @@ const fixture = await loadFixture({
 	name: "password-change-race",
 	entryPoint: "server/handlers/api/settings/password/route.ts",
 	mocks: {
-		"#lib/http/next-compat": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
+		"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
 		"#db": "export function getDb(){return globalThis.passwordChangeRace.db}",
 		"#lib/cloudflare": "export function getEnv(){return {}}",
 		"#lib/auth/cookies": "export async function requireUser(){return globalThis.passwordChangeRace.user}",
@@ -16,7 +16,7 @@ const fixture = await loadFixture({
 		"#lib/http/request": "export async function readJsonBody(){return null}",
 		"#lib/auth/webauthn/grants": "export async function consumeStepUpGrant(){return false} export async function bumpSecurityVersion(){globalThis.passwordChangeRace.sqlite.exec('UPDATE users SET security_version=security_version+1')}",
 		"#lib/auth/webauthn/credentials": "export async function countPasskeys(){return 1}",
-		"#lib/auth/activity": "export async function recordAuthActivity(){}",
+		"#lib/auth/activity": "export function getAuthActivityMetadata(){return {}} export async function recordAuthActivity(){}",
 		"./utils": "export async function parseChangePasswordRequest(){return {currentPassword:'current-password',newPassword:'new-password',code:'123456'}}",
 		"#lib/auth/rate-limit": "export async function allowLoginAttempt(){return true}",
 		"#lib/auth/mfa": "export async function verifySecondFactor(){return 'totp'}",

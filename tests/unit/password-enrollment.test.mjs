@@ -6,7 +6,7 @@ const fixture = await loadFixture({
 	name: "password-enrollment",
 	entryPoint: "server/handlers/api/settings/password/route.ts",
 	mocks: {
-		"#lib/http/next-compat": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
+		"next/server": "export const NextResponse={json:(data,init)=>Response.json(data,init)};",
 		"#db": "export function getDb(){return globalThis.passwordTest.db}",
 		"#lib/cloudflare": "export function getEnv(){return {}}",
 		"#lib/auth/cookies": "export async function requireUser(){return globalThis.passwordTest.user}",
@@ -14,7 +14,7 @@ const fixture = await loadFixture({
 		"#lib/auth/password": "export const PASSWORDLESS_PASSWORD_HASH='!passkey-only'; export function hasPasswordHash(value){return value!=='!passkey-only'} export function hashPassword(value){return 'hashed-'+value} export function verifyPassword(){return false}",
 		"#lib/auth/webauthn/grants": "export async function consumeStepUpGrant(){return globalThis.passwordTest.consume()} export async function bumpSecurityVersion(){globalThis.passwordTest.sqlite.exec('UPDATE users SET security_version=security_version+1')}",
 		"#lib/auth/webauthn/credentials": "export async function countPasskeys(){return 1}",
-		"#lib/auth/activity": "export async function recordAuthActivity(){}",
+		"#lib/auth/activity": "export function getAuthActivityMetadata(){return {}} export async function recordAuthActivity(){}",
 		"./utils": "export async function parseChangePasswordRequest(){throw new Error('Unused')}",
 		"#lib/auth/rate-limit": "export async function allowLoginAttempt(){return true}",
 		"#lib/auth/mfa": "export async function verifySecondFactor(){return null}",
