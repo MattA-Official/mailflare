@@ -1317,7 +1317,7 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 
 Upstream's `db-d1`, `email-cloudflare` and `storage-r2` plugins are part of core here, not packages, since the fork
 runs only on Cloudflare; follow their repositories by hand if they change. Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
-Jitsi calls, and `email-client` (other mail accounts over IMAP/SMTP), all outside Cloudflare. Plugins upstream
+Jitsi calls, `email-client` (other mail accounts over IMAP/SMTP) and `storage-s3`, all outside Cloudflare; and `email-spamml` (a local spam model, not chosen yet). Plugins upstream
 adds later are listed by `port.mjs status all`'s last line; follow a Cloudflare one by adding its package and a
 marker at the repository's first commit. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
