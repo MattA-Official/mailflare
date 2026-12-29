@@ -1263,7 +1263,7 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-calls e31a179aff436e5b7c37940b6ae98311b4be2a11 -->
 <!-- plugin-ported: app-contacts a7c89c8d0eadbb9baa0927bc1a3224307ad4f850 -->
 <!-- plugin-ported: app-drive fb4f2fcbc3493ca6f65f263c07653e791d516052 -->
-<!-- plugin-ported: app-email c73ff6eb909dc2a313a2c3a251a51ee6ab2d7002 -->
+<!-- plugin-ported: app-email 44690119b44de2386033b6fc9be91399188f98cf -->
 <!-- plugin-ported: app-launcher d039a2ea84be7a1706f8995535235f57b2557b99 -->
 <!-- plugin-ported: calls-cloudflare 2a719410da83edb71893aca05fb54d91d005f255 -->
 <!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->

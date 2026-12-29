@@ -19,7 +19,6 @@ async function bundle(entry, outfile) {
 		format: "esm",
 		target: "node22",
 		logLevel: "silent",
-		alias: { "@": join(root, "src") },
 	});
 	return import(pathToFileURL(join(outDir, outfile)).href);
 }
