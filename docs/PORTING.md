@@ -1260,16 +1260,16 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 
 <!-- plugin-ported: app-booking 93adb1e09b301cc90d7323f44ff86b6648a665ea -->
 <!-- plugin-ported: app-calendar 85dbf0dae878513b4ded6543d902f2396b0a1b40 -->
-<!-- plugin-ported: app-calls e31a179aff436e5b7c37940b6ae98311b4be2a11 -->
+<!-- plugin-ported: app-calls f5087db3e9ff6975592c470a5e85e2e64ed1880c -->
 <!-- plugin-ported: app-contacts a7c89c8d0eadbb9baa0927bc1a3224307ad4f850 -->
 <!-- plugin-ported: app-drive fb4f2fcbc3493ca6f65f263c07653e791d516052 -->
 <!-- plugin-ported: app-email 78bbc58def1adcaa7aa0edc93157f8035645859f -->
-<!-- plugin-ported: app-launcher d039a2ea84be7a1706f8995535235f57b2557b99 -->
-<!-- plugin-ported: calls-cloudflare 2a719410da83edb71893aca05fb54d91d005f255 -->
+<!-- plugin-ported: app-launcher cf37e8b0963ab702f5103d8ef2b9882ad164951b -->
+<!-- plugin-ported: calls-cloudflare ef3d2badd7028c2388c5232c9f91d1b08a3260cf -->
 <!-- plugin-ported: email-spamlite 7ca58292d5c6d6566ba9adcd259c12128abde89d -->
-<!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
+<!-- plugin-ported: email-notes 8c23062d778c4c6f16359bc3590790b4aa2704cd -->
 <!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
-<!-- plugin-ported: email-unified-inbox d6a45af796a68c76175a46ca0044de901c6812e4 -->
+<!-- plugin-ported: email-unified-inbox 1b0b3286567a3b7b02508634d0487a8995b2d037 -->
 
 Upstream's `db-d1`, `email-cloudflare` and `storage-r2` plugins are part of core here, not packages, since the fork
 runs only on Cloudflare; follow their repositories by hand if they change. Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,

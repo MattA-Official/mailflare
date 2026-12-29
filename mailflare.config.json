@@ -8,9 +8,9 @@
 		"app-drive": "1.0.3",
 		"app-email": "1.1.0",
 		"app-launcher": "1.0.2",
-		"calls-cloudflare": "1.0.1",
+		"calls-cloudflare": "1.0.2",
 		"email-notes": "1.0.0",
-		"email-unified-inbox": "1.0.1",
+		"email-unified-inbox": "1.0.2",
 		"email-tracking": "1.0.1",
 		"email-spamlite": "0.1.0"
 	}

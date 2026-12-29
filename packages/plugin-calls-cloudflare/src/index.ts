@@ -5,7 +5,7 @@ import { routes } from "./routes";
 
 export default definePlugin({
 	id: "calls-cloudflare",
-	version: "1.0.0",
+	version: "1.0.2",
 	mailflare: ">=0.5.0",
 	name: "Cloudflare Realtime",
 	capabilities: ["env", "http", "settings"],
