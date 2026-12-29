@@ -139,6 +139,13 @@
         "drizzle-orm": "1.0.0-rc.5",
       },
     },
+    "packages/plugin-email-spamml": {
+      "name": "@mailflare/plugin-email-spamml",
+      "version": "0.2.1",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+      },
+    },
     "packages/plugin-email-tracking": {
       "name": "@mailflare/plugin-email-tracking",
       "version": "1.1.0",
@@ -514,6 +521,8 @@
     "@mailflare/plugin-email-notes": ["@mailflare/plugin-email-notes@workspace:packages/plugin-email-notes"],
 
     "@mailflare/plugin-email-spamlite": ["@mailflare/plugin-email-spamlite@workspace:packages/plugin-email-spamlite"],
+
+    "@mailflare/plugin-email-spamml": ["@mailflare/plugin-email-spamml@workspace:packages/plugin-email-spamml"],
 
     "@mailflare/plugin-email-tracking": ["@mailflare/plugin-email-tracking@workspace:packages/plugin-email-tracking"],
 
