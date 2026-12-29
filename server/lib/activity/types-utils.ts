@@ -6,13 +6,14 @@ export const ALWAYS_SHOWN_ACTIONS = ["auth.login", "auth.logout"];
 
 const TYPE_NAME = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/;
 const EMAIL_APP = "app-email";
-/** The hint by the switch of a type that is written very often. */
-const MANY: Partial<ActivityType> = { description: "activity.switches.manyEntries" };
 
 function core(group: string, type: string, actions: string[] = [type], extra: Partial<ActivityType> = {}): ActivityType {
 	return { type, label: `activity.type.${type}`, group, actions, ...extra };
 }
 
+/** Email's switches come in two sections: the mail itself, and the setup around it. */
+const EMAIL_ADMIN_GROUP = "email_admin";
+const emailGroup = (type: string) => (type.startsWith("email.mailbox_") ? EMAIL_ADMIN_GROUP : "email");
 const email = (type: string, actions?: string[], extra: Partial<ActivityType> = {}) => core("email", type, actions, { app: EMAIL_APP, ...extra });
 
 export const CORE_ACTIVITY_TYPES: readonly ActivityType[] = [
@@ -32,7 +33,7 @@ export const CORE_ACTIVITY_TYPES: readonly ActivityType[] = [
 	core("security", "security.two_factor_off"),
 	core("security", "security.recovery_codes"),
 	core("security", "security.device_signed_out"),
-	core("security", "security.access_denied", undefined, MANY),
+	core("security", "security.access_denied", undefined, { description: "activity.describe.security.access_denied" }),
 	core("accounts", "account.created"),
 	core("accounts", "account.deleted"),
 	core("accounts", "account.role_changed"),
@@ -50,7 +51,7 @@ export const CORE_ACTIVITY_TYPES: readonly ActivityType[] = [
 	core("admin", "workspace.settings_changed"),
 	core("admin", "workspace.security_changed"),
 	email("email.sent", ["email.send"]),
-	email("email.received", undefined, MANY),
+	email("email.received", undefined, { description: "activity.describe.email.received" }),
 	email("email.forwarded"),
 	email("email.delivery_failed"),
 	email("email.deleted", ["email.delete", "email.sender_trash"], {
@@ -59,17 +60,17 @@ export const CORE_ACTIVITY_TYPES: readonly ActivityType[] = [
 		exclude: ['"source":"retention"'],
 	}),
 	email("email.spam_reported", ["email.spam_reported", "email.spam_feedback"], { match: { "email.spam_feedback": ['"classification":"spam"'] } }),
-	email("webhook.created"),
-	email("webhook.deleted"),
-	email("routing_rule.created"),
-	email("routing_rule.changed"),
-	email("routing_rule.deleted"),
 	email("import.started"),
+	email("webhook.created", undefined, { group: EMAIL_ADMIN_GROUP }),
+	email("webhook.deleted", undefined, { group: EMAIL_ADMIN_GROUP }),
+	email("routing_rule.created", undefined, { group: EMAIL_ADMIN_GROUP }),
+	email("routing_rule.changed", undefined, { group: EMAIL_ADMIN_GROUP }),
+	email("routing_rule.deleted", undefined, { group: EMAIL_ADMIN_GROUP }),
 	core("assistant", "ai.email_sent"),
 	core("assistant", "ai.items_deleted"),
 	core("assistant", "ai.settings_changed"),
 	core("assistant", "ai.agent_run"),
-	core("assistant", "ai.tool_called", undefined, MANY),
+	core("assistant", "ai.tool_called", undefined, { description: "activity.describe.ai.tool_called" }),
 	core("assistant", "ai.permission_granted"),
 ];
 
@@ -93,7 +94,7 @@ export function resolveActivityTypes(plugins: readonly ActivityPlugin[], emailAp
 			if (typeof type !== "string" || type.length > 100 || !TYPE_NAME.test(type) || typeof label !== "string" || !label) continue;
 			if (names.has(type) || ALWAYS_SHOWN_ACTIONS.includes(type) || typeOfAction(types, type)) continue;
 			names.add(type);
-			types.push({ type, label, description, group: plugin.id === emailAppId ? "email" : plugin.name, app: plugin.id, actions: [type] });
+			types.push({ type, label, description, group: plugin.id === emailAppId ? emailGroup(type) : plugin.name, app: plugin.id, actions: [type] });
 		}
 	}
 	return types;

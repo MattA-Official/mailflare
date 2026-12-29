@@ -23,10 +23,10 @@ test("reading email cannot be switched on", () => {
 	assert.equal(typeOfAction(CORE_ACTIVITY_TYPES, "email.read"), undefined);
 });
 
-test("frequent types say they add many entries, and every type has a unique name", () => {
+test("frequent types say what they log, and every type has a unique name", () => {
 	const names = CORE_ACTIVITY_TYPES.map((entry) => entry.type);
 	assert.equal(new Set(names).size, names.length);
-	const many = CORE_ACTIVITY_TYPES.filter((entry) => entry.description === "activity.switches.manyEntries").map((entry) => entry.type);
+	const many = CORE_ACTIVITY_TYPES.filter((entry) => entry.description === `activity.describe.${entry.type}`).map((entry) => entry.type);
 	assert.deepEqual(many.sort(), ["ai.tool_called", "email.received", "security.access_denied"]);
 	for (const type of ["security.two_factor_on", "account.suspended", "email.delivery_failed", "workspace.security_changed", "ai.agent_run"]) assert.ok(names.includes(type), type);
 });

@@ -1247,8 +1247,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `7e4001f` Let apps register activity types, each with its own switch (plugin SDK 1.4.0) (2026-12-29)
-<!-- upstream-ported: 7e4001f48786e9d6528e662050df0991d156996f -->
+Last ported upstream commit: `4ae7b58` Add text size, date and time format settings; default to light theme (2026-12-29)
+<!-- upstream-ported: 4ae7b5816cce9284c48cddf662ae17584f641c79 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
