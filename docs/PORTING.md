@@ -237,6 +237,12 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ## Deviations from upstream
 
+- (fork) Page layout follows upstream's (Matt, 2026-12-29): `AppPage` opens with a large `h1`, the description and the
+  page's actions at its right, a small title sticks to the top once it scrolls away, and admin pages have the settings
+  search in the top bar (`useAdminSearch`, `useSettingsFilter`; mark searchable blocks with `data-setting-block` or
+  `data-setting-section`). The column keeps the fork's widths (`max-w-3xl`, `wide` = `max-w-5xl`), not upstream's
+  1180px admin column. The admin menu takes upstream's order; the fork-only pages (Groups, Shared inboxes, Shared drives,
+  Apps, Plugins, System) sit where they fit.
 - (fork) Admin > Deliverability (upstream app-email 1.1) has no Resend and Amazon SES feed switches on its
   Blocking settings tab: the fork sends only through Cloudflare, so bounces come from delivery reports alone.
   The page lives in core (`app/pages/deliverability`) next to the other Email admin pages, and its charts are
@@ -725,18 +731,18 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
 
-- Admin layout and the domains page as a table with a page per domain (`0b1ccab`, `67d5f75`, `f30b545`), including
-  the tidier setup page. The plugin hook that attaches a Worker hostname is ported.
+- The tidier domain setup page (`f30b545`). The domains list with a page per domain is done (`app/pages/domains/[domain].vue`).
+  The plugin hook that attaches a Worker hostname is ported.
 - Apps owning their settings screens (`8e53281`): admin and user settings menus built from each app's
   `mailflare.app.settings`, and the split of core pages into thin entries. The fork's apps keep their own screens
   (`AppScreen<App><Screen>`); `/api/apps` now also returns `on`, the apps the installation has on.
 - The delivery activity view (`9704670`): its API is ported (`/api/webhooks/events`).
-- Settings navigation and admin page layout (`4277d1b`).
+- Settings navigation (`4277d1b`); the admin page layout is done.
 
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
 
-- Admin pages rework (`0e89308`): sticky page titles and primary actions, admin column, update banner, menu styling
-  (the Updates views themselves are not ported, see below). Toolbar menus keeping items at the end (`a353866`).
+- Admin pages rework (`0e89308`): the update banner (the Updates views themselves are not ported, see below). Sticky
+  page titles, primary actions beside the title and the admin menu order are done in `AppPage` and `NavAdmin`. Toolbar menus keeping items at the end (`a353866`).
 - Email 1.0.3 and 1.0.4 (`7927f97`, `64a1b3c`, `275601e`, `34d60d5`, `e745634`): reading layout menu with a stacked
   list-above-reader split, label menu, folder items below Show original with icons, the open folder shown in the
   search box, no Trash count, the tidier sender line, and the bulk bar sharing the reader toolbar's row (a selection
@@ -776,8 +782,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
   monthly by weekday, ends never/on/after) in a dialog. The fork's editor already sets interval and
   monthly mode inline and now has the end options inline; rules made in another app show as "Custom
   repeat" and are kept, but cannot be edited here.
-- Admin settings search and the unified top header (6e77ea71): a search box filtering admin settings
-  cards (`admin-search-utils.ts`, `use-settings-filter.ts`).
 - Starred and label view fixes, assistant toggle and composer bar (790bcb80), and the inbox start-up and
   note preview request reductions (6465bbe5): React-side changes to check against the Vue pages.
 

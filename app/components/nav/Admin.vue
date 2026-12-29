@@ -2,6 +2,7 @@
 // The admin sidebar, ported from legacy/src/components/admin-nav.tsx. Links are hidden by permission;
 // the pages enforce access themselves. The licences page is not ported.
 import type { TranslationKey } from '#lib/i18n/types'
+import { matchesAdminSearch } from '~/utils/admin/admin-search'
 
 type Permission = 'primary' | 'domains' | 'users' | 'sharedInboxes'
 type AdminLink = { href: string, labelKey: TranslationKey, icon: string, permission?: Permission, app?: string }
@@ -10,7 +11,18 @@ defineProps<{ collapsed?: boolean }>()
 
 // `id` names a section for its remembered open state; it is not shown.
 const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[] = [
-  { links: [{ href: '/admin', labelKey: 'admin.nav.overview', icon: 'i-lucide-settings' }] },
+  // Upstream's order: core pages first, then each app's admin pages, then administration.
+  {
+    links: [
+      { href: '/admin', labelKey: 'admin.nav.overview', icon: 'i-lucide-house' },
+      { href: '/general', labelKey: 'admin.nav.general', icon: 'i-lucide-settings', permission: 'primary' },
+      { href: '/accounts', labelKey: 'admin.nav.accounts', icon: 'i-lucide-users' },
+      // Fork-only: groups of accounts that shared inboxes can be given to.
+      { href: '/groups', labelKey: 'admin.nav.groups', icon: 'i-lucide-network' },
+      { href: '/domains', labelKey: 'admin.nav.domains', icon: 'i-lucide-globe', permission: 'domains' },
+      { href: '/api-keys', labelKey: 'admin.nav.apiKeys', icon: 'i-lucide-key-round', permission: 'primary' },
+    ],
+  },
   {
     id: 'Email',
     labelKey: 'admin.nav.email',
@@ -18,7 +30,6 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
       { href: '/mailboxes', labelKey: 'admin.nav.mailboxes', icon: 'i-lucide-mail', app: 'app-email' },
       // Fork-only: every shared inbox, for admins who manage them.
       { href: '/shared-inboxes', labelKey: 'admin.nav.sharedInboxes', icon: 'i-lucide-inbox', permission: 'sharedInboxes', app: 'app-email' },
-      { href: '/domains', labelKey: 'admin.nav.domains', icon: 'i-lucide-globe', permission: 'domains' },
       { href: '/deliverability', labelKey: 'admin.nav.deliverability', icon: 'i-lucide-shield-alert', permission: 'domains', app: 'app-email' },
       { href: '/routing', labelKey: 'admin.nav.routing', icon: 'i-lucide-route', permission: 'domains' },
       { href: '/webhooks', labelKey: 'admin.nav.webhooks', icon: 'i-lucide-webhook', permission: 'primary' },
@@ -26,29 +37,26 @@ const sections: { id?: string, labelKey?: TranslationKey, links: AdminLink[] }[]
     ],
   },
   {
-    id: 'Administration',
-    labelKey: 'admin.nav.administration',
+    id: 'Drive',
+    labelKey: 'account.drive',
     links: [
-      { href: '/api-keys', labelKey: 'admin.nav.apiKeys', icon: 'i-lucide-key-round', permission: 'primary' },
-      // Fork-only: apps that sign in through Mailflare (OIDC provider).
-      { href: '/apps', labelKey: 'admin.nav.apps', icon: 'i-lucide-app-window', permission: 'primary' },
-      { href: '/general', labelKey: 'admin.nav.general', icon: 'i-lucide-settings', permission: 'primary' },
-      { href: '/agent', labelKey: 'admin.nav.agent', icon: 'i-lucide-bot', permission: 'primary' },
-      { href: '/accounts', labelKey: 'admin.nav.accounts', icon: 'i-lucide-users' },
-      // Fork-only: groups of accounts that shared inboxes can be given to.
-      { href: '/groups', labelKey: 'admin.nav.groups', icon: 'i-lucide-network' },
       // Fork-only: every shared drive, for admins who manage users.
-      { href: '/shared-drives', labelKey: 'admin.nav.sharedDrives', icon: 'i-lucide-hard-drive', permission: 'users' },
-      { href: '/activity', labelKey: 'admin.nav.activity', icon: 'i-lucide-activity', permission: 'primary' },
-      { href: '/backups', labelKey: 'admin.nav.backups', icon: 'i-lucide-database-backup', permission: 'primary' },
-      { href: '/plugins', labelKey: 'admin.nav.plugins', icon: 'i-lucide-puzzle', permission: 'primary' },
-      { href: '/system', labelKey: 'admin.nav.system', icon: 'i-lucide-activity-square', permission: 'primary' },
+      { href: '/shared-drives', labelKey: 'admin.nav.sharedDrives', icon: 'i-lucide-hard-drive', permission: 'users', app: 'app-drive' },
     ],
   },
   {
-    id: 'Product',
-    labelKey: 'admin.nav.product',
-    links: [{ href: '/branding', labelKey: 'admin.nav.branding', icon: 'i-lucide-palette', permission: 'primary' }],
+    id: 'Administration',
+    labelKey: 'admin.nav.administration',
+    links: [
+      { href: '/agent', labelKey: 'admin.nav.agent', icon: 'i-lucide-sparkles', permission: 'primary' },
+      // Fork-only: apps that sign in through Mailflare (OIDC provider).
+      { href: '/apps', labelKey: 'admin.nav.apps', icon: 'i-lucide-app-window', permission: 'primary' },
+      { href: '/plugins', labelKey: 'admin.nav.plugins', icon: 'i-lucide-puzzle', permission: 'primary' },
+      { href: '/system', labelKey: 'admin.nav.system', icon: 'i-lucide-activity-square', permission: 'primary' },
+      { href: '/activity', labelKey: 'admin.nav.activity', icon: 'i-lucide-activity', permission: 'primary' },
+      { href: '/backups', labelKey: 'admin.nav.backups', icon: 'i-lucide-database', permission: 'primary' },
+      { href: '/branding', labelKey: 'admin.nav.branding', icon: 'i-lucide-palette', permission: 'primary' },
+    ],
   },
 ]
 
@@ -71,8 +79,13 @@ function canSee(link: AdminLink): boolean {
   return current.isPrimaryAdmin || current.canManageUsers
 }
 
+// The admin search in the top bar narrows the menu to pages whose name or wording mentions it.
+const query = useAdminSearch()
 const visibleSections = computed(() => sections
-  .map(section => ({ ...section, links: section.links.filter(canSee) }))
+  .map((section) => {
+    const sectionLabel = section.labelKey ? t(section.labelKey) : ''
+    return { ...section, links: section.links.filter(link => canSee(link) && matchesAdminSearch(query.value, link.href, [t(link.labelKey), sectionLabel], t)) }
+  })
   .filter(section => section.links.length > 0))
 </script>
 

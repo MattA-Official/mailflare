@@ -4,7 +4,7 @@ defineProps<{ title: string, description?: string, error?: string | null }>()
 </script>
 
 <template>
-  <div>
+  <div data-setting-block>
     <div class="flex items-start gap-3 rounded-xl bg-elevated/50 p-4">
       <div class="flex-1">
         <p class="text-sm font-medium text-highlighted">{{ title }}</p>

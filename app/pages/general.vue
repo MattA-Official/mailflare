@@ -122,7 +122,7 @@ function onDavContacts(checked: boolean) {
 
 <template>
   <AdminSystemPage id="general" :title="t('general.title')" :description="t('general.description')">
-    <UCard>
+    <UCard data-setting-section>
       <template #header>
         <h2 class="font-semibold text-highlighted">
           {{ t('general.attachments') }}
@@ -154,7 +154,7 @@ function onDavContacts(checked: boolean) {
         </SettingsMailSettingRow>
       </div>
     </UCard>
-    <UCard>
+    <UCard data-setting-section>
       <template #header>
         <h2 class="font-semibold text-highlighted">
           {{ t('general.drive') }}
@@ -172,7 +172,7 @@ function onDavContacts(checked: boolean) {
         </SettingsMailSettingRow>
       </div>
     </UCard>
-    <UCard>
+    <UCard data-setting-section>
       <template #header>
         <h2 class="font-semibold text-highlighted">
           {{ t('general.dav') }}
