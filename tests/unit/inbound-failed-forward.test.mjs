@@ -18,7 +18,8 @@ await build({
 		contents: `
 			export { SqliteDatabase } from "./tests/unit/helpers/sqlite-database.mjs";
 			export { applyMigrations } from "./tests/unit/helpers/migrate.mjs";
-			export { processInboundMessage } from "./server/lib/email/inbound.ts";
+			export { intakeIncomingMail } from "./packages/plugin-app-email/src/system/lib/incoming/intake.ts";
+			export { processInboundMessage } from "./packages/plugin-app-email/src/system/lib/incoming/process.ts";
 		`,
 		resolveDir: root,
 		sourcefile: "failed-forward-entry.ts",

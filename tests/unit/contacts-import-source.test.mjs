@@ -14,7 +14,7 @@ await build({
 			export { SqliteDatabase } from "./tests/unit/helpers/sqlite-database.mjs";
 			export { applyMigrations } from "./tests/unit/helpers/migrate.mjs";
 			export { getDb } from "./server/db/index.ts";
-			export { analyzeSpam } from "./server/lib/spam/engine.ts";
+			export { analyzeSpam } from "./packages/plugin-email-spamlite/src/engine.ts";
 			export { unfamiliarRecipients } from "./server/lib/agent/approvals/utils.ts";
 			export { upsertContactFromAddress, upsertContactsFromAddresses } from "./server/lib/contacts/service.ts";
 			export { getPartyDisplayName } from "./server/lib/contacts/utils.ts";

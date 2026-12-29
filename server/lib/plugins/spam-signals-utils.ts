@@ -65,7 +65,7 @@ export async function runSpamSignalHook(
 	const outcomes = await runHook(allowed, HOOK, {
 		context,
 		// Each plugin gets its own copy.
-		event: () => ({ ...event, attachments: event.attachments.map((attachment) => ({ ...attachment })) }),
+		event: () => ({ ...event, ...(event.sender ? { sender: { ...event.sender } } : {}), attachments: event.attachments.map((attachment) => ({ ...attachment })) }),
 		onError: (pluginId, _hook, error) => onError(pluginId, error),
 	});
 	return outcomes.flatMap(({ pluginId, result }) => {
