@@ -707,6 +707,18 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
+### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
+
+- Admin layout and the domains page as a table with a page per domain (`0b1ccab`, `67d5f75`, `f30b545`), including
+  the tidier setup page. The plugin hook that attaches a Worker hostname is ported.
+- Apps owning their settings screens (`8e53281`): admin and user settings menus built from each app's
+  `mailflare.app.settings`, and the split of core pages into thin entries. The fork's apps keep their own screens
+  (`AppScreen<App><Screen>`); `/api/apps` now also returns `on`, the apps the installation has on.
+- The simpler Deliverability page (`f1feb24`, `9704670`): daily sending chart, the manual block form and the delivery
+  activity view. Their APIs are ported (`/api/deliverability/[domainId]/sending`, `POST .../suppressions`,
+  `/api/webhooks/events`).
+- Settings navigation and admin page layout (`4277d1b`).
+
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
 
 - Admin pages rework (`0e89308`): sticky page titles and primary actions, admin column, update banner, menu styling
@@ -1114,6 +1126,22 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
 - README, CLAUDE.md, docs, Docker, Vercel and upstream's move notes (`f9f2a70`, `b60bb38` apart from the footer
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
+
+### Upstream 6bd59fe..7da7304 (0.6.6)
+
+Ported: the plugin hook that attaches a Worker hostname (`domainHosts`, `#lib/domains/worker-host`; the fork is
+always on Workers, so only API credentials decide), spam signals from plugins (`email:spamSignals`, plugin SDK 1.1.0),
+`/api/apps` returning the apps the installation has on, daily sending stats with manual blocking (migration
+`0125_delivery_daily_stats`, in the backup lists; counting does nothing until it is applied) and the webhook events
+API, and translations. Left out:
+
+- Moving plugins from `packages/` to `extensions/` (`f03b0d9`): the fork keeps `packages/plugin-*`. `port.mjs` and
+  `port-test.mjs` map `extensions/plugin-*` and upstream's `src/plugins/sdk/` back to `packages/`.
+- The S3 storage plugin and the reworked Updates views (`f03b0d9`): R2 only, and no plugin store or Updates pages.
+- The self-hosted server bundle fix (`efb6473`): no Node runtime.
+- The root version: upstream went 0.6.5 to 0.6.6, still below the fork's 0.7.0.
+- This port stops before `9d3fb5e`: that commit (`9d3fb5e`) moves mail receiving into the Email app and spam filtering
+  into the spamlite and spamml plugins, so it is ported together with the Email 1.1 release.
 
 ### Upstream 9be9f9e..6bd59fe and the 21 December app releases
 
