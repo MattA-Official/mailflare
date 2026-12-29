@@ -2607,6 +2607,7 @@
 	"mcp.settings.editTitle": "Edit {name}",
 	"mcp.settings.saveChanges": "Save changes",
 	"mcp.settings.keepSecret": "Leave empty to keep the saved token.",
+	"mcp.settings.servers": "MCP servers",
 	"agent.tool.get_email.running": "Reading email...",
 	"agent.tool.get_email.completed": "Read email",
 	"agent.tool.get_email.description": "Read an email and its attachment details.",

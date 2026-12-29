@@ -22,10 +22,11 @@ const general: CoreItem[] = [
     value: 'credentials',
     labelKey: 'settings.nav.credentials',
     icon: 'i-lucide-shield-check',
-    search: ['settingsPage.security.', 'devices.', 'apiKeys.', 'appPasswords.', 'settingsPage.appPasswords.', 'emailClients.'],
+    search: ['settingsPage.security.', 'devices.', 'apiKeys.', 'appPasswords.', 'settingsPage.appPasswords.', 'emailClients.', 'mcp.'],
     children: [
       { id: 'api-keys', labelKey: 'settings.nav.apiKeys' },
       { id: 'app-passwords', labelKey: 'settings.nav.appPasswords' },
+      { id: 'mcp', labelKey: 'settings.nav.mcpCredentials' },
       { id: 'devices', labelKey: 'settings.nav.devices' },
     ],
   },
