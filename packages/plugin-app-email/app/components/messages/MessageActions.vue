@@ -26,6 +26,8 @@ import type { ReplyableMessage } from '~/utils/messages/types'
 import { requestUnsubscribe } from '~/utils/messages/unsubscribe-utils'
 import { useConversationNotes } from '~/composables/messages/useConversationNotes'
 import { useReplyActions } from '~/composables/messages/useReplyActions'
+import { usePromotionMove } from '~/composables/messages/usePromotionMove'
+import { canMoveCategory, moveLeavesFolder, moveTargetFor, readerFolderOf } from '#lib/promotions/move-utils'
 
 const props = withDefaults(defineProps<{
   messageId: string
@@ -45,7 +47,11 @@ const props = withDefaults(defineProps<{
   /** Needed by Forward, which quotes the original header block. */
   messageMeta?: Pick<Message, 'id' | 'subject' | 'createdAt'>
   bodyHtml?: string | null
-}>(), { unsubscribeUrl: null, subject: null, bodyText: null, ownAddress: null, ownAddresses: () => [], message: undefined, messageMeta: undefined, bodyHtml: null })
+  /** `promotions`, `primary` or null, for "Move to Promotions / Inbox". */
+  category?: string | null
+  /** The normalised sender address, for the "Always for <sender>" offer. */
+  senderKey?: string | null
+}>(), { category: null, senderKey: null, unsubscribeUrl: null, subject: null, bodyText: null, ownAddress: null, ownAddresses: () => [], message: undefined, messageMeta: undefined, bodyHtml: null })
 
 const emit = defineEmits<{ 'update:read': [read: boolean] }>()
 
@@ -311,6 +317,33 @@ onMounted(() => {
 onBeforeUnmount(() => observer?.disconnect())
 watch(() => inlineActions.value.map(action => action.id).join(','), () => nextTick(updateVisibleCount), { immediate: true })
 
+// "Move to Promotions / Inbox" exists only where Promotions is on and the user has full access; off mailboxes see no change.
+const route = useRoute()
+const { selectedMailbox, mailboxes, isLoading: mailboxesLoading } = useSelectedMailbox()
+const { counts } = useMessageCounts(() => selectedMailbox.value?.id, () => !mailboxesLoading.value)
+const { moveMessagesToCategory } = usePromotionMove()
+const promotionMode = computed(() => (props.mailboxId ? counts.value.promotionModes?.[props.mailboxId] : undefined))
+const readerFolder = computed(() => readerFolderOf(route.path))
+const canMoveToCategory = computed(() => !!props.mailboxId && readerFolder.value !== 'other' && canMoveCategory({
+  mode: promotionMode.value,
+  permission: mailboxes.value.find(mailbox => mailbox.id === props.mailboxId)?.permission,
+  direction: props.direction,
+  status: props.status,
+}))
+const categoryTarget = computed(() => moveTargetFor(props.category))
+
+async function onMoveCategory() {
+  const target = categoryTarget.value
+  pendingAction.value = 'category'
+  try {
+    const summary = await moveMessagesToCategory({ messageIds: [props.messageId], target, mailboxId: props.mailboxId, senderAddress: props.senderKey })
+    if (summary.moved > 0 && moveLeavesFolder(readerFolder.value, target, promotionMode.value)) await router.push(autoAdvance() ?? listHref.value)
+  }
+  finally {
+    pendingAction.value = null
+  }
+}
+
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   const { direction, status, unsubscribeUrl } = props
   const groups: DropdownMenuItem[][] = []
@@ -319,6 +352,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   }
   const sender: DropdownMenuItem[] = []
   if (direction === 'inbound' && status === 'received') sender.push({ label: t('common.snooze'), icon: 'i-lucide-clock', onSelect: () => { snoozeOpen.value = true } })
+  if (canMoveToCategory.value) {
+    const toInbox = categoryTarget.value === 'inbox'
+    sender.push({ label: toInbox ? t('promotions.move.toInbox') : t('promotions.move.toPromotions'), icon: toInbox ? 'i-lucide-inbox' : 'i-lucide-tag', disabled: disabled.value, onSelect: () => void onMoveCategory() })
+  }
   if (direction === 'inbound') {
     sender.push({ label: t('actions.unsubscribe'), icon: 'i-lucide-bell-off', disabled: !unsubscribeUrl && status === 'trash', onSelect: () => void onUnsubscribe() })
     if (unsubscribeUrl) sender.push({ label: t('actions.unsubscribeDeleteAll'), icon: 'i-lucide-ban', disabled: status === 'trash' || status === 'spam', onSelect: () => void onUnsubscribeDeleteAll() })

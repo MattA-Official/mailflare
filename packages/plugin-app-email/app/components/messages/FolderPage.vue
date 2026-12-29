@@ -4,6 +4,7 @@
 // beside the reader; otherwise it fills the page.
 import { alertDialog, confirmDestructive } from '~/utils/confirm-dialog'
 import { useMediaQuery } from '@vueuse/core'
+import { canMoveCategory } from '#lib/promotions/move-utils'
 import { hasActivePromotions, mergeUnreadDeltas, negateUnreadDeltas, unreadDeltas, type UnreadDeltas } from '#lib/promotions/ui-utils'
 import type { BulkMessageAction } from '#handlers/api/messages/bulk/types'
 import {
@@ -41,7 +42,7 @@ const props = withDefaults(defineProps<{
 const { t } = useLanguage()
 const settingsLink = useSettingsLink()
 const title = computed(() => (props.config.titleKey ? t(props.config.titleKey) : props.config.title))
-const { selectedMailbox, isLoading: mailboxesLoading } = useSelectedMailbox()
+const { selectedMailbox, mailboxes: accessibleMailboxes, isLoading: mailboxesLoading } = useSelectedMailbox()
 const { query } = useMailSearch()
 const isMobile = useMediaQuery('(max-width: 767px)')
 const isDesktop = useMediaQuery('(min-width: 1024px)')
@@ -86,6 +87,15 @@ const { messages, isLoading, total, limit } = useMessages(
   () => props.config.folderId,
 )
 const { counts, isLoading: countsLoading } = useMessageCounts(() => selectedMailbox.value?.id, () => !mailboxesLoading.value)
+// Only received mail in Inbox or Promotions moves between them, in mailboxes with Promotions on that the user manages.
+function canMovePromotions(message: Message) {
+  return (props.config.folder === 'promotions' || (props.config.folder === 'inbox' && !props.config.folderId)) && canMoveCategory({
+    mode: counts.value.promotionModes?.[message.mailboxId ?? ''],
+    permission: accessibleMailboxes.value.find(mailbox => mailbox.id === message.mailboxId)?.permission,
+    direction: message.direction,
+    status: message.status,
+  })
+}
 // Promotions with every mailbox off is empty by design; say so and point at the setting.
 const promotionsOff = computed(() => props.config.folder === 'promotions' && !mailboxesLoading.value && !countsLoading.value && !hasActivePromotions(counts.value.promotionModes))
 const hasActiveFilters = computed(() => !!query.value.trim())
@@ -449,6 +459,7 @@ function dragIdsFor(messageId: string) {
           :on-message-action="onRowAction"
           :show-compact-row-actions="compactRowActions"
           :promotion-mode="counts.promotionModes?.[message.mailboxId ?? '']"
+          :can-move-promotions="canMovePromotions(message)"
           @snooze-change="onSnoozeChange"
           @opening="rangeAnchor = message.id; markMessageOpening(message.id)"
           @selected-change="updateSelectedMessage"

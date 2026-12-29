@@ -2,10 +2,11 @@
 // One row of a folder list, in the full-width or the compact (split view and phone) layout.
 // Ported from MessageListRow in message-folder-page.tsx.
 import { setMessageDragData } from '#lib/messages/drag-utils'
-import { showsPromotionChip } from '#lib/promotions/move-utils'
+import { moveTargetFor, showsPromotionChip } from '#lib/promotions/move-utils'
 import { negateUnreadDeltas, unreadDeltas } from '#lib/promotions/ui-utils'
 import { formatScheduledSendTime } from '~/utils/compose/schedule-send-utils'
 import { useMessageNavigation } from '~/composables/messages/useMessageNavigation'
+import { usePromotionMove } from '~/composables/messages/usePromotionMove'
 import { rememberOpenedUnreadMessage } from '~/utils/messages/detail-navigation-utils'
 import {
   formatMessageListTimestamp,
@@ -34,7 +35,9 @@ const props = withDefaults(defineProps<{
   showCompactRowActions?: boolean
   /** The mailbox's Promotions mode, from the counts; undefined when it is off. */
   promotionMode?: 'show' | 'separate'
-}>(), { promotionMode: undefined, active: false, opening: false, compact: false, currentAccountName: undefined, showCompactRowActions: false })
+  /** The row offers "Move to Promotions / Inbox". */
+  canMovePromotions?: boolean
+}>(), { promotionMode: undefined, canMovePromotions: false, active: false, opening: false, compact: false, currentAccountName: undefined, showCompactRowActions: false })
 
 const emit = defineEmits<{
   /** `range`: a shift-click, which selects every row back to the last one opened or ticked. */
@@ -70,6 +73,12 @@ const isDraft = computed(() => props.config.folder === 'drafts')
 const navigation = useMessageNavigation(() => href.value, () => rowMessage.value)
 const rowDeltas = (flip: number) => unreadDeltas({ folder: props.config.folder, folderId: props.config.folderId, mode: props.promotionMode, category: props.message.category }, flip)
 const promotionChip = computed(() => showsPromotionChip({ folder: props.config.folder, folderId: props.config.folderId, mode: props.promotionMode, category: props.message.category }))
+const { moveMessagesToCategory } = usePromotionMove()
+const promotionTarget = computed(() => (props.canMovePromotions ? moveTargetFor(props.message.category) : undefined))
+function moveToCategory() {
+  if (!promotionTarget.value) return
+  void moveMessagesToCategory({ messageIds: props.message.threadMessageIds ?? [props.message.id], target: promotionTarget.value, mailboxId: props.message.mailboxId, senderAddress: props.message.senderAddress })
+}
 const swipeable = computed(() => props.compact && (props.config.folder === 'inbox' || props.config.folder === 'snoozed') && props.message.direction === 'inbound')
 const showRowActions = computed(() => ['inbox', 'promotions', 'snoozed', 'archived', 'spam', 'trash'].includes(props.config.folder) && props.message.direction === 'inbound')
 const starrable = computed(() => props.config.folder === 'inbox' && props.message.direction === 'inbound')
@@ -230,6 +239,8 @@ const swipeEnd = computed(() => ({
         :folder-id="config.folderId"
         compact
         :active="active || opening"
+        :promotion-target="promotionTarget"
+        @promotion-move="moveToCategory"
         @action="(action) => void runRowAction(action).catch(() => undefined)"
         @snooze-change="(id, snoozed) => emit('snoozeChange', id, snoozed)"
       />
@@ -288,6 +299,8 @@ const swipeEnd = computed(() => ({
       :folder-id="config.folderId"
       compact
       :active="active || opening"
+      :promotion-target="promotionTarget"
+      @promotion-move="moveToCategory"
       @action="(action) => void runRowAction(action).catch(() => undefined)"
       @snooze-change="(id, snoozed) => emit('snoozeChange', id, snoozed)"
     />
@@ -366,6 +379,8 @@ const swipeEnd = computed(() => ({
       :message="rowMessage"
       :folder="config.folder"
       :folder-id="config.folderId"
+      :promotion-target="promotionTarget"
+      @promotion-move="moveToCategory"
       @action="(action) => void runRowAction(action).catch(() => undefined)"
       @snooze-change="(id, snoozed) => emit('snoozeChange', id, snoozed)"
     />

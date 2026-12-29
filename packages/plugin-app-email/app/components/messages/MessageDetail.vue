@@ -239,6 +239,8 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
               :message="message"
               :message-meta="message"
               :body-html="body?.htmlBody"
+              :category="message.category"
+              :sender-key="message.senderAddress"
               @update:read="setRead"
             />
             <MessagesDetailNavigation :message-id="message.id" :unread="message.direction === 'inbound' && !message.read" />

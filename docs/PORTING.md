@@ -816,8 +816,8 @@ endpoints work without them. Util modules already ported are listed so the scree
 - Settings > Import, Google Takeout cards for Calendar, Contacts and Drive (a8f6cab, 5a1466a,
   546c8ae) and the shared `takeout-data-import`. Utils: `app/utils/settings/mail/takeout-*-card.ts`,
   types in `app/types/settings/takeout-cards.ts`; `uploadDriveSource` in `packages/plugin-app-drive/app/utils/drive/drive-upload.ts`.
-- Promotions (8e606ef): the Subscriptions page, "move to Promotions/Inbox" in the message actions and
-  row actions with its toast (`promotion-toast`). The folder, its counts, the chip and settings are done.
+- Promotions (8e606ef): the Subscriptions page. The folder, its counts, the chip, settings and "Move to
+  Promotions/Inbox" (row actions, reader menu, toast as a Nuxt UI toast in `usePromotionMove`) are done.
 - Message list and details revamp with folder editing (06ffa4a): list pages, skeleton, windowed list,
   details panel, empty pane, reading header button, folder editing in the nav.
 
