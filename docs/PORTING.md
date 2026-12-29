@@ -1258,7 +1258,7 @@ Since 0.7.0 each upstream plugin lives in its own repository, `coworkinc/plugin-
 the last commit of that repository whose changes are here. A repository's first commit ("moved from Mailflare")
 is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
 
-<!-- plugin-ported: app-booking 93adb1e09b301cc90d7323f44ff86b6648a665ea -->
+<!-- plugin-ported: app-booking 73d8b3d3a1e529e707a2d881d5f369a391560e2a -->
 <!-- plugin-ported: app-calendar baa47381b919ad739eee65e5f67ba7a44ad6a222 -->
 <!-- plugin-ported: app-calls f5087db3e9ff6975592c470a5e85e2e64ed1880c -->
 <!-- plugin-ported: app-contacts cde8586c86ec4cc2d25ede0f73e39d60cc9313b3 -->

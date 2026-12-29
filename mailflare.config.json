@@ -1,7 +1,7 @@
 {
 	"entry": "app-email",
 	"plugins": {
-		"app-booking": "1.0.2",
+		"app-booking": "1.1.0",
 		"app-calendar": "1.1.1",
 		"app-calls": "1.0.2",
 		"app-contacts": "1.1.0",

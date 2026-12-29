@@ -14,6 +14,7 @@ import { calendarAccessError } from "@mailflare/plugin-sdk/host/lib/calendar/api
 import { ConfirmationTemplatesUnavailableError, saveConfirmationTemplate, withConfirmationTemplates } from "../../system/lib/booking/confirmation-templates";
 import { parseConfirmationTemplateInput } from "../../system/lib/booking/confirmation-utils";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 async function getHandler(request: Request) {
 	const env = getEnv();
@@ -60,6 +61,7 @@ async function postHandler(request: Request) {
 			}
 		}
 		const [saved] = await withConfirmationTemplates(db, [event]);
+		await recordActivity(env, { type: "booking.page_created", actorUserId: user.id, metadata: { eventId: event.id }, request });
 		return NextResponse.json({ event: saved });
 	} catch (error) {
 		if (isUniqueConstraintError(error)) return NextResponse.json({ error: "This event link is already in use." }, { status: 409 });

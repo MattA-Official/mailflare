@@ -6,6 +6,7 @@ import { calendarService } from "../../../system/lib/booking/calendar-service";
 import { cancelReservation, listReservations } from "../../../system/lib/booking/reservations";
 import { calendarAccessError } from "@mailflare/plugin-sdk/host/lib/calendar/api-auth";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 /** The host's own bookings: who booked, when, and the status. */
 async function getHandler(request: Request) {
@@ -42,6 +43,7 @@ async function deleteHandler(request: Request) {
 	if (!id) return NextResponse.json({ error: "Missing booking id" }, { status: 400 });
 	const row = await cancelReservation(env, user.id, id);
 	if (!row) return NextResponse.json({ error: "Booking not found" }, { status: 404 });
+	await recordActivity(env, { type: "booking.cancelled", actorUserId: user.id, metadata: { bookingId: id }, request });
 	const calendar = await calendarService(env);
 	if (calendar?.cancelBookedEvents) {
 		const hostRows = await listReservations(env, user.id, 1000);

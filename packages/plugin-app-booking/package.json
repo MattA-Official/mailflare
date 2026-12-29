@@ -1,6 +1,6 @@
 {
 	"name": "@mailflare/plugin-app-booking",
-	"version": "1.0.2",
+	"version": "1.1.0",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -40,7 +40,7 @@
 				"/c"
 			]
 		},
-		"sdk": "^1.0.0",
+		"sdk": "^1.4.0",
 		"isolated": true
 	},
 	"dependencies": {
