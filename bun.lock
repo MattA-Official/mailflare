@@ -104,7 +104,7 @@
     },
     "packages/plugin-app-email": {
       "name": "@mailflare/plugin-app-email",
-      "version": "1.0.4",
+      "version": "1.1.0",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
@@ -131,6 +131,14 @@
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
+    "packages/plugin-email-spamlite": {
+      "name": "@mailflare/plugin-email-spamlite",
+      "version": "0.1.0",
+      "dependencies": {
+        "@mailflare/plugin-sdk": "workspace:*",
+        "drizzle-orm": "1.0.0-rc.5",
+      },
+    },
     "packages/plugin-email-tracking": {
       "name": "@mailflare/plugin-email-tracking",
       "version": "1.0.1",
@@ -147,7 +155,7 @@
     },
     "packages/plugin-sdk": {
       "name": "@mailflare/plugin-sdk",
-      "version": "1.0.0",
+      "version": "1.3.0",
     },
   },
   "trustedDependencies": [
@@ -504,6 +512,8 @@
     "@mailflare/plugin-calls-cloudflare": ["@mailflare/plugin-calls-cloudflare@workspace:packages/plugin-calls-cloudflare"],
 
     "@mailflare/plugin-email-notes": ["@mailflare/plugin-email-notes@workspace:packages/plugin-email-notes"],
+
+    "@mailflare/plugin-email-spamlite": ["@mailflare/plugin-email-spamlite@workspace:packages/plugin-email-spamlite"],
 
     "@mailflare/plugin-email-tracking": ["@mailflare/plugin-email-tracking@workspace:packages/plugin-email-tracking"],
 

@@ -13,6 +13,12 @@ export function definePlugin(plugin: PluginDefinition): PluginDefinition {
 	if (plugin.hooks?.["email:spamSignals"] && !plugin.capabilities.includes("messages:content")) {
 		throw new Error(`Plugin ${plugin.id}: email:spamSignals needs the messages:content capability`);
 	}
+	if (plugin.hooks?.["email:spamFeedback"] && !plugin.capabilities.includes("messages:content")) {
+		throw new Error(`Plugin ${plugin.id}: email:spamFeedback needs the messages:content capability`);
+	}
+	if (plugin.hooks?.["email:spamEngine"] && !plugin.capabilities.includes("messages:content")) {
+		throw new Error(`Plugin ${plugin.id}: email:spamEngine needs the messages:content capability`);
+	}
 	return plugin;
 }
 

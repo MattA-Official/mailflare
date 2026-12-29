@@ -14,9 +14,9 @@ await build({
 	stdin: {
 		contents: [
 			`export { analyzeAuthentication } from "./server/lib/spam/analyzers/authentication";`,
-			`export { analyzeImpersonation } from "./server/lib/spam/analyzers/impersonation";`,
+			`export { analyzeImpersonation } from "./packages/plugin-email-spamlite/src/analyzers/impersonation";`,
 			`export { extractSenderIp, isLookalikeDomain, registrableDomain } from "./server/lib/spam/domain-utils";`,
-			`export { ExternalSpamIntelligenceProvider } from "./server/lib/spam/providers/external";`,
+			`export { ExternalSpamIntelligenceProvider } from "./packages/plugin-email-spamlite/src/providers/external";`,
 			`export { readSesTrace } from "./server/lib/email/provider-trace";`,
 			`export { getSpamIntelligenceConfig } from "./server/lib/spam/settings";`,
 			`export { formatBrandLines, parseBrandLines } from "./app/utils/admin/email/spam-filter.ts";`,

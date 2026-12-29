@@ -6,6 +6,7 @@ import { deleteDriveItems, getDriveItem, getDriveRole, toDriveItemDtos } from "@
 import { canEditDrive, normalizeDriveName } from "@mailflare/plugin-sdk/host/lib/drive/utils";
 import type { DriveItemParams } from "./types";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 /** Rename, move to trash or restore. */
 async function patchHandler(request: Request, { params }: DriveItemParams) {
@@ -29,6 +30,12 @@ async function patchHandler(request: Request, { params }: DriveItemParams) {
 	}
 	if (typeof body.trashed === "boolean") patch.trashedAt = body.trashed ? new Date() : null;
 	await db.update(driveItems).set(patch).where(eq(driveItems.id, id));
+	const changed = [
+		patch.name !== undefined && patch.name !== item.name && "drive.renamed",
+		body.trashed === true && !item.trashedAt && "drive.trashed",
+		restoring && "drive.restored",
+	].filter((type): type is string => !!type);
+	for (const type of changed) await recordActivity(auth.env, { type, actorUserId: user.id, metadata: { itemId: id, kind: item.kind }, request });
 	const [updated] = await toDriveItemDtos(db, [{ ...item, ...patch } as typeof item], user.id, () => role!);
 	return NextResponse.json({ item: updated });
 }
@@ -44,6 +51,7 @@ async function deleteHandler(request: Request, { params }: DriveItemParams) {
 	if (!item || (await getDriveRole(db, user.id, item, true)) !== "owner") return NextResponse.json({ error: "Not found" }, { status: 404 });
 	if (!item.trashedAt) return NextResponse.json({ error: "Move the item to trash first" }, { status: 409 });
 	await deleteDriveItems(env, [item]);
+	await recordActivity(env, { type: "drive.file_deleted", actorUserId: user.id, metadata: { fileName: item.name, itemId: id }, request });
 	return NextResponse.json({ ok: true });
 }
 

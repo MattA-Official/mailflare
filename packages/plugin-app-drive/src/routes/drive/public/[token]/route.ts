@@ -1,3 +1,4 @@
+import { recordDownload } from "../../../../system/lib/drive/activity";
 import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
@@ -21,7 +22,9 @@ async function getHandler(request: Request, { params }: DriveTokenParams) {
 	if (!resolved) return NextResponse.json({ error: "Link not found" }, { status: 404 });
 	const { root, item } = resolved;
 	if (url.searchParams.get("content") === "1" || url.searchParams.get("download") === "1") {
-		return streamDriveFile(env, request, item, url.searchParams.get("download") === "1");
+		const response = await streamDriveFile(env, request, item, url.searchParams.get("download") === "1");
+		await recordDownload(env, request, response, { targetUserId: item.ownerId, itemId: item.id, kind: "public_link" });
+		return response;
 	}
 	const children = item.kind === "folder" ? await db.select().from(driveItems).where(and(eq(driveItems.parentId, item.id), isNull(driveItems.trashedAt), isNull(driveItems.uploadId))) : [];
 	const chain = await getDriveChain(db, item);

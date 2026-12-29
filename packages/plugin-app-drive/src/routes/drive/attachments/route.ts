@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { eq, inArray } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
@@ -66,6 +67,8 @@ async function postHandler(request: Request) {
 		else await db.update(messageAttachments).set({ trashedAt: body.action === "trash" ? new Date() : null }).where(inArray(messageAttachments.id, slice));
 	}
 	if (body.action === "delete" && targets.length) await deleteUnreferencedObjects(env, db, targets.map((row) => row.r2Key), { attachmentIds: targetIds });
+	// Permanent deletion of an attachment is not a move to or from the trash.
+	if (targets.length && body.action !== "delete") await recordActivity(env, { type: body.action === "trash" ? "drive.trashed" : "drive.restored", actorUserId: user.id, metadata: { count: targets.length, kind: "attachment" }, request });
 	return NextResponse.json({ count: targets.length, denied });
 }
 

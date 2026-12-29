@@ -1,3 +1,4 @@
+import { recordDownload } from "../../../../../system/lib/drive/activity";
 import { eq } from "drizzle-orm";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
 import { messageAttachments } from "@mailflare/plugin-sdk/host/db/schema";
@@ -33,7 +34,9 @@ async function getHandler(request: Request, { params }: DriveItemParams) {
 			return Response.json({ error: "This file is flagged. Review the warning before downloading it.", risk }, { status: 409, headers: { "Cache-Control": "private, no-store" } });
 		}
 	}
-	return streamDriveFile(env, request, file, download);
+	const response = await streamDriveFile(env, request, file, download);
+	await recordDownload(env, request, response, { actorUserId: user.id, itemId: attachment.id, kind: "attachment" });
+	return response;
 }
 
 export const GET = appGate("app-drive", getHandler);

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { recordAccessDenied } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { requireSessionUser } from "@mailflare/plugin-sdk/host/lib/api/auth";
@@ -17,6 +18,9 @@ export async function authorizeDrive(request: Request, mutation = false) {
 	if (error) return { error } as const;
 	if (mutation && !hasValidSessionMutationOrigin(request)) return { error: NextResponse.json({ error: "Invalid origin" }, { status: 403 }) } as const;
 	const denied = driveAccessError(user);
-	if (denied) return { error: denied } as const;
+	if (denied) {
+		await recordAccessDenied(env, user.id, "drive", request);
+		return { error: denied } as const;
+	}
 	return { env, db: getDb(env), user, error: null } as const;
 }

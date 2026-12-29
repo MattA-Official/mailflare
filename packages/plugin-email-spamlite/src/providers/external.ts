@@ -1,10 +1,10 @@
-import { queryDns } from "#lib/dns-query";
-import { publicFetch } from "#lib/security/public-fetch";
-import { assertResolvesPublic, isPublicHttpsUrl } from "#lib/security/public-url";
-import { registrableDomain } from "../domain-utils";
+import { queryDns } from "@mailflare/plugin-sdk/host/lib/dns-query";
+import { publicFetch } from "@mailflare/plugin-sdk/host/lib/security/public-fetch";
+import { assertResolvesPublic, isPublicHttpsUrl } from "@mailflare/plugin-sdk/host/lib/security/public-url";
+import { registrableDomain } from "@mailflare/plugin-sdk/host/lib/spam/domain-utils";
 import { cachedLookup } from "../lookup-cache";
-import type { SpamIntelligenceConfig, SpamIntelligenceInput, SpamIntelligenceProvider, SpamSignal } from "../types";
-import { SPAM_WEIGHTS } from "../weights";
+import type { SpamIntelligenceConfig, SpamIntelligenceInput, SpamIntelligenceProvider, SpamSignal } from "@mailflare/plugin-sdk/host/lib/spam/types";
+import { SPAM_WEIGHTS } from "@mailflare/plugin-sdk/host/lib/spam/weights";
 
 const LOOKUP_TIMEOUT_MS = 2500;
 const MAX_LINK_DOMAINS = 5;

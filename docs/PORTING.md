@@ -707,6 +707,18 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
+### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
+
+- Plugin admin settings pages (`2f80be0`) and SpamLite's own Spam filter settings page (the fork's Spam filter page
+  stays), the webhook events page (`0c9aaf0`, Email `f0dd70e`), and Email's reworked deliverability, webhooks,
+  mailboxes and routing screens (`78bbc58`, `f0dd70e`), brands on Email General (`1f323df`).
+- Activity: the switches screen and its clickable rows (`7e4001f`, `ab5c561`); the types and recording are ported,
+  every type is off until switched on, so nothing is recorded until that screen exists.
+- Text size, date and time format settings and the light default (`4ae7b58`); the time helpers are ported.
+- Activity and backup table restyles and the wider sticky title (`d253dbf`, `d70071c`).
+- General admin pages of Booking, Calendar and Drive; Email's shift-click range selection (`d813816`) and hidden
+  select box on empty Inbox sections (`c75ec9f`).
+
 ### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
 
 - Admin layout and the domains page as a table with a page per domain (`0b1ccab`, `67d5f75`, `f30b545`), including
@@ -1127,6 +1139,38 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
 
+### Upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
+
+Ported:
+
+- **Mail receiving moved into the Email app** (`9d3fb5e`, Email `78bbc58`, Email 1.1). Core hands arriving mail to
+  the app's `mail.incoming.v1` service (`#lib/email/incoming-service`); the routing, forwarding, intake and queue
+  processing now live in `packages/plugin-app-email/src/system/lib/incoming/`. Upstream's `email-cloudflare`
+  connector is not used: `server/worker.ts` adapts Cloudflare's `ForwardableEmailMessage` itself
+  (`server/worker/incoming-mail.ts`), and the SDK's `./mail` entry carries only `IncomingMailAdapter`. Fork changes
+  carried into the moved code: no licence gate or `INBOUND_WEBHOOK_SECRET` in account forwarding, no Gravatar
+  lookup, and no provider intake (`intakeProvider`, mail providers are not plugins here).
+- **Spam filtering left core** (`9d3fb5e`). Core keeps basic checks and asks a spam engine plugin for the rest. The
+  fork ships `packages/plugin-email-spamlite` (upstream's SpamLite 0.1.0, the engine that was in core), so scoring,
+  learning and reputation work as before. Its React settings page is not ported. Upstream's Email manifest names
+  SpamML (a 2.5 MB local model) as the default spam filter; the fork leaves that out and has not added SpamML.
+- Plugin SDK 1.4.0: spam engine hook, admin settings pages, activity types. Activity types (`7e4001f`): apps
+  declare them, each is off until an administrator switches it on (core plugin storage), and the apps record
+  mailbox, mail, contact, Drive, Calendar and Booking activity.
+- App releases: Booking 1.1.0, Calendar 1.1.1, Contacts 1.1.0, Drive 1.1.0, Email 1.1.1, Read receipts 1.1.0,
+  Cloudflare Realtime 1.0.2, Unified inbox menu 1.0.2. Root version 0.7.2.
+
+Left out:
+
+- The licence change to MIT (`4ff0217` and each plugin's): Matt chose to keep AGPL (29 December 2026).
+- The default config in code (`c92775a`): the fork keeps its own `mailflare.config.json`, and the download-list
+  helpers (`DEFAULT_PLUGINS`, `DEFAULT_CONFIG`) are not used.
+- The System page's update check (POST), Send as, mail connectors and licence seats wherever the activity work
+  touched them.
+- Plugin changelogs, screenshots and React page helpers under `packages/*/src/pages`.
+- Not yet ported, next: backing up every table and picking apps instead of table groups (`2d69b8a`), which reworks
+  the fork's per-app backup and its screen; then 0.7.3.
+
 ### Upstream 6bd59fe..7da7304 (0.6.6)
 
 Ported: the plugin hook that attaches a Worker hostname (`domainHosts`, `#lib/domains/worker-host`; the fork is
@@ -1247,8 +1291,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `7da7304` Update translations for Deliverability, webhooks, domains and settings (2026-12-28)
-<!-- upstream-ported: 7da7304e5e878ac2435f8f7338c1eec938b83c7a -->
+Last ported upstream commit: `f6cab0d` Release 0.7.2: update default plugin versions and fix tests (2026-12-29)
+<!-- upstream-ported: f6cab0dcbb53aba5b8bb668b2b1db80796ae4fbc -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
@@ -1258,21 +1302,22 @@ Since 0.7.0 each upstream plugin lives in its own repository, `coworkinc/plugin-
 the last commit of that repository whose changes are here. A repository's first commit ("moved from Mailflare")
 is the package as it was in core at `a6148c7`, with its tests moved in from core's `tests/`.
 
-<!-- plugin-ported: app-booking 93adb1e09b301cc90d7323f44ff86b6648a665ea -->
-<!-- plugin-ported: app-calendar 85dbf0dae878513b4ded6543d902f2396b0a1b40 -->
-<!-- plugin-ported: app-calls e31a179aff436e5b7c37940b6ae98311b4be2a11 -->
-<!-- plugin-ported: app-contacts a7c89c8d0eadbb9baa0927bc1a3224307ad4f850 -->
-<!-- plugin-ported: app-drive fb4f2fcbc3493ca6f65f263c07653e791d516052 -->
-<!-- plugin-ported: app-email c73ff6eb909dc2a313a2c3a251a51ee6ab2d7002 -->
-<!-- plugin-ported: app-launcher d039a2ea84be7a1706f8995535235f57b2557b99 -->
-<!-- plugin-ported: calls-cloudflare 2a719410da83edb71893aca05fb54d91d005f255 -->
-<!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
-<!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
-<!-- plugin-ported: email-unified-inbox d6a45af796a68c76175a46ca0044de901c6812e4 -->
+<!-- plugin-ported: app-booking 73d8b3d3a1e529e707a2d881d5f369a391560e2a -->
+<!-- plugin-ported: app-calendar baa47381b919ad739eee65e5f67ba7a44ad6a222 -->
+<!-- plugin-ported: app-calls f5087db3e9ff6975592c470a5e85e2e64ed1880c -->
+<!-- plugin-ported: app-contacts cde8586c86ec4cc2d25ede0f73e39d60cc9313b3 -->
+<!-- plugin-ported: app-drive 6c1b9eacb050ff0dc8b37ebd9bc11d284f1ed017 -->
+<!-- plugin-ported: app-email f2f50e159852849c9beb190097f23028f7991db3 -->
+<!-- plugin-ported: app-launcher cf37e8b0963ab702f5103d8ef2b9882ad164951b -->
+<!-- plugin-ported: calls-cloudflare ef3d2badd7028c2388c5232c9f91d1b08a3260cf -->
+<!-- plugin-ported: email-spamlite 7ca58292d5c6d6566ba9adcd259c12128abde89d -->
+<!-- plugin-ported: email-notes 8c23062d778c4c6f16359bc3590790b4aa2704cd -->
+<!-- plugin-ported: email-tracking 9b6be3ea2dfdb7595ce71b5a67e2c32e411f4649 -->
+<!-- plugin-ported: email-unified-inbox 1b0b3286567a3b7b02508634d0487a8995b2d037 -->
 
 Upstream's `db-d1`, `email-cloudflare` and `storage-r2` plugins are part of core here, not packages, since the fork
 runs only on Cloudflare; follow their repositories by hand if they change. Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
-Jitsi calls, and `email-client` (other mail accounts over IMAP/SMTP), all outside Cloudflare. Plugins upstream
+Jitsi calls, `email-client` (other mail accounts over IMAP/SMTP) and `storage-s3`, all outside Cloudflare; and `email-spamml` (a local spam model, not chosen yet). Plugins upstream
 adds later are listed by `port.mjs status all`'s last line; follow a Cloudflare one by adding its package and a
 marker at the repository's first commit. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with

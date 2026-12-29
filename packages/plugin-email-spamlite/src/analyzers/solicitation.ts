@@ -1,8 +1,8 @@
-import { getEmailAddress } from "#lib/email/address";
-import type { ParsedEmail } from "#lib/email/parse";
-import { registrableDomain } from "../domain-utils";
-import type { PreparedSpamContent, SpamSignal } from "../types";
-import { SPAM_WEIGHTS } from "../weights";
+import { getEmailAddress } from "@mailflare/plugin-sdk/host/lib/email/address";
+import type { ParsedEmail } from "@mailflare/plugin-sdk/host/lib/email/parse";
+import { registrableDomain } from "@mailflare/plugin-sdk/host/lib/spam/domain-utils";
+import type { PreparedSpamContent, SpamSignal } from "@mailflare/plugin-sdk/host/lib/spam/types";
+import { SPAM_WEIGHTS } from "@mailflare/plugin-sdk/host/lib/spam/weights";
 
 /** Each entry is one kind of search-optimisation or traffic pitch; a message must match at least two kinds. */
 const PITCH_PATTERNS: RegExp[] = [

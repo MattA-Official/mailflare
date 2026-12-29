@@ -1,5 +1,7 @@
 import { isNewerVersion } from "./releases-utils";
+import { eq } from "drizzle-orm";
 import { getDb } from "#db";
+import { messages } from "#db/schema";
 import { listAccessibleMailboxes } from "#lib/mailboxes/access";
 import type { DecorateListEvent, HookName, PluginContext, PluginDefinition, SpamSignalsEvent } from "@mailflare/plugin-sdk";
 import { plugins } from "#plugins/generated";
@@ -7,7 +9,7 @@ import { idsOf, resolveAlias } from "./alias";
 import { pluginsForHook, runHook, type HookRunOptions } from "./bus-utils";
 import { pluginContext } from "./context";
 import { runSpamSignalHook } from "./spam-signals-utils";
-import type { SpamSignal } from "#lib/spam/types";
+import type { SpamEngine, SpamSignal } from "#lib/spam/types";
 import { getPluginStates, isEnabledIn, savePluginState } from "./state";
 import type { PluginJobMessage } from "./jobs-types";
 
@@ -72,6 +74,16 @@ export async function emitAfterReceive(env: CloudflareEnv, event: { messageId: s
 	await run(env, "message:afterReceive", () => ({ ...event })).catch((error) => console.error("Plugin hooks failed after receiving", error));
 }
 
+/** The spam engine of the first enabled plugin that brings one, else null. */
+export async function getSpamEngine(env: CloudflareEnv): Promise<SpamEngine | null> {
+	for (const plugin of await listeners(env, "email:spamEngine")) {
+		if (!plugin.capabilities.includes("messages:content")) continue;
+		const engine = await plugin.hooks?.["email:spamEngine"]?.handler(undefined, pluginContext(env, plugin));
+		if (engine) return engine as SpamEngine;
+	}
+	return null;
+}
+
 /** What enabled plugins say about an incoming message. Never throws. */
 export async function collectPluginSpamSignals(env: CloudflareEnv, event: SpamSignalsEvent): Promise<SpamSignal[]> {
 	try {
@@ -83,6 +95,35 @@ export async function collectPluginSpamSignals(env: CloudflareEnv, event: SpamSi
 		);
 	} catch (error) {
 		console.error("Plugin hooks failed while scoring spam", error);
+		return [];
+	}
+}
+
+/** Tells plugins that someone marked a message "Spam" or "Not spam". Never throws: the message has already moved. */
+export async function emitSpamFeedback(env: CloudflareEnv, messageId: string, classification: "spam" | "ham"): Promise<void> {
+	try {
+		const found = (await listeners(env, "email:spamFeedback")).filter((plugin) => plugin.capabilities.includes("messages:content"));
+		if (!found.length) return;
+		const [message] = await getDb(env)
+			.select({ mailboxId: messages.mailboxId, subject: messages.subject, from: messages.fromAddr, text: messages.textBody, html: messages.htmlBody, signals: messages.spamSignals })
+			.from(messages).where(eq(messages.id, messageId)).limit(1);
+		if (!message?.mailboxId) return;
+		const event = { ...message, messageId, classification, mailboxId: message.mailboxId, from: message.from ?? "" };
+		await runHook(found, "email:spamFeedback", {
+			context: (plugin) => pluginContext(env, plugin),
+			event: () => ({ ...event, signals: storedSignals(message.signals) }),
+			onError: (pluginId, hook, error) => console.error(`Plugin ${pluginId} failed in ${hook}`, error),
+		});
+	} catch (error) {
+		console.error("Plugin hooks failed on spam feedback", error);
+	}
+}
+
+function storedSignals(value: string | null): { id: string; score: number }[] {
+	try {
+		const parsed: unknown = JSON.parse(value ?? "[]");
+		return Array.isArray(parsed) ? parsed.filter((item) => typeof item?.id === "string").map(({ id, score }) => ({ id, score })) : [];
+	} catch {
 		return [];
 	}
 }

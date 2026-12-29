@@ -19,6 +19,7 @@ await build({
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 		migrate: join(root, "tests/unit/helpers/migrate.mjs"),
 		db: join(root, "server/db/index.ts"),
+		feedback: join(root, "server/lib/spam/basic-feedback.ts"),
 	},
 	outdir: outDir,
 	outExtension: { ".js": ".mjs" },
@@ -37,6 +38,7 @@ const { analyzeSpam } = await load("engine.mjs");
 const { SqliteDatabase } = await load("database.mjs");
 const { applyMigrations } = await load("migrate.mjs");
 const { createDb } = await load("db.mjs");
+const { applyBasicSpamFeedback } = await load("feedback.mjs");
 
 const signal = (score, id = "s") => ({ id, score, reason: "because" });
 const total = (signals) => signals.reduce((sum, item) => sum + item.score, 0);
@@ -115,4 +117,56 @@ test("plugin signals count in the score but cannot offset a failed authenticatio
 	const failed = { spf: "pass", dkim: "pass", dmarc: "fail" };
 	const spoofed = await analyze({ pluginSignals: async () => [signal(-10, "p:ham")] }, failed);
 	assert.equal(spoofed.verdict, "spam");
+});
+
+test("plugins are told what only core knows about a sender", async (t) => {
+	const database = new SqliteDatabase(join(outDir, "facts.sqlite"));
+	onTestFinished(() => database.db.close());
+	await applyMigrations(database, join(root, "server/db/migrations/sqlite"));
+	const now = Math.floor(Date.now() / 1000);
+	const insert = (table, row) => database.db.prepare(`INSERT INTO ${table} (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`).run(...Object.values(row));
+	insert("users", { id: "u1", email: "k@example.com", name: "K", password_hash: "x", created_at: now });
+	insert("domains", { id: "d1", user_id: "u1", hostname: "example.com", zone_id: "z", created_at: now });
+	for (const id of ["mb1", "mb2"]) insert("mailboxes", { id, user_id: "u1", domain_id: "d1", local_part: id, created_at: now });
+	for (const [id, source] of [["friend", "manual"], ["sent", "outbound"], ["seen", "inbound"]]) insert("contacts", { id, user_id: "u1", email: `${id}@b.example`, source, created_at: now });
+	const db = createDb(database);
+
+	const pass = { spf: "pass", dkim: "pass", dmarc: "pass" };
+	const facts = async (from, { verdicts = pass, mailboxId = "mb1", brands } = {}) => {
+		let seen;
+		await analyzeSpam(db, {
+			mailboxId, userId: "u1", envelopeFrom: from, verdicts, brands, pluginSignals: async (received) => { seen = received.sender; return []; },
+			message: { subject: "Hi", text: "x", html: null, fromAddr: from, replyTo: null, attachments: [] },
+		});
+		return seen;
+	};
+
+	assert.deepEqual(await facts("Friend <Friend@B.example>"), { address: "friend@b.example", verified: true, known: true, reported: false });
+	for (const verdicts of [{}, { dmarc: "fail" }, { spf: "pass", dkim: "pass" }, { dmarc: "pass", spf: "fail", dkim: "fail" }]) assert.equal((await facts("friend@b.example", { verdicts })).verified, false, JSON.stringify(verdicts));
+	assert.equal((await facts("sent@b.example")).known, true);
+	assert.equal((await facts("seen@b.example")).known, false, "having received mail from someone is not knowing them");
+	assert.equal((await facts("stranger@b.example")).known, false);
+
+	const brands = [{ name: "My Bank", domains: ["mybank.example", "gmail.com"] }];
+	assert.equal((await facts("a@mybank.example", { brands })).known, true);
+	assert.equal((await facts("a@mail.mybank.example", { brands })).known, true);
+	assert.equal((await facts("a@notmybank.example", { brands })).known, false);
+	assert.equal((await facts("a@gmail.com", { brands })).known, false, "a free mailbox is never a brand's");
+
+	// A plugin cannot change what the next one is told.
+	const copies = [];
+	await runSpamSignalHook([plugin("first", (received) => { received.sender.verified = true; return []; }), plugin("second", (received) => { copies.push(received.sender.verified); return []; })], { ...event, sender: { address: "a@b.example", verified: false, known: false, reported: false } }, () => ({}), () => {});
+	assert.equal(copies.at(-1), false);
+
+	const message = (id, from) => insert("messages", { id, user_id: "u1", mailbox_id: "mb1", direction: "inbound", from_addr: from, to_addr: "k@example.com", status: "spam", created_at: now });
+	const mark = (id, classification) => applyBasicSpamFeedback(db, { id: "u1" }, id, classification, { canManage: true });
+	message("m1", "News <news@b.example>");
+	await mark("m1", "ham");
+	assert.equal((await facts("news@b.example")).known, true);
+	assert.equal((await facts("news@b.example", { mailboxId: "mb2" })).known, false, "other mailboxes learn nothing");
+
+	await mark("m1", "spam");
+	assert.deepEqual(await facts("news@b.example"), { address: "news@b.example", verified: true, known: false, reported: true });
+	assert.equal((await facts("news@b.example", { mailboxId: "mb2" })).reported, false);
+	assert.deepEqual(database.db.prepare("SELECT spam_count, ham_count FROM spam_reputation WHERE key = 'news@b.example'").all(), [{ spam_count: 1, ham_count: 0 }]);
 });

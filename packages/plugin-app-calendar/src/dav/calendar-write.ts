@@ -15,6 +15,7 @@ import { BASE_HEADERS, precondition, text, XML_HEADERS } from "@mailflare/plugin
 import { collectionPath, type DavContext } from "@mailflare/plugin-sdk/host/lib/dav/collections";
 import { escapeXml } from "@mailflare/plugin-sdk/host/lib/dav/xml-writer";
 import { created, failedPrecondition, insufficientStorage, MAX_CALENDAR_BYTES, readPutBody, replaced, staleGuard } from "@mailflare/plugin-sdk/host/lib/dav/writes";
+import { recordEventSaved, recordEventsDeleted } from "../system/lib/calendar/activity";
 
 /** Rows per insert: 25 bound values each, so three stay under D1's 100 bound parameters. */
 const ROWS_PER_INSERT = 3;
@@ -129,6 +130,7 @@ export async function putCalendarResource(ctx: DavContext, name: string, request
 	}
 	const [last] = results[results.length - 1] as { seq: number | null }[];
 	const etag = etagFromSeq(last?.seq, now);
+	await recordEventSaved(env, userId, id, atName ? atName.master : null, masterColumns.attendees, request);
 	return atName ? replaced(etag) : created(etag);
 }
 
@@ -148,5 +150,6 @@ export async function deleteCalendarResource(ctx: DavContext, name: string, requ
 		if (isUniqueConstraintError(error)) return text(412, "Precondition failed");
 		throw error;
 	}
+	await recordEventsDeleted(ctx.env, ctx.userId, [existing.master], request);
 	return new Response(null, { status: 204, headers: BASE_HEADERS });
 }

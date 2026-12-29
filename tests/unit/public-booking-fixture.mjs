@@ -13,6 +13,7 @@ const mocks = {
 	"@mailflare/plugin-sdk/host/db": `import { drizzle } from "drizzle-orm/d1";
 		export const getDb = (env) => drizzle(env.DB);`,
 	"@mailflare/plugin-sdk/host/lib/cloudflare": `export const getEnv = () => globalThis.publicBookingFixture.env;`,
+	"@mailflare/plugin-sdk/host/lib/activity/record": "export const recordActivity = async () => {};",
 	"@mailflare/plugin-sdk/host/lib/apps/gate": `export const appGate = (_id, handler) => handler;`,
 	"@mailflare/plugin-sdk/host/lib/apps/registers": `export const getService = (_env, name) => name === "calendar.v1" ? globalThis.publicBookingFixture.calendar : null;`,
 	"@mailflare/plugin-sdk/host/lib/apps/mail-app": `export const isEmailAppOn = () => true;`,

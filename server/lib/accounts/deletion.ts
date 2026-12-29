@@ -7,6 +7,7 @@ import { emitAccountEvent } from "#lib/apps/registers";
 import { avatarKeyFor } from "#handlers/api/profile/avatar/utils";
 import { getAccountPurgeCutoff } from "./deletion-utils";
 import type { DeleteAccountsInput, DeleteAccountsResult } from "./deletion-types";
+import { recordActivities } from "#lib/activity/record";
 import { isPersonAccountId } from "#lib/accounts/kind";
 
 const CHUNK = 50;
@@ -74,6 +75,7 @@ export async function deleteAccounts(env: CloudflareEnv, actor: SessionUser, inp
 		await db.update(users).set({ deletedAt: now, disabled: true }).where(inArray(users.id, group));
 		await db.delete(sessions).where(inArray(sessions.userId, group));
 	}
+	await recordActivities(env, targets.map((target) => ({ type: "account.deleted", actorUserId: actor.id, targetUserId: target.id, metadata: { email: target.email } })));
 	return { ok: true, deleted: ids.length };
 }
 

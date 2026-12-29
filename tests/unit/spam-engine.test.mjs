@@ -5,13 +5,13 @@ import { afterAll as after, test, onTestFinished } from "vitest";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { build } from "./helpers/esbuild.mjs";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const outDir = mkdtempSync(join(root, "tests", ".tmp-spam-engine-"));
 after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
 	entryPoints: {
-		engine: join(root, "server/lib/spam/engine.ts"),
+		engine: join(root, "packages/plugin-email-spamlite/src/engine.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 		migrate: join(root, "tests/unit/helpers/migrate.mjs"),
 		db: join(root, "server/db/index.ts"),

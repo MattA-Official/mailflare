@@ -1,6 +1,6 @@
 {
 	"name": "@mailflare/plugin-app-email",
-	"version": "1.0.4",
+	"version": "1.1.1",
 	"private": true,
 	"type": "module",
 	"exports": {
@@ -20,7 +20,7 @@
 			"app-contacts": "^1.0.0",
 			"app-drive": "^1.0.0"
 		},
-		"mailflare": ">=0.5.0",
+		"mailflare": ">=0.7.0",
 		"capabilities": [],
 		"tables": [
 			"auto_reply_deliveries",
@@ -81,7 +81,7 @@
 				"/labels"
 			]
 		},
-		"sdk": "^1.0.0",
+		"sdk": "^1.4.0",
 		"isolated": true,
 		"files": [
 			{

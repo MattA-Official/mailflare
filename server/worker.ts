@@ -12,11 +12,7 @@
 // does not use this entry, server/plugins/reflect-metadata.ts loads it.)
 import "reflect-metadata";
 import nitroHandler from "nitropack/presets/cloudflare/runtime/cloudflare-module";
-import {
-	processInboundMessage,
-	storeRawToR2,
-	type InboundQueueMessage,
-} from "#lib/email/inbound";
+import { handleIncomingMail, processInboundMessage } from "#lib/email/incoming-service";
 import { processOutboundQueue, type OutboundQueueMessage } from "#lib/email/send";
 import {
 	isImportJobMessage,
@@ -31,8 +27,6 @@ import { runWithD1Session } from "#lib/d1-session-context";
 import { processImportJob } from "#lib/import/jobs";
 import { processPluginJob } from "#lib/plugins/host";
 import { processWebhookRetry, type WebhookRetryMessage } from "#lib/email/webhooks";
-import { resolveIncomingMail, forwardMessage } from "#lib/email/incoming";
-import { EMAIL_APP_OFF_REASON, isEmailAppOn } from "#lib/apps/mail-app";
 import { createBatchBudget } from "#lib/deliverability/ingest";
 import { getSessionFromToken, getUserFromSession } from "#lib/auth/session";
 import { purgeExpiredOidcGrants } from "#lib/oidc/service";
@@ -40,13 +34,8 @@ import { dailyJobs, frequentJobs, runScheduledJob } from "#lib/scheduled/jobs";
 import { handleDavRequest, isDavPath } from "#lib/dav/handler";
 import { guardMtaStsHost, isMtaStsHost } from "#lib/deliverability/mta-sts";
 import { getSessionTokenFromRequest } from "#lib/realtime/utils";
-import { inboundAttachmentLimitReasonFromRaw } from "#lib/email/inbound-attachments";
 import { hasValidSessionMutationOrigin } from "#lib/auth/origin";
-import {
-	getAccountForwardingDestination,
-	isForwardedMarkerValid,
-	MAILFLARE_FORWARDED_HEADER,
-} from "#lib/email/account-forwarding";
+import { adaptIncomingMail } from "./worker/incoming-mail";
 import { processAgentDraftJob } from "#lib/agent/jobs/utils";
 import { ensurePendingColumns } from "#db/pending-columns";
 export { RealtimeHub } from "./realtime/hub";
@@ -105,68 +94,12 @@ export default {
 		return withD1BookmarkCookie(request, response, d1Session?.session);
 	},
 
-	async email(message: ForwardableEmailMessage, rawEnv: CloudflareEnv, ctx: ExecutionContext) {
+	async email(message: ForwardableEmailMessage, rawEnv: CloudflareEnv) {
 		await ensurePendingColumns(rawEnv.DB);
 		const env = bindEnv(rawEnv);
-		try {
-			// Email off: refuse once at the edge; nothing is stored or queued, so nothing retries.
-			if (!(await isEmailAppOn(env))) {
-				message.setReject(EMAIL_APP_OFF_REASON);
-				return;
-			}
-			if (message.rawSize > 25 * 1024 * 1024) {
-				message.setReject("Message rejected: raw email exceeds the 25 MiB receiving limit. Send a download link instead.");
-				return;
-			}
-			// Domain routing rules are resolved here rather than in the queue because reject and
-			// forward can only be actioned on the live ForwardableEmailMessage.
-			const headerMap = Object.fromEntries(message.headers);
-			const alreadyForwarded = await isForwardedMarkerValid(env, message.headers.get(MAILFLARE_FORWARDED_HEADER), headerMap);
-			const decision = await resolveIncomingMail(env, message.from, message.to, {
-				subject: message.headers.get("subject"),
-				from: message.headers.get("from"),
-				alreadyForwarded,
-				all: headerMap,
-			});
-
-			if (decision?.action === "reject") {
-				message.setReject(decision.rejectReason ?? "Message rejected by routing rule");
-				return;
-			}
-			const raw = await new Response(message.raw).arrayBuffer();
-			const attachmentLimitReason = await inboundAttachmentLimitReasonFromRaw(raw);
-			if (attachmentLimitReason) {
-				message.setReject(attachmentLimitReason);
-				return;
-			}
-
-			if (decision?.action === "forward" && decision.forwardTo) {
-				const forwarded = await forwardMessage(env, message, decision.forwardTo);
-				// A forward rule drops the message unless it was explicitly asked to keep a copy.
-				// If the forward itself failed we still store it, so mail is never silently lost.
-				if (forwarded && !decision.keepCopy) return;
-			}
-
-			// Report mail is never forwarded, by a rule or by the account's forwarding address.
-			if (!alreadyForwarded && decision?.action !== "report") {
-				const forwardingDestination = await getAccountForwardingDestination(env, message.to);
-				if (forwardingDestination) {
-					await forwardMessage(env, message, forwardingDestination);
-				}
-			}
-			const rawR2Key = await storeRawToR2(env, message.from, message.to, raw);
-			const payload: InboundQueueMessage = {
-				from: message.from,
-				to: message.to,
-				rawR2Key,
-				headers: headerMap,
-			};
-			await env.INBOUND_QUEUE.send(payload);
-		} catch (err) {
-			console.error("Inbound enqueue failed", err);
-			// setReject bounces permanently; throwing is a temporary SMTP failure, so the sender retries.
-			throw err;
-		}
+		// Receiving belongs to the Email app (upstream 0.7.0). Core hands the live message over, so the app can still
+		// reject or forward it; with Email off it is refused here.
+		await handleIncomingMail(env, adaptIncomingMail(message));
 	},
 
 	async queue(batch: MessageBatch, rawEnv: CloudflareEnv): Promise<void> {

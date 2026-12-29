@@ -13,6 +13,7 @@ import { validBookingHostIds } from "../../../system/lib/booking/hosts";
 import { ConfirmationTemplatesUnavailableError, saveConfirmationTemplate, withConfirmationTemplates } from "../../../system/lib/booking/confirmation-templates";
 import { parseConfirmationTemplateInput } from "../../../system/lib/booking/confirmation-utils";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 async function patchHandler(request: Request, { params }: BookingEventRouteContext) {
 	const env = getEnv();
@@ -38,6 +39,7 @@ async function patchHandler(request: Request, { params }: BookingEventRouteConte
 		if (!event) return NextResponse.json({ error: "Booking event not found" }, { status: 404 });
 		if (confirmation) await saveConfirmationTemplate(db, event.id, confirmation);
 		const [saved] = await withConfirmationTemplates(db, [event]);
+		await recordActivity(env, { type: "booking.page_changed", actorUserId: user.id, metadata: { eventId }, request });
 		return NextResponse.json({ event: saved });
 	} catch (error) {
 		if (isUniqueConstraintError(error)) return NextResponse.json({ error: "This event link is already in use." }, { status: 409 });
@@ -55,7 +57,9 @@ async function deleteHandler(request: Request, { params }: BookingEventRouteCont
 	if (!hasValidSessionMutationOrigin(request)) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
 	const { eventId } = await params;
 	const [event] = await getDb(env).delete(bookingEvents).where(and(eq(bookingEvents.id, eventId), eq(bookingEvents.userId, user.id))).returning();
-	return event ? NextResponse.json({ ok: true }) : NextResponse.json({ error: "Booking event not found" }, { status: 404 });
+	if (!event) return NextResponse.json({ error: "Booking event not found" }, { status: 404 });
+	await recordActivity(env, { type: "booking.page_deleted", actorUserId: user.id, metadata: { eventId }, request });
+	return NextResponse.json({ ok: true });
 }
 
 export const PATCH = appGate("app-booking", patchHandler);

@@ -1,3 +1,4 @@
+import { markForwardDraft } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
@@ -95,6 +96,7 @@ async function postHandler(request: Request) {
 	});
 
 	const attachments = forwardSourceId ? await copyMessageAttachments(env, forwardSourceId, draftId) : [];
+	if (forwardSourceId) await markForwardDraft(env, draftId);
 	return NextResponse.json({ draft: { id: draftId, attachments } });
 }
 

@@ -4,7 +4,7 @@ import { loadApp } from "./helpers/real-db.mjs";
 
 // With the Email app switched off, mail already queued is dropped once (its raw object removed), never stored or retried.
 
-const { app, newDatabase } = await loadApp("email-app-off", `export { processInboundMessage } from "./server/lib/email/inbound.ts";`, { mocks: {
+const { app, newDatabase } = await loadApp("email-app-off", `export { processInboundMessage } from "./packages/plugin-app-email/src/system/lib/incoming/process.ts";`, { mocks: {
 	"#lib/apps/mail-app": `export const EMAIL_APP_OFF_REASON = "off"; export const isEmailAppOn = async () => globalThis.__emailOn;`,
 } });
 

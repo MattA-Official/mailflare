@@ -7,6 +7,7 @@ import { hasValidSessionMutationOrigin } from "@mailflare/plugin-sdk/host/lib/au
 import { calendarAccessError } from "@mailflare/plugin-sdk/host/lib/calendar/api-auth";
 import { readCalendarConfirmation } from "../../../system/lib/calendar/confirmation";
 import { runCalendarTool } from "../../../tools/calendar-tools";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
 
 async function describe(env: CloudflareEnv, userId: string, name: string, input: unknown) {
@@ -45,7 +46,9 @@ async function postHandler(request: Request) {
 	const confirmation = await readCalendarConfirmation(env, token ?? "", user.id);
 	if (!confirmation) return Response.json({ error: "This request has expired or is not valid" }, { status: 404 });
 	try {
-		return Response.json(await runCalendarTool({ env, user, confirmed: true }, confirmation.name, confirmation.input));
+		const result = await runCalendarTool({ env, user, confirmed: true }, confirmation.name, confirmation.input);
+		await recordActivity(env, { type: "ai.permission_granted", actorUserId: user.id, metadata: { tool: confirmation.name }, request });
+		return Response.json(result);
 	} catch (error) {
 		return Response.json({ error: error instanceof Error ? error.message : "The change could not be applied" }, { status: 409 });
 	}

@@ -91,6 +91,9 @@ export function parseListFile(text, organization = PLUGIN_ORGANIZATION) {
 	}
 	// `entry`: the app an account opens first. A wrong type is ignored here and reported by the resolver.
 	const entry = typeof data.entry === "string" ? { entry: data.entry } : {};
+	// Features switched off: no default is added for them.
+	const off = Object.entries(data.features ?? {}).filter(([, on]) => on === false).map(([feature]) => feature);
+	if (off.length) entry.disabled = off;
 	return { plugins: entries.map((entry) => entry.id), entries, ...entry };
 }
 
@@ -377,4 +380,85 @@ export function validateListVersions(catalog, entries) {
 /** Every plugin that states an SDK range (`mailflare.sdk`) must fit the SDK of this build. */
 export function validateSdkRanges(catalog, sdkVersion) {
 	for (const plugin of catalog) if (plugin.sdk && !satisfies(sdkVersion, plugin.sdk)) throw new Error(`Plugin ${plugin.id} needs plugin SDK ${plugin.sdk}; this build has ${sdkVersion}`);
+}
+
+
+/** Oldest releases this Mailflare can run with. A list that pins an older one is built with this version instead. */
+export const MINIMUM_PLUGIN_VERSIONS = { "app-email": "1.1.0" };
+
+/** Raises official plugins pinned below what this core needs, so updating Mailflare alone never leaves mail unreceived. */
+export function withMinimumVersions(entries, organization = PLUGIN_ORGANIZATION, minimums = MINIMUM_PLUGIN_VERSIONS) {
+	const parts = (version) => version.split(".").map(Number);
+	const older = (a, b) => {
+		const [x, y] = [parts(a), parts(b)];
+		const at = x.findIndex((value, index) => value !== y[index]);
+		return at >= 0 && x[at] < y[at];
+	};
+	return entries.map((entry) => {
+		const minimum = minimums[entry.id];
+		const official = !entry.owner || entry.owner === organization;
+		return minimum && official && entry.version && older(entry.version, minimum) ? { ...entry, version: minimum } : entry;
+	});
+}
+
+/**
+ * A plugin can ask for a feature rather than a plugin: `mailflare.needs` maps a feature to its default,
+ * `"<name>@1.2.3"`, and `mailflare.provides` says which features a plugin fills. A list that names any provider of the
+ * feature has chosen; `"features": { "<feature>": false }` in `mailflare.config.json` chooses none.
+ *
+ * Features that used to be part of something else: a list that pins the app below `before` and names no provider was
+ * written when the app (or core) did this itself, so it keeps that behaviour instead of getting today's default.
+ */
+export const KEPT_PROVIDERS = [{ feature: "spam-filter", app: "app-email", before: "1.1.0", plugin: "email-spamlite", version: "0.1.0", providers: ["email-spamlite", "email-spamml"] }];
+
+export function keepPreviousProviders(entries, disabled = [], organization = PLUGIN_ORGANIZATION) {
+	const added = KEPT_PROVIDERS.filter((kept) => {
+		const app = entries.find((entry) => entry.id === kept.app);
+		return app?.version && compare(app.version, kept.before) < 0 && !disabled.includes(kept.feature) && !entries.some((entry) => kept.providers.includes(entry.id));
+	}).map((kept) => listEntry(kept.plugin, kept.version, organization));
+	return [...entries, ...added];
+}
+
+/**
+ * The list plus what its plugins cannot do without: every `requires` the build has, then the default of each needed
+ * feature nothing listed provides. Repeats until nothing is added, so a dependency brings its own.
+ */
+export function withDependencies(entries, catalog, disabled = [], organization = PLUGIN_ORGANIZATION) {
+	const byId = new Map(catalog.map((plugin) => [plugin.id, plugin]));
+	const result = [...entries];
+	const has = (id) => result.some((entry) => entry.id === id);
+	const provided = (feature) => result.some((entry) => [byId.get(entry.id)?.provides ?? []].flat().includes(feature));
+	const manifests = () => result.map((entry) => byId.get(entry.id)).filter(Boolean);
+	for (let size = -1; size !== result.length;) {
+		size = result.length;
+		for (const plugin of manifests()) {
+			for (const id of Object.keys(plugin.requires && !Array.isArray(plugin.requires) ? plugin.requires : {})) {
+				if (!has(id) && byId.has(id)) result.push(listEntry(id, byId.get(id).version, organization));
+			}
+		}
+		// Required plugins are in before defaults are chosen: one of them may provide the feature.
+		if (size !== result.length) continue;
+		for (const plugin of manifests()) {
+			for (const [feature, spec] of Object.entries(plugin.needs ?? {})) {
+				if (disabled.includes(feature) || provided(feature)) continue;
+				const at = String(spec).lastIndexOf("@");
+				if (at < 1) throw new Error(`Plugin ${plugin.id}: needs.${feature} must be "<name>@1.2.3"`);
+				const entry = listEntry(spec.slice(0, at), spec.slice(at + 1), organization);
+				if (!has(entry.id)) result.push(entry);
+			}
+		}
+	}
+	return result;
+}
+
+/** For each plugin, the app in the build it belongs to: itself when it is an app, else the first app it requires, then uses. */
+export function pluginOwners(plugins, selected) {
+	const apps = new Set(selected.filter((plugin) => plugin.app).map((plugin) => plugin.id));
+	const ids = (needs) => (Array.isArray(needs) ? needs.map((need) => need.split("@")[0]) : Object.keys(needs ?? {}));
+	return Object.fromEntries(
+		plugins.flatMap((plugin) => {
+			const owner = [plugin.id, ...ids(plugin.requires), ...ids(plugin.uses)].find((id) => apps.has(id));
+			return owner ? [[plugin.id, owner]] : [];
+		}),
+	);
 }

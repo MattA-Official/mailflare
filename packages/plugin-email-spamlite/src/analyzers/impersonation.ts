@@ -1,7 +1,7 @@
-import { getEmailAddress, parseEmailAddressParts } from "#lib/email/address";
-import { domainOwnerLabel, isLookalikeDomain, registrableDomain } from "../domain-utils";
-import type { SpamBrand, SpamSignal } from "../types";
-import { SPAM_WEIGHTS } from "../weights";
+import { getEmailAddress, parseEmailAddressParts } from "@mailflare/plugin-sdk/host/lib/email/address";
+import { domainOwnerLabel, isLookalikeDomain, registrableDomain } from "@mailflare/plugin-sdk/host/lib/spam/domain-utils";
+import type { SpamBrand, SpamSignal } from "@mailflare/plugin-sdk/host/lib/spam/types";
+import { SPAM_WEIGHTS } from "@mailflare/plugin-sdk/host/lib/spam/weights";
 
 type BrandMatcher = { pattern: RegExp; owners: string[] };
 

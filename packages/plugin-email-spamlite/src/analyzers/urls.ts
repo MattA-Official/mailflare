@@ -1,5 +1,5 @@
-import type { ParsedEmail } from "#lib/email/parse";
-import type { PreparedSpamContent, SpamSignal } from "../types";
+import type { ParsedEmail } from "@mailflare/plugin-sdk/host/lib/email/parse";
+import type { PreparedSpamContent, SpamSignal } from "@mailflare/plugin-sdk/host/lib/spam/types";
 
 export function analyzeUrls(message: ParsedEmail, prepared: PreparedSpamContent): SpamSignal[] {
 	const domains = prepared.urlDomains;

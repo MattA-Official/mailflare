@@ -29,9 +29,10 @@ test("every app package is a Nuxt layer with a manifest", () => {
 	for (const plugin of apps) assert.equal(plugin.layer, true, `${plugin.id} has a nuxt.config.ts`);
 });
 
-test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider, conversation notes and read receipts", () => {
+test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider, conversation notes, read receipts and the spam filter", () => {
 	const result = resolvePlugins({ root, env: {}, warn: () => undefined });
-	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-notes", "email-tracking", "email-unified-inbox"]);
+	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-notes", "email-spamlite", "email-tracking", "email-unified-inbox"]);
+	// The spam filter has no screens or routes, so it brings no Nuxt layer.
 	assert.equal(result.layers.length, 11);
 	assert.equal(result.entry, "app-email");
 });
@@ -41,7 +42,7 @@ test("an app left out of the list brings no layer; no list builds everything", (
 	const without = resolvePlugins({ root: sandbox({ plugins: { "app-email": versionOf("plugin-app-email"), "app-drive": versionOf("plugin-app-drive") } }), env: {}, warn: (text) => warnings.push(text) });
 	assert.deepEqual([...without.ids].sort(), ["app-drive", "app-email"]);
 	assert.deepEqual(without.layers.map((path) => path.split(/[\\/]/).at(-1)).sort(), ["plugin-app-drive", "plugin-app-email"]);
-	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 11);
+	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 12);
 	resolvePlugins({ root: sandbox("{ not json"), env: {}, warn: (text) => warnings.push(text) });
 	assert.match(warnings.join("\n"), /unreadable, building every plugin/);
 });

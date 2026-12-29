@@ -4,7 +4,7 @@ import { readChoice } from "./choice";
 
 export default definePlugin({
 	id: "email-unified-inbox",
-	version: "1.0.0",
+	version: "1.0.2",
 	mailflare: ">=0.6.0",
 	name: "Unified inbox menu",
 	capabilities: ["storage"],

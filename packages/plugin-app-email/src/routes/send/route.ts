@@ -16,6 +16,7 @@ import { loadMessageAttachmentRefs, loadMessageAttachmentContents } from "@mailf
 import { userOwnsDraft } from "../drafts/utils";
 import { getRequestLocale } from "@mailflare/plugin-sdk/host/lib/i18n/server";
 import { resolveUploadedRequest } from "@mailflare/plugin-sdk/host/lib/uploads/direct";
+import { recordForwardSent } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
 
 async function postHandler(request: Request) {
@@ -60,6 +61,7 @@ async function postHandler(request: Request) {
 			publicOrigin: new URL(request.url).origin,
 			locale: await getRequestLocale(),
 		});
+		if (draftId) await recordForwardSent(env, draftId, { actorUserId: user.id });
 		return NextResponse.json(result);
 	} catch (err) {
 		if (err instanceof SuppressedRecipientError) return NextResponse.json(suppressedRecipientBody(err), { status: 422 });

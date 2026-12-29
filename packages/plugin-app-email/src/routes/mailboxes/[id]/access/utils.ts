@@ -1,6 +1,6 @@
 import { and, eq, isNull, ne } from "drizzle-orm";
 import type { getDb } from "@mailflare/plugin-sdk/host/db";
-import { mailboxes, users } from "@mailflare/plugin-sdk/host/db/schema";
+import { domains, mailboxes, users } from "@mailflare/plugin-sdk/host/db/schema";
 import type { SessionUser } from "@mailflare/plugin-sdk/host/lib/auth/types";
 import { canManageSharedInbox } from "@mailflare/plugin-sdk/host/lib/groups/permissions";
 import { getMailboxAccessLevel } from "@mailflare/plugin-sdk/host/lib/mailboxes/access";
@@ -17,8 +17,9 @@ type Actor = Pick<SessionUser, "id" | "role" | "isPrimaryAdmin" | "canManageUser
  */
 export async function getSharedMailboxForAdmin(db: Db, mailboxId: string, admin: Actor) {
 	const [mailbox] = await db
-		.select({ id: mailboxes.id, userId: mailboxes.userId, type: mailboxes.type })
+		.select({ id: mailboxes.id, userId: mailboxes.userId, type: mailboxes.type, localPart: mailboxes.localPart, hostname: domains.hostname })
 		.from(mailboxes)
+		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.where(and(eq(mailboxes.id, mailboxId), eq(mailboxes.type, "shared")))
 		.limit(1);
 	return mailbox && canManageSharedInbox(admin, mailbox) ? mailbox : null;
@@ -30,8 +31,9 @@ export async function getSharedMailboxForAdmin(db: Db, mailboxId: string, admin:
  */
 export async function getSharedMailboxForManager(db: Db, mailboxId: string, user: Actor) {
 	const [mailbox] = await db
-		.select({ id: mailboxes.id, userId: mailboxes.userId, type: mailboxes.type })
+		.select({ id: mailboxes.id, userId: mailboxes.userId, type: mailboxes.type, localPart: mailboxes.localPart, hostname: domains.hostname })
 		.from(mailboxes)
+		.innerJoin(domains, eq(mailboxes.domainId, domains.id))
 		.where(and(eq(mailboxes.id, mailboxId), eq(mailboxes.type, "shared"), eq(mailboxes.disabled, false)))
 		.limit(1);
 	if (!mailbox) return null;

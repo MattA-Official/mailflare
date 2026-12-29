@@ -12,8 +12,9 @@ after(() => rmSync(outDir, { recursive: true, force: true }));
 
 await build({
 	entryPoints: {
-		incoming: join(root, "server/lib/email/incoming.ts"),
-		inbound: join(root, "server/lib/email/inbound.ts"),
+		incoming: join(root, "packages/plugin-app-email/src/system/lib/incoming/incoming.ts"),
+		inbound: join(root, "packages/plugin-app-email/src/system/lib/incoming/process.ts"),
+		intake: join(root, "packages/plugin-app-email/src/system/lib/incoming/intake.ts"),
 		database: join(root, "tests/unit/helpers/sqlite-database.mjs"),
 		migrate: join(root, "tests/unit/helpers/migrate.mjs"),
 	},
@@ -97,7 +98,7 @@ test("with reporting off, mail to the reserved address follows normal routing an
 
 // Fork: upstream tests this through intakeIncomingMail, the intake path of its Node and relay runtimes. The fork
 // receives through the Worker's email handler only, which carries the same guard.
-test("the Worker email handler never forwards report mail", () => {
-	const source = readFileSync(join(root, "server/worker.ts"), "utf8");
+test("the Email app's email handler never forwards report mail", () => {
+	const source = readFileSync(join(root, "packages/plugin-app-email/src/system/lib/incoming/handler.ts"), "utf8");
 	assert.match(source, /if \(!alreadyForwarded && decision\?\.action !== "report"\)/);
 });

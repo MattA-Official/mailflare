@@ -1,8 +1,8 @@
-import { getEmailAddress } from "#lib/email/address";
-import { htmlToReadableText } from "#lib/email/reply-content-utils";
-import type { ParsedEmail } from "#lib/email/parse";
-import type { PreparedSpamContent } from "./types";
-import { MAX_CANDIDATE_TOKENS } from "./weights";
+import { getEmailAddress } from "@mailflare/plugin-sdk/host/lib/email/address";
+import { htmlToReadableText } from "@mailflare/plugin-sdk/host/lib/email/reply-content-utils";
+import type { ParsedEmail } from "@mailflare/plugin-sdk/host/lib/email/parse";
+import type { PreparedSpamContent } from "@mailflare/plugin-sdk/host/lib/spam/types";
+import { MAX_CANDIDATE_TOKENS } from "@mailflare/plugin-sdk/host/lib/spam/weights";
 
 const URL_RE = /https?:\/\/[^\s<>"']+/gi;
 

@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { and, eq, ne, sql } from "drizzle-orm";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
 import { davCards, davChanges } from "@mailflare/plugin-sdk/host/db/schema";
@@ -64,6 +65,7 @@ export async function putCard(ctx: DavContext, name: string, request: Request): 
 	}
 	const [last] = results[results.length - 1] as { seq: number | null }[];
 	const etag = etagFromSeq(last?.seq, now);
+	if (!existing) await recordActivity(env, { type: "contacts.created", actorUserId: userId, metadata: { kind: "dav" }, request });
 	return existing ? replaced(etag) : created(etag);
 }
 
@@ -82,5 +84,6 @@ export async function deleteCard(ctx: DavContext, name: string, request: Request
 		if (isUniqueConstraintError(error)) return text(412, "Precondition failed");
 		throw error;
 	}
+	await recordActivity(ctx.env, { type: "contacts.deleted", actorUserId: ctx.userId, metadata: { kind: "dav" }, request });
 	return new Response(null, { status: 204, headers: BASE_HEADERS });
 }

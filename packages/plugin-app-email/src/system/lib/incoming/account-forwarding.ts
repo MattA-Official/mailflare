@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "#db";
-import { users } from "#db/schema";
-import { getEmailAddress } from "#lib/email/address";
-import { resolveInboundAddress } from "#lib/email/routing";
+import { getDb } from "@mailflare/plugin-sdk/host/db";
+import { users } from "@mailflare/plugin-sdk/host/db/schema";
+import { getEmailAddress } from "@mailflare/plugin-sdk/host/lib/email/address";
+import { resolveInboundAddress } from "@mailflare/plugin-sdk/host/lib/email/routing";
 
 export const MAILFLARE_FORWARDED_HEADER = "X-Mailflare-Forwarded";
 

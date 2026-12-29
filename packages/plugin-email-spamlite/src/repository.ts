@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
-import { getDb } from "#db";
-import { spamReputation } from "#db/schema";
-import type { ReputationKey } from "./types";
+import { getDb } from "@mailflare/plugin-sdk/host/db";
+import { spamReputation } from "@mailflare/plugin-sdk/host/db/schema";
+import type { ReputationKey } from "@mailflare/plugin-sdk/host/lib/spam/types";
 
 export async function recordReputationObservation(env: CloudflareEnv, mailboxId: string, keys: ReputationKey[]): Promise<void> {
 	if (keys.length === 0) return;

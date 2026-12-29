@@ -14,6 +14,7 @@ import { deleteSeriesRows, shiftOverrides } from "../system/lib/calendar/series-
 import { expandToolEvents } from "@mailflare/plugin-sdk/host/lib/calendar/tool-occurrences";
 import { createCalendarConfirmation, needsCalendarConfirmation } from "../system/lib/calendar/confirmation";
 import type { CalendarToolContext, CalendarToolName } from "../system/lib/calendar/tool-types";
+import { recordEventSaved, recordEventsDeleted } from "../system/lib/calendar/activity";
 
 const id = z.string().min(1).max(160);
 const instant = z.string().datetime({ offset: true });
@@ -140,6 +141,7 @@ export async function runCalendarTool(context: CalendarToolContext, name: Calend
 		if (input.repeat === "monthly" && (repeatWeekday == null) !== (repeatWeek == null)) throw new Error("Set both a weekday and a week for this repeat");
 		const event = { id: newId("evt"), userId: context.user.id, title: input.title as string, startsAt, endsAt, description: input.description as string ?? "", location: input.location as string ?? "", timeZone, color: normalizeCalendarColor(input.color as string | undefined), repeat: input.repeat as "none" | "daily" | "weekly" | "monthly" | "weekdays" | "yearly", repeatDays: JSON.stringify(repeatDays), attendees: JSON.stringify(input.attendees ?? []), repeatInterval, repeatWeekday, repeatWeek, repeatAnchorDay: input.repeat === "monthly" ? zonedDateFields(startsAt, timeZone).getUTCDate() : null };
 		await db.insert(calendarEvents).values(event);
+		await recordEventSaved(context.env, context.user.id, event.id, null, event.attendees);
 		return { eventId: event.id, status: "created" };
 	}
 	if (name === "update_events") {
@@ -174,13 +176,15 @@ export async function runCalendarTool(context: CalendarToolContext, name: Calend
 			const effectiveWeek = repeatFields.repeat === "monthly" ? (item.repeatWeek !== undefined ? normalizeRepeatWeek(item.repeatWeek) : normalizeRepeatWeek(row.repeatWeek)) : null;
 			await db.update(calendarEvents).set({ title: item.title ?? row.title, description: item.description ?? row.description, location: item.location ?? row.location, startsAt, endsAt, timeZone, color: item.color ? normalizeCalendarColor(item.color) : row.color, ...repeatFields, repeatInterval: effectiveInterval, repeatWeekday: effectiveWeekday, repeatWeek: effectiveWeek, ...(shifted ? { excludedOccurrences: shifted.excludedOccurrences } : {}), attendees: item.attendees ? JSON.stringify(item.attendees) : row.attendees, updatedAt: new Date() }).where(and(eq(calendarEvents.id, row.id), eq(calendarEvents.userId, context.user.id)));
 			if (shifted?.moved) await shiftOverrides(db, context.user.id, row.id, shifted.shift);
+			await recordEventSaved(context.env, context.user.id, row.id, row, item.attendees ? JSON.stringify(item.attendees) : row.attendees);
 		}
 		return { eventIds: ids, status: "updated" };
 	}
 	const ids = input.eventIds as string[];
 	if (new Set(ids).size !== ids.length || ids.some((value) => parseCalendarOccurrenceId(value))) throw new Error("Use unique series IDs for deletion");
-	const existing = await Promise.all(ids.map(async (eventId) => (await db.select({ id: calendarEvents.id }).from(calendarEvents).where(and(eq(calendarEvents.id, eventId), eq(calendarEvents.userId, context.user.id))).limit(1))[0]));
+	const existing = await Promise.all(ids.map(async (eventId) => (await db.select({ id: calendarEvents.id, attendees: calendarEvents.attendees }).from(calendarEvents).where(and(eq(calendarEvents.id, eventId), eq(calendarEvents.userId, context.user.id))).limit(1))[0]));
 	if (existing.some((row) => !row)) throw new Error("Event not found");
 	for (const eventId of ids) await deleteSeriesRows(db, context.user.id, eventId);
+	await recordEventsDeleted(context.env, context.user.id, existing.map((row) => row!));
 	return { eventIds: ids, status: "deleted" };
 }

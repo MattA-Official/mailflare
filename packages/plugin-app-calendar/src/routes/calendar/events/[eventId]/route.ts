@@ -22,6 +22,7 @@ import { buildSplitAnnouncement } from "../../../../system/lib/calendar/split-an
 import { readJsonObject } from "@mailflare/plugin-sdk/host/lib/http/request";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
 import { cancelMeetingForEvent } from "@mailflare/plugin-sdk/host/lib/meetings/service";
+import { recordEventSaved, recordEventsDeleted } from "../../../../system/lib/calendar/activity";
 
 async function patchHandler(request: Request, { params }: CalendarEventRouteParams) {
 	const env = getEnv();
@@ -62,6 +63,7 @@ async function patchHandler(request: Request, { params }: CalendarEventRoutePara
 		const seriesSequence = (existing.eventSequence ?? 0) + 1;
 		await db.insert(calendarEvents).values(moved);
 		await db.update(calendarEvents).set({ excludedOccurrences: JSON.stringify(newExcluded), eventSequence: seriesSequence, updatedAt: now }).where(eq(calendarEvents.id, existing.id));
+		await recordEventSaved(env, user.id, existing.id, existing, moved.attendees, request);
 		if (attendees.length && existing.mailboxId && input.from && !isInboundInvite) {
 			const movedFile = createCalendarInvitation({ title: moved.title, description: moved.description, location: moved.location, startsAt, endsAt, uid: moved.id, allDay: moved.allDay, timeZone: moved.timeZone, organizer: input.from, attendees, sequence: 0, reminderMinutes: moved.reminderMinutes, repeat: "none", repeatDays: [], repeatAnchorDay: null, repeatUntil: null, repeatInterval: 1, repeatWeekday: null, repeatWeek: null, excludedOccurrences: [], overrides: [] });
 			// The series keeps its UID: tell guests it dropped this occurrence, with the same repeat/override context a PATCH resend carries.
@@ -106,6 +108,7 @@ async function patchHandler(request: Request, { params }: CalendarEventRoutePara
 		for (const override of stored) {
 			if (override.occurrenceMs >= splitAt.getTime()) await db.update(calendarEventOverrides).set({ eventId: forkId, updatedAt: new Date() }).where(and(eq(calendarEventOverrides.eventId, existing.id), eq(calendarEventOverrides.occurrenceMs, override.occurrenceMs)));
 		}
+		await recordEventSaved(env, user.id, existing.id, existing, event.attendees, request);
 		if (attendees.length && existing.mailboxId && input.from && !isInboundInvite) {
 			const toOverrides = (rows: typeof stored) => rows.map((override) => ({ recurrenceId: new Date(override.occurrenceMs), startsAt: override.startsAt, endsAt: override.endsAt }));
 			const { truncationFile, forkFile } = buildSplitAnnouncement({
@@ -138,6 +141,7 @@ async function patchHandler(request: Request, { params }: CalendarEventRoutePara
 	}
 	await db.update(calendarEvents).set({ title: event.title, description: event.description, location: event.location, attendees: event.attendees, color: event.color, repeat: event.repeat, repeatDays: event.repeatDays, repeatAnchorDay: event.repeatAnchorDay, repeatInterval: event.repeatInterval, repeatWeekday: event.repeatWeekday, repeatWeek: event.repeatWeek, repeatUntil: event.repeatUntil, rrule: event.rrule, allDay: event.allDay, ...(shifted ? { excludedOccurrences: shifted.excludedOccurrences } : {}), eventSequence: nextSequence, reminderMinutes: event.reminderMinutes, lastRemindedStart: null, timeZone, startsAt, endsAt, updatedAt: new Date() }).where(eq(calendarEvents.id, existing.id));
 	if (shifted?.moved) await shiftOverrides(db, user.id, existing.id, shifted.shift);
+	await recordEventSaved(env, user.id, existing.id, existing, event.attendees, request);
 	if (attendees.length && existing.mailboxId && input.from && !isInboundInvite) {
 		const overrides = (await db.select().from(calendarEventOverrides).where(eq(calendarEventOverrides.eventId, existing.id))).map((override) => ({ recurrenceId: new Date(override.occurrenceMs), startsAt: override.startsAt, endsAt: override.endsAt }));
 		const file = createCalendarInvitation({ title: event.title, description: event.description, location: event.location, startsAt: event.startsAt, endsAt: event.endsAt, uid: existing.id, allDay: event.allDay, timeZone: event.timeZone, organizer: input.from, attendees, sequence: nextSequence, reminderMinutes: event.reminderMinutes, repeat: event.repeat, rrule: event.rrule, repeatDays, repeatAnchorDay: event.repeatAnchorDay, repeatUntil: event.repeatUntil, repeatInterval: event.repeatInterval, repeatWeekday: event.repeatWeekday, repeatWeek: event.repeatWeek, excludedOccurrences: parseExcludedOccurrences(event.excludedOccurrences), overrides });
@@ -166,9 +170,11 @@ async function deleteHandler(request: Request, { params }: CalendarEventRoutePar
 		await db.update(calendarEvents).set(existing.rrule ? { rrule: limitRrule(existing.rrule, effectiveFrom, existing.startsAt, existing.timeZone, existing.allDay), updatedAt: new Date() } : { repeatUntil: endLegacySeries(existing.repeatUntil, effectiveFrom), updatedAt: new Date() }).where(eq(calendarEvents.id, existing.id));
 		// Moved occurrences of a DAV series that fall in the part being deleted go with it.
 		if (existing.davObjectId === existing.id) await deleteOverridesFrom(db, user.id, existing.id, effectiveFrom);
+		await recordEventsDeleted(env, user.id, [existing], request);
 		return NextResponse.json({ ok: true });
 	}
 	await deleteSeriesRows(db, user.id, existing.id);
+	await recordEventsDeleted(env, user.id, [existing], request);
 	// The room goes with the event. Not being able to close it never stops the delete.
 	await cancelMeetingForEvent(env, user.id, existing.id).catch((cause) => console.error("Cancelling the meeting failed", cause));
 	let inviteErrors: string[] = [];

@@ -1,3 +1,4 @@
+import { recordEventSaved } from "../../../system/lib/calendar/activity";
 import { and, eq, gte, inArray, lt, ne, or } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
@@ -112,6 +113,7 @@ async function postHandler(request: Request) {
 	const event = { id: eventId, userId: user.id, mailboxId: input.mailboxId ?? null, title: input.title.trim(), description, location: input.location?.trim() ?? "", attendees: JSON.stringify(attendees), color: normalizeCalendarColor(input.color), repeat, repeatDays: JSON.stringify(repeatDays), repeatAnchorDay: repeat === "monthly" && Number.isInteger(input.repeatAnchorDay) && input.repeatAnchorDay! >= 1 && input.repeatAnchorDay! <= 31 ? input.repeatAnchorDay : null, repeatInterval, repeatWeekday, repeatWeek, repeatUntil, allDay: input.allDay === true, eventSequence: 0, reminderMinutes: normalizeReminderMinutes(input.reminderMinutes), startsAt, endsAt };
 	const savedEvent = { ...event, timeZone: input.timeZone ? normalizeTimeZone(input.timeZone) : getRequestTimeZone(request, user.timeZone) };
 	await getDb(env).insert(calendarEvents).values(savedEvent);
+	await recordEventSaved(env, user.id, event.id, null, savedEvent.attendees, request);
 	let inviteErrors: string[] = [];
 	// Invitations go out once the link is saved. After a failed room they wait for a retry, unless the caller said to go without.
 	const holdInvites = meetingFailure !== null && input.sendWithoutVideo !== true;

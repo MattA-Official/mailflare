@@ -52,7 +52,7 @@ const readHost: PluginRoute = {
 		const domain = await ctx.domains!.getForUser(user!.id, params.id);
 		if (!domain) return failure("Not found", 404);
 		try {
-			return Response.json({ hostname: await getDomainTrackingHost(ctx, domain.id), available: true });
+			return Response.json({ hostname: await getDomainTrackingHost(ctx, domain.id), available: true, canAttach: !!ctx.domainHosts?.available });
 		} catch (error) {
 			if (error instanceof TrackingHostsUnavailableError) return Response.json({ hostname: null, available: false });
 			throw error;
@@ -83,8 +83,28 @@ const writeHost: PluginRoute = {
 			if (isUniqueConstraintError(error)) return failure("Another domain already uses this hostname", 409);
 			throw error;
 		}
-		return Response.json({ hostname, available: true });
+		return Response.json({ hostname, available: true, canAttach: !!ctx.domainHosts?.available });
 	},
 };
 
-export const routes = [pixel, opens, readHost, writeHost];
+/** Attaches the saved host to the Worker, so it starts serving pixels. */
+const attachHost: PluginRoute = {
+	method: "POST",
+	path: "domains/:id",
+	permission: "domains",
+	handler: async ({ params, user }, ctx) => {
+		const domain = await ctx.domains!.getForUser(user!.id, params.id);
+		if (!domain) return failure("Not found", 404);
+		if (!ctx.domainHosts?.available) return failure("This installation cannot add custom domains", 400);
+		const hostname = await getDomainTrackingHost(ctx, domain.id);
+		if (!hostname) return failure("Save a pixel address first", 400);
+		try {
+			await ctx.domainHosts.attach(domain.id, hostname);
+		} catch (error) {
+			return failure(error instanceof Error ? error.message : "Cloudflare request failed", 502);
+		}
+		return Response.json({ ok: true });
+	},
+};
+
+export const routes = [pixel, opens, readHost, writeHost, attachHost];

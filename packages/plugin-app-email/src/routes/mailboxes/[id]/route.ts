@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { getDb } from "@mailflare/plugin-sdk/host/db";
-import { mailboxes, users } from "@mailflare/plugin-sdk/host/db/schema";
+import { domains, mailboxes, users } from "@mailflare/plugin-sdk/host/db/schema";
 import { requireUser } from "@mailflare/plugin-sdk/host/lib/auth/cookies";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
 import { getMailboxSettingsAccess } from "../../../system/lib/mailboxes/settings-access";
@@ -15,6 +15,7 @@ import { getMailboxUpdateValues, selectMailboxById } from "@mailflare/plugin-sdk
 import { canManageUserAccount } from "@mailflare/plugin-sdk/host/lib/auth/admin";
 import { hasValidSessionMutationOrigin } from "@mailflare/plugin-sdk/host/lib/auth/origin";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { canManageSharedInbox } from "@mailflare/plugin-sdk/host/lib/groups/permissions";
 import { inboxPrincipalId, retireSharedInbox } from "@mailflare/plugin-sdk/host/lib/mailboxes/principals";
 import { canManageSharedInboxAccess } from "./access/utils";
@@ -167,11 +168,15 @@ async function deleteHandler(request: Request, { params }: MailboxRouteParams) {
 		return NextResponse.json({ error: message }, { status: 502 });
 	}
 
+	const [domain] = await db.select({ hostname: domains.hostname }).from(domains).where(eq(domains.id, mailbox.domainId)).limit(1);
+	const deleted = { type: "email.mailbox_deleted", actorUserId: user.id, metadata: { address: `${mailbox.localPart}@${domain?.hostname ?? ""}` }, request };
 	if (mailbox.type === "shared" && mailbox.userId === inboxPrincipalId(mailbox.id)) {
 		await retireSharedInbox(db, mailbox);
+		await recordActivity(env, deleted);
 		return NextResponse.json({ ok: true });
 	}
 	await db.delete(mailboxes).where(eq(mailboxes.id, id));
+	await recordActivity(env, deleted);
 	return NextResponse.json({ ok: true });
 }
 

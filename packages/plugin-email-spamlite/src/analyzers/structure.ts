@@ -1,7 +1,7 @@
-import type { ParsedEmail } from "#lib/email/parse";
-import type { PreparedSpamContent, SpamSignal } from "../types";
+import type { ParsedEmail } from "@mailflare/plugin-sdk/host/lib/email/parse";
+import type { PreparedSpamContent, SpamSignal } from "@mailflare/plugin-sdk/host/lib/spam/types";
 import { getDomain } from "../tokenizer";
-import { findHeader } from "./utils";
+import { findHeader } from "@mailflare/plugin-sdk/host/lib/spam/analyzers/utils";
 
 export function analyzeStructure(message: ParsedEmail, headers: Record<string, string> | undefined, prepared: PreparedSpamContent): SpamSignal[] {
 	const signals: SpamSignal[] = [];

@@ -1,8 +1,8 @@
 import { and, count, eq, inArray } from "drizzle-orm";
-import type { AppDatabase } from "#db";
-import { spamFeedback, spamTokenStats } from "#db/schema";
-import type { BayesianResult } from "./types";
-import { MAX_BAYESIAN_TOKENS, SPAM_WEIGHTS } from "./weights";
+import type { AppDatabase } from "@mailflare/plugin-sdk/host/db";
+import { spamFeedback, spamTokenStats } from "@mailflare/plugin-sdk/host/db/schema";
+import type { BayesianResult } from "@mailflare/plugin-sdk/host/lib/spam/types";
+import { MAX_BAYESIAN_TOKENS, SPAM_WEIGHTS } from "@mailflare/plugin-sdk/host/lib/spam/weights";
 
 export async function classifyTokens(db: AppDatabase, mailboxId: string, tokens: string[]): Promise<BayesianResult> {
 	const [spamTotalRow, hamTotalRow] = await Promise.all([

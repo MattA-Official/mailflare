@@ -1,5 +1,5 @@
-import { getEmailAddress } from "#lib/email/address";
-import type { ParsedEmail } from "#lib/email/parse";
+import { getEmailAddress } from "@mailflare/plugin-sdk/host/lib/email/address";
+import type { ParsedEmail } from "@mailflare/plugin-sdk/host/lib/email/parse";
 import { getDomain } from "../tokenizer";
 
 export function getReputationKeys(message: ParsedEmail, fingerprint: string) {

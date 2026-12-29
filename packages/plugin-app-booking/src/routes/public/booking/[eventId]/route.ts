@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { NextResponse } from "next/server";
 import { availableBookingSlots } from "../../../../system/lib/booking/availability";
 import { getEnv } from "@mailflare/plugin-sdk/host/lib/cloudflare";
@@ -61,6 +62,8 @@ async function postHandler(request: Request, { params }: PublicBookingRouteConte
 	const locale = pickGuestLocale(/(?:^|;\s*)mailflare-locale=([^;]+)/.exec(request.headers.get("cookie") ?? "")?.[1], request.headers.get("accept-language"));
 	await sendBookingHostNotices(env, { event: found.event, hostIds: found.event.hostIds, guestName: name, guestEmail: email, otherGuests: guestEmails, notes, startsAt: slot.startsAt, endsAt: slot.endsAt, publicOrigin: new URL(request.url).origin });
 	await sendBookingConfirmation(getEnv(), { event: found.event, hostName: found.hostName, guestName: name, guestEmail: email, notes, startsAt: slot.startsAt, endsAt: slot.endsAt, locale, publicOrigin: new URL(request.url).origin });
+	// The guest is not signed in, and nothing about them is kept here.
+	await recordActivity(env, { type: "booking.created", targetUserId: found.event.userId, metadata: { eventId: found.event.id, count: found.event.hostIds.length } });
 	return NextResponse.json({ booked: true, startsAt: slot.startsAt, endsAt: slot.endsAt });
 }
 
