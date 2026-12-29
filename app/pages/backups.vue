@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(admin)/backups/page.tsx.
-import { BACKUP_TABLE_GROUPS } from '#lib/backups/table-groups'
 import type { BackupItem, BackupSettings } from '~/types/admin/system/misc'
 import { WEEKDAYS, backupStatusColor, downloadBackup, fetchBackups, formatBackupDate, formatBackupSize, removeBackup, saveBackupSettings, startBackup } from '~/utils/admin/system/backups'
 
@@ -37,6 +36,7 @@ const restoreInput = ref<HTMLInputElement | null>(null)
 const restoreFile = ref<File | null>(null)
 
 const configuration = computed(() => data.value?.configuration)
+const sections = computed(() => (data.value?.sections ?? []).map(section => ({ ...section, label: section.name || t('backups.other') })))
 const backupConfigured = computed(() => configuration.value?.configured === true)
 const frequencyItems = computed(() => [
   { label: t('backups.daily'), value: 'daily' },
@@ -250,21 +250,30 @@ async function deleteBackup(backup: BackupItem) {
     <UModal v-model:open="settingsOpen" :title="t('backups.tablesTitle')" :description="t('backups.tablesDescription')" scrollable>
       <template #body>
         <div v-if="settings" class="space-y-5">
-          <div class="divide-y divide-default">
-            <div v-for="group in BACKUP_TABLE_GROUPS" :key="group.id" class="flex items-start justify-between gap-4 py-4 first:pt-0 last:pb-0">
-              <div class="min-w-0">
-                <p class="text-sm font-medium text-highlighted">
-                  {{ group.label }}
-                </p>
-                <p class="mt-1 break-words text-xs text-muted">
-                  {{ t('backups.tables', { list: group.tables.join(', ') }) }}
-                </p>
-              </div>
+          <div class="flex items-start justify-between gap-4">
+            <div class="min-w-0">
+              <p class="text-sm font-medium text-highlighted">
+                {{ t('backups.system') }}
+              </p>
+              <p class="mt-1 text-xs text-muted">
+                {{ t('backups.systemNote') }}
+              </p>
+            </div>
+            <USwitch :model-value="true" disabled :aria-label="t('backups.backUpGroup', { group: t('backups.system') })" />
+          </div>
+          <div class="space-y-3">
+            <p class="text-sm font-medium text-highlighted">
+              {{ t('backups.apps') }}
+            </p>
+            <div v-for="section in sections" :key="section.id" class="flex items-center justify-between gap-4">
+              <p class="min-w-0 text-sm">
+                {{ section.label }}
+              </p>
               <USwitch
-                :model-value="!settings.excludedTableGroups.includes(group.id)"
-                :disabled="!settings.excludedTableGroups.includes(group.id) && settings.excludedTableGroups.length === BACKUP_TABLE_GROUPS.length - 1"
-                :aria-label="t('backups.backUpGroup', { group: group.label })"
-                @update:model-value="value => toggleGroup(group.id, value)"
+                :model-value="section.required || !settings.excludedTableGroups.includes(section.id)"
+                :disabled="section.required"
+                :aria-label="t('backups.backUpGroup', { group: section.label })"
+                @update:model-value="value => toggleGroup(section.id, value)"
               />
             </div>
           </div>

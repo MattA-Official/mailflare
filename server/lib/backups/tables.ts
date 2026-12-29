@@ -1,4 +1,4 @@
-import { appOwnedTables, ownerOfTable, pluginOwnedTableOrder } from "#lib/plugins/owned-tables-utils";
+import { appOwnedTables, pluginOwnedTableOrder } from "#lib/plugins/owned-tables-utils";
 
 /**
  * Order tables are restored in (foreign keys point backwards). Fork: the fork-only tables (groups, OIDC apps, shared
@@ -29,11 +29,4 @@ export function listBackupTables(owned: Set<string> = appOwnedTables()): string[
 /** Whether the database may lack this table without the backup being unusable (pending migration, or an app that is off). */
 export function isLaterTable(table: string, owned: Set<string> = appOwnedTables()): boolean {
 	return CORE_LATER_TABLES.includes(table) || owned.has(table);
-}
-
-/** Group an app's tables join in the backup screen (what the admin can leave out). */
-const APP_GROUP: Record<string, "accounts" | "mail" | "drive" | "system"> = { "app-email": "mail", "app-calendar": "mail", "app-booking": "mail", "app-contacts": "accounts", "app-drive": "drive", "app-calls": "system" };
-export function groupOfAppTable(table: string): "accounts" | "mail" | "drive" | "system" | null {
-	const owner = ownerOfTable(table);
-	return owner ? (APP_GROUP[owner] ?? "system") : null;
 }
