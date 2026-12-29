@@ -19,7 +19,8 @@ import { sendPluginOptions, type SendPluginOptions } from "#lib/plugins/send-opt
 import { setFollowUp } from "#lib/follow-ups/service";
 import { getComposePreferences } from "#lib/compose/preferences";
 import { getMailboxDomainAddresses } from "#lib/mailboxes/domain-addresses";
-import { assertNoSuppressedRecipients, dropSuppressedRecipients } from "#lib/deliverability/suppression";
+import { assertNoSuppressedRecipients, domainIdForAddress, dropSuppressedRecipients } from "#lib/deliverability/suppression";
+import { countDelivery } from "#lib/deliverability/delivery-stats";
 import { createOutboundFailure } from "#lib/email/outbound-failure";
 import { rollbackUnqueuedOutbound } from "#lib/email/outbound-rollback";
 
@@ -311,6 +312,10 @@ export async function deliverEmail(env: CloudflareEnv, delivery: PreparedDeliver
 			jobId,
 		);
 		accepted = true;
+		// Counted per recipient, like bounces and complaints, so their shares are comparable.
+		await domainIdForAddress(env, getEmailAddress(from))
+			.then((domainId) => domainId ? countDelivery(env, domainId, { sent: to.length + cc.length + bcc.length }) : undefined)
+			.catch((error) => console.error("Delivery count skipped", error));
 
 		// A fresh message starts its own conversation; Cloudflare's Message-ID is what
 		// any reply will name in In-Reply-To, so key the thread by it.
