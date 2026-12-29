@@ -5,6 +5,7 @@
 // (/settings/rules passes the selected mailbox's domain).
 import type { TableColumn } from '@nuxt/ui'
 import type { DomainRule, DomainRuleInput } from '~/types/admin/email/routing'
+import type { RuleRow } from '~/types/settings/rules'
 import { canManageDomains } from '#lib/auth/admin'
 import { errorMessage } from '~/utils/admin/email/domains'
 import { MAIL_TYPE_UNSAFE_ACTION } from '#lib/email/mail-type-rule'
@@ -12,7 +13,8 @@ import { validationMessage, ACTION_ICONS, describeRule, formatLastMatched, ACTIO
 import { needsStepUp, useSecurityStatus } from '~/utils/settings/account/security-status'
 
 // `headerless`: the page shows the title and the add button itself and opens the dialog through `createOpen`.
-const props = defineProps<{ domain: { id: string, hostname: string }, headerless?: boolean }>()
+// `embedded`: Settings -> Rules draws the table from the exposed `rows`; only the dialogs render here.
+const props = defineProps<{ domain: { id: string, hostname: string }, headerless?: boolean, embedded?: boolean }>()
 const createOpen = defineModel<boolean>('createOpen', { default: false })
 const { t } = useLanguage()
 const toast = useToast()
@@ -127,6 +129,28 @@ async function toggle(rule: DomainRule, stepUpToken?: string) {
   }
   await refresh()
 }
+// Settings -> Rules: block rules, then catch-all and forwarding, run as mail arrives.
+const rows = computed<RuleRow[]>(() => canManage.value
+  ? orderedRules.value.map((rule) => {
+      const description = describeRule(rule, mailboxes.value, props.domain.hostname, t)
+      return {
+        key: `domain:${rule.id}`,
+        icon: ACTION_ICONS[rule.action],
+        name: rule.name || description,
+        detail: [rule.name ? description : '', t('routing.activity', { count: rule.matchCount, last: formatLastMatched(rule.lastMatchedAt, t) })].filter(Boolean).join(' · '),
+        when: t('rules.whenArrival'),
+        action: t(ACTION_LABELS[rule.action]),
+        disabled: !rule.enabled,
+        enabled: rule.enabled,
+        onToggle: () => void toggle(rule),
+        onEdit: () => openEdit(rule),
+        onDelete: () => void remove(rule.id),
+      }
+    })
+  : [])
+const loading = computed(() => canManage.value && status.value === 'pending' && !data.value)
+defineExpose({ rows, loading, canManage, openCreate })
+
 const toggleOpen = computed({
   get: () => !!togglingRule.value,
   set: (open: boolean) => {
@@ -137,7 +161,7 @@ const toggleOpen = computed({
 
 <template>
   <div v-if="canManage" class="space-y-6">
-    <div v-if="!headerless" class="flex flex-wrap items-end justify-between gap-4">
+    <div v-if="!headerless && !embedded" class="flex flex-wrap items-end justify-between gap-4">
       <div>
         <div class="flex items-center gap-2">
           <h2 class="text-xl font-semibold text-highlighted">
@@ -154,7 +178,8 @@ const toggleOpen = computed({
       <UButton icon="i-lucide-plus" :label="t('routing.addRoute')" @click="openCreate" />
     </div>
 
-    <USkeleton v-if="status === 'pending' && !data" class="h-12 w-full rounded-lg" />
+    <template v-if="embedded" />
+    <USkeleton v-else-if="status === 'pending' && !data" class="h-12 w-full rounded-lg" />
     <UTable v-else :data="orderedRules" :columns="columns" :caption="t('routingAdmin.title')" :empty="t('routing.noRules')" :ui="{ tr: 'group', td: 'text-default' }">
       <template #type-cell="{ row }">
         <UTooltip :text="t(ACTION_LABELS[row.original.action])">
