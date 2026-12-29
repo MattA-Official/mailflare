@@ -1,12 +1,10 @@
 <script setup lang="ts">
-// A plugin's own settings page, under Plugins in Settings. Ported from upstream's
+// A plugin's own settings page, listed under its app in Settings. Ported from upstream's
 // src/app/(settings)/settings/plugins/page.tsx (c663d05).
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
-
+const props = defineProps<{ pluginId: string }>()
 const { t } = useLanguage()
-const route = useRoute()
 const pages = usePluginSettingsPages()
-const page = computed(() => pages.value.find(item => item.id === route.params.id))
+const page = computed(() => pages.value.find(item => item.id === props.pluginId))
 </script>
 
 <template>

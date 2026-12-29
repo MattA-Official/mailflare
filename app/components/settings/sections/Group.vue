@@ -2,19 +2,16 @@
 // Fork-only. One of your groups: its members (which its managers can change) and its shared inboxes.
 import { fetchGroup, getGroupMailboxAddress } from '~/utils/admin/system/groups'
 
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
 
+const props = defineProps<{ groupId: string }>()
 const { t } = useLanguage()
-const route = useRoute()
-const id = computed(() => String(route.params.id))
+const openSettings = useOpenSettings()
+const id = computed(() => props.groupId)
 const { data, error, refresh } = useAsyncData(() => `my-group-${id.value}`, () => fetchGroup(id.value))
 </script>
 
 <template>
-  <AppPage id="settings-group" :title="data?.group.name ?? t('groups.title')">
-    <template #actions>
-      <UButton color="neutral" variant="ghost" icon="i-lucide-arrow-left" to="/settings/groups" :label="t('groups.back')" />
-    </template>
+  <AppPage id="settings-group" :title="data?.group.name ?? t('groups.title')" :crumbs="[{ label: t('groups.title'), onClick: () => openSettings('groups') }, { label: data?.group.name ?? t('groups.title') }]">
     <UAlert v-if="error" color="error" variant="subtle" icon="i-lucide-circle-alert" :title="t('groups.loadFailed')" role="alert" />
     <template v-if="data">
       <p v-if="data.group.description" class="text-sm text-muted">

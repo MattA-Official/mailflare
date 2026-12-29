@@ -1,11 +1,13 @@
 <script setup lang="ts">
 // The panel every mail settings page renders inside the dashboard layout: the standard page (AppPage)
 // with more room between its sections.
-defineProps<{ id: string, title: string, description?: string }>()
+import type { PageCrumb } from '~/components/app/Page.vue'
+
+defineProps<{ id: string, title: string, description?: string, crumbs?: PageCrumb[] }>()
 </script>
 
 <template>
-  <AppPage :id="id" :title="title" :description="description">
+  <AppPage :id="id" :title="title" :description="description" :crumbs="crumbs">
     <template v-if="$slots.actions" #actions>
       <slot name="actions" />
     </template>

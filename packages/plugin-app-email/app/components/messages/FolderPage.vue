@@ -39,6 +39,7 @@ const props = withDefaults(defineProps<{
 }>(), { compact: false, selectedMessageId: undefined })
 
 const { t } = useLanguage()
+const settingsLink = useSettingsLink()
 const title = computed(() => (props.config.titleKey ? t(props.config.titleKey) : props.config.title))
 const { selectedMailbox, isLoading: mailboxesLoading } = useSelectedMailbox()
 const { query } = useMailSearch()
@@ -456,7 +457,7 @@ function dragIdsFor(messageId: string) {
         variant="naked"
         icon="i-lucide-tag"
         :title="t('folder.empty.promotionsOff')"
-        :actions="[{ label: t('folder.empty.promotionsOffLink'), to: '/settings/inbox', color: 'neutral', variant: 'outline' }]"
+        :actions="[{ label: t('folder.empty.promotionsOffLink'), to: settingsLink('inbox/subscriptions'), color: 'neutral', variant: 'outline' }]"
         class="py-16"
       />
       <UEmpty

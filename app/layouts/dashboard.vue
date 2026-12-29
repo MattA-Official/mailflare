@@ -74,7 +74,6 @@ watch(() => [countsLoaded.value, allCounts.value.folders.inbox.unread] as const,
           <NavMail v-else :collapsed="collapsed" />
         </template>
         <NavAdmin v-else-if="nav === 'admin'" :collapsed="collapsed" />
-        <NavSettings v-else-if="nav === 'settings'" :collapsed="collapsed" />
         <DriveNav v-else-if="nav === 'drive'" :collapsed="collapsed" />
         <NavApps v-else :collapsed="collapsed" />
       </template>
@@ -92,6 +91,7 @@ watch(() => [countsLoaded.value, allCounts.value.folders.inbox.unread] as const,
     <AgentAside v-if="user" />
 
     <AppShortcuts v-if="user" />
+    <SettingsModal v-if="user" />
     <ComposeHost />
     <MessagesUndoToasts />
   </UDashboardGroup>

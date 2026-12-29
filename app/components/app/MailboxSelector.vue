@@ -14,6 +14,8 @@ import { alertDialog, confirmDialog } from '~/utils/confirm-dialog'
 defineProps<{ collapsed?: boolean }>()
 
 const { t } = useLanguage()
+// Settings open as a modal over the page (upstream's settings button opens Appearance).
+const settingsLink = useSettingsLink()
 const route = useRoute()
 const user = useCurrentUser()
 const { selectedMailbox, mailboxes, isLoading, setSelectedMailbox } = useSelectedMailbox()
@@ -228,7 +230,7 @@ const menuButton = {
       </div>
 
       <div class="mt-2 flex flex-col border-t border-default pt-2">
-        <UButton to="/settings/account" v-bind="menuButton" icon="i-lucide-settings" :label="t('account.settings')" @click="open = false" />
+        <UButton :to="settingsLink('appearance')" v-bind="menuButton" icon="i-lucide-settings" :label="t('account.settings')" @click="open = false" />
         <UButton
           v-if="user?.role === 'admin'"
           to="/admin"

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 // Download the selected mailbox as mbox. Ported from legacy/src/app/(settings)/settings/export/page.tsx.
-definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
 const { t } = useLanguage()
 const { selectedMailbox } = useSelectedMailbox()
 const loading = ref(false)
@@ -34,7 +33,7 @@ async function exportMailbox() {
 </script>
 
 <template>
-  <SettingsMailSettingsPage id="settings-export" :title="t('settings.nav.export')">
+  <div class="space-y-8">
     <section class="space-y-4">
       <div>
         <h2 class="text-xl font-semibold text-highlighted">{{ t('export.title') }}</h2>
@@ -53,5 +52,5 @@ async function exportMailbox() {
         <UAlert v-if="error" color="error" variant="subtle" :description="error" />
       </UCard>
     </section>
-  </SettingsMailSettingsPage>
+  </div>
 </template>

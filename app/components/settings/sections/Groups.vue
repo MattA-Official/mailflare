@@ -2,9 +2,9 @@
 // Fork-only. The groups you belong to. Group managers add and remove members from here.
 import { fetchMyGroups } from '~/utils/admin/system/groups'
 
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
 
 const { t } = useLanguage()
+const settingsLink = useSettingsLink()
 const { data, status, error } = useAsyncData('my-groups', fetchMyGroups)
 </script>
 
@@ -16,7 +16,7 @@ const { data, status, error } = useAsyncData('my-groups', fetchMyGroups)
     </div>
     <UEmpty v-else-if="!data?.groups.length" variant="outline" icon="i-lucide-network" :description="t('groups.mineNone')" />
     <AppList v-else>
-      <AppListItem v-for="group in data.groups" :key="group.id" :to="`/settings/groups/${group.id}`" icon="i-lucide-network" :description="group.description ?? undefined">
+      <AppListItem v-for="group in data.groups" :key="group.id" :to="settingsLink(`groups/${group.id}`)" icon="i-lucide-network" :description="group.description ?? undefined">
         <template #name>
           {{ group.name }}
           <UBadge v-if="group.role === 'manager'" color="primary" variant="subtle" :label="t('groups.roleManager')" class="ms-2 align-middle" />
