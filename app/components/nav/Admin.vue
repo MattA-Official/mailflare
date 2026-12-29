@@ -53,7 +53,6 @@ const apps: { id: string, labelKey: TranslationKey, screens: AdminAppScreen[] }[
       { href: '/deliverability', labelKey: 'admin.nav.deliverability', permission: 'domains' },
       { href: '/routing', labelKey: 'admin.nav.routing', permission: 'domains' },
       { href: '/webhooks', labelKey: 'admin.nav.webhooks', permission: 'primary' },
-      { href: '/spam-filter', labelKey: 'admin.nav.spamFilter', permission: 'primary' },
     ],
   },
   {
@@ -85,6 +84,9 @@ function canSee(link: { permission?: Permission, app?: string }): boolean {
   return current.isPrimaryAdmin || current.canManageUsers
 }
 
+// Then the admin pages of the plugins that belong to the app (primary admin only), as upstream's adminAppItems.
+const pluginPages = usePluginAdminPages()
+
 // The admin search in the top bar narrows the menu to pages whose name or wording mentions it.
 const query = useAdminSearch()
 const searching = computed(() => query.value.trim() !== '')
@@ -92,15 +94,20 @@ const visibleApps = computed(() => apps
   .filter(app => isAppVisible(app.id))
   .map((app) => {
     const label = t(app.labelKey)
+    const plugins = user.value?.isPrimaryAdmin ? pluginPages.value.filter(page => page.app === app.id) : []
+    const pluginLinks = plugins
+      .filter(page => matchesAdminSearch(query.value, `/admin/plugins/${page.id}`, [page.title, label], t))
+      .map(page => ({ href: `/admin/plugins/${page.id}`, label: page.title }))
     return {
       id: app.id,
       label,
       image: `/app-icons/${app.id}.png`,
       // Upstream counts the screens before the search narrows them, so a match keeps the list form.
-      single: app.screens.filter(screen => canSee(screen)).length === 1,
+      single: app.screens.filter(screen => canSee(screen)).length + plugins.length === 1,
       links: app.screens
         .filter(screen => canSee(screen) && matchesAdminSearch(query.value, screen.href, [t(screen.labelKey), label], t))
-        .map(screen => ({ href: screen.href, label: t(screen.labelKey) })),
+        .map(screen => ({ href: screen.href, label: t(screen.labelKey) }))
+        .concat(pluginLinks),
     }
   })
   .filter(app => app.links.length > 0))

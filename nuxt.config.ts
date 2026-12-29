@@ -30,7 +30,8 @@ export default defineNuxtConfig({
   // The page shell's language before the app starts; app.vue then follows the chosen language.
   app: { head: { htmlAttrs: { lang: 'en' } } },
   // Upstream's storage key, so a saved light/dark choice carries over.
-  colorMode: { storageKey: 'mailflare-theme' },
+  // Upstream defaults to the light theme (4ae7b58); "system" stays a choice.
+  colorMode: { storageKey: 'mailflare-theme', preference: 'light' },
   // Public values the browser needs. Override at runtime with NUXT_PUBLIC_* vars on the Worker.
   runtimeConfig: {
     public: {

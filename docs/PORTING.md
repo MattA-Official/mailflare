@@ -504,6 +504,11 @@ Tick in the PR that lands it. Add rows for anything discovered.
   Admin pages centre their column like settings pages. The phone Compose button is hidden on `/compose`,
   and mail lists leave room under it. Sent's empty state uses the new English-only key
   `folder.empty.sent` ("No sent emails") instead of reusing the inbox's "No emails".
+- (fork) Plugin admin pages (upstream's `admin.plugins` slot, `2f80be0`): a plugin layer lists its page in its
+  app.config.ts under `pluginAdminPages` (`{ title, app }`) and brings it as `AppScreen<Plugin>AdminPlugins`;
+  `/admin/plugins/[id]` frames it and the admin menu lists it under its app. SpamLite is now a layer and its page is
+  the former Spam filter page; `/spam-filter` redirects there. Activity switches show in a dialog from Activity and
+  on Email's General screen (`AdminActivitySwitches`); text size is applied by `app/plugins/text-size.client.ts`.
 - (fork) One page layout. List, admin and settings pages render through `AppPage`
   (`app/components/app/Page.vue`): title and main "New …" button in the header, an optional one-line
   description, then a centred column. `AdminSystemPage` and `SettingsMailSettingsPage` wrap it. The New
@@ -719,12 +724,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
 
-- Plugin admin settings pages (`2f80be0`) and SpamLite's own Spam filter settings page (the fork's Spam filter page
-  stays, now without the brand list, which moved to Email's General screen).
-- Activity: the switches screen and its clickable rows (`7e4001f`, `ab5c561`); the types and recording are ported,
-  every type is off until switched on, so nothing is recorded until that screen exists.
-- Text size, date and time format settings and the light default (`4ae7b58`); the time helpers are ported.
-- Activity and backup table restyles and the wider sticky title (`d253dbf`, `d70071c`).
 - General admin pages of Booking, Calendar and Drive; Email's shift-click range selection (`d813816`) and hidden
   select box on empty Inbox sections (`c75ec9f`).
 
