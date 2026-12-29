@@ -1266,6 +1266,7 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-email 78bbc58def1adcaa7aa0edc93157f8035645859f -->
 <!-- plugin-ported: app-launcher d039a2ea84be7a1706f8995535235f57b2557b99 -->
 <!-- plugin-ported: calls-cloudflare 2a719410da83edb71893aca05fb54d91d005f255 -->
+<!-- plugin-ported: email-spamlite 7ca58292d5c6d6566ba9adcd259c12128abde89d -->
 <!-- plugin-ported: email-notes 6b74d50467575767469632813768de87bdf95774 -->
 <!-- plugin-ported: email-tracking 354f4e5637b76cfcaba6da208d44e5f3b2899dd6 -->
 <!-- plugin-ported: email-unified-inbox d6a45af796a68c76175a46ca0044de901c6812e4 -->
