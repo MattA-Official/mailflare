@@ -1141,6 +1141,15 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
 
+### SpamML (`email-spamml` 0.2.1)
+
+Added on 29 December 2026 at Matt's request: upstream's SpamML plugin, a 2.5 MB spam and phishing model bundled
+into the Worker (no AI service, nothing sent elsewhere), from `coworkinc/plugin-email-spamml` at `89cb8ec`. It adds
+points through the `email:spamSignals` hook; SpamLite stays the engine. **Fork change: observe is the default mode**
+(upstream defaults to score), so it counts what it would flag without changing any score until an admin sends
+`PUT /api/plugins/email-spamml/settings {"mode":"score"}`. The counts are at `GET` on the same path. Licence kept as
+AGPL (upstream moved to MIT); the model itself is Apache-2.0 (`src/model/`).
+
 ### Upstream f6cab0d..a4c853c (0.7.3)
 
 Ported:
@@ -1330,13 +1339,14 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-launcher cf37e8b0963ab702f5103d8ef2b9882ad164951b -->
 <!-- plugin-ported: calls-cloudflare ef3d2badd7028c2388c5232c9f91d1b08a3260cf -->
 <!-- plugin-ported: email-spamlite 7ca58292d5c6d6566ba9adcd259c12128abde89d -->
+<!-- plugin-ported: email-spamml 89cb8ec843eb13922b5ef49f9f42e86c3cef0983 -->
 <!-- plugin-ported: email-notes 8c23062d778c4c6f16359bc3590790b4aa2704cd -->
 <!-- plugin-ported: email-tracking 9b6be3ea2dfdb7595ce71b5a67e2c32e411f4649 -->
 <!-- plugin-ported: email-unified-inbox 1b0b3286567a3b7b02508634d0487a8995b2d037 -->
 
 Upstream's `db-d1`, `email-cloudflare` and `storage-r2` plugins are part of core here, not packages, since the fork
 runs only on Cloudflare; follow their repositories by hand if they change. Upstream plugins not followed: the database plugins other than D1, the Resend, SES, SMTP and IMAP mail plugins,
-Jitsi calls, `email-client` (other mail accounts over IMAP/SMTP) and `storage-s3`, all outside Cloudflare; and `email-spamml` (a local spam model, not chosen yet). Plugins upstream
+Jitsi calls, `email-client` (other mail accounts over IMAP/SMTP) and `storage-s3`, all outside Cloudflare. Plugins upstream
 adds later are listed by `port.mjs status all`'s last line; follow a Cloudflare one by adding its package and a
 marker at the repository's first commit. The
 port started from `cee65a5` (v0.5.4, the tree that was `legacy/`). Read upstream's current source from the `upstream` branch or with
