@@ -1139,6 +1139,25 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
 
+### Upstream f6cab0d..a4c853c (0.7.3)
+
+Ported:
+
+- **Backups cover every table** (`2d69b8a`). A table that no list names no longer stops a backup: it is backed up as
+  "Other data" and restored parents first. Backup settings now show System (always on) and one switch per app, with
+  Email always on; saved table-group choices are translated. A backup that leaves an app out restores with a warning.
+  `describeTables` and `orderByReferences` in `#db/introspect` are SQLite-only, and the size estimate keeps the
+  fork's chunks of five `SELECT`s (D1's compound limit). The Vue settings dialog is ported.
+- Root version 0.7.3 (`a4c853c`).
+
+Left out:
+
+- The MIT licence (`4ff0217`): Matt chose to keep AGPL.
+- README screenshots and storage logos (`5ee2dfe`, `55d1ede`), and the Node runtime's environment and WebSocket
+  fixes (`58659cc`, `d770211`).
+- The manifest link in `<head>` (`c68fece`): `app/app.vue` already puts it there.
+- Range selection in message rows (`457aa61`): with the rest of range selection in the UI backlog.
+
 ### Upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
 
 Ported:
@@ -1168,8 +1187,6 @@ Left out:
 - The System page's update check (POST), Send as, mail connectors and licence seats wherever the activity work
   touched them.
 - Plugin changelogs, screenshots and React page helpers under `packages/*/src/pages`.
-- Not yet ported, next: backing up every table and picking apps instead of table groups (`2d69b8a`), which reworks
-  the fork's per-app backup and its screen; then 0.7.3.
 
 ### Upstream 6bd59fe..7da7304 (0.6.6)
 
@@ -1291,8 +1308,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `f6cab0d` Release 0.7.2: update default plugin versions and fix tests (2026-12-29)
-<!-- upstream-ported: f6cab0dcbb53aba5b8bb668b2b1db80796ae4fbc -->
+Last ported upstream commit: `a4c853c` Release 0.7.3 (2026-12-29)
+<!-- upstream-ported: a4c853c240389f9d01507cc4311b26c4dc45d2f3 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.

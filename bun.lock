@@ -69,14 +69,14 @@
     },
     "packages/plugin-app-booking": {
       "name": "@mailflare/plugin-app-booking",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-calendar": {
       "name": "@mailflare/plugin-app-calendar",
-      "version": "1.0.2",
+      "version": "1.1.1",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
@@ -90,21 +90,21 @@
     },
     "packages/plugin-app-contacts": {
       "name": "@mailflare/plugin-app-contacts",
-      "version": "1.0.2",
+      "version": "1.1.0",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-drive": {
       "name": "@mailflare/plugin-app-drive",
-      "version": "1.0.3",
+      "version": "1.1.0",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-app-email": {
       "name": "@mailflare/plugin-app-email",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
@@ -118,7 +118,7 @@
     },
     "packages/plugin-calls-cloudflare": {
       "name": "@mailflare/plugin-calls-cloudflare",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "dependencies": {
         "@cloudflare/realtimekit": "^2.2.0",
         "@mailflare/plugin-sdk": "workspace:*",
@@ -141,21 +141,21 @@
     },
     "packages/plugin-email-tracking": {
       "name": "@mailflare/plugin-email-tracking",
-      "version": "1.0.1",
+      "version": "1.1.0",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-email-unified-inbox": {
       "name": "@mailflare/plugin-email-unified-inbox",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "dependencies": {
         "@mailflare/plugin-sdk": "workspace:*",
       },
     },
     "packages/plugin-sdk": {
       "name": "@mailflare/plugin-sdk",
-      "version": "1.3.0",
+      "version": "1.4.0",
     },
   },
   "trustedDependencies": [

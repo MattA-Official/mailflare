@@ -90,6 +90,8 @@ export interface BackupItem {
 }
 
 export interface BackupsResponse {
+  /** Apps with data that can be left out; required ones are always backed up. */
+  sections: { id: string, name: string, required: boolean }[]
   settings: BackupSettings
   backups: BackupItem[]
   configuration: { configured: boolean, missing: string[] }
