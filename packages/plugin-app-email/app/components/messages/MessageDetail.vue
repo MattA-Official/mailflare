@@ -54,6 +54,11 @@ const message = computed(() => data.value?.message)
 const remote = useRemoteContent(() => (message.value ? getEmailAddress(message.value.fromAddr) : undefined), () => message.value?.status === 'spam')
 const thread = useMessageThread(() => props.messageId, () => message.value?.threadId)
 
+/** The toolbar marked the message read or unread. */
+function setRead(read: boolean) {
+  if (data.value?.message) data.value = { ...data.value, message: { ...data.value.message, read } }
+}
+
 /** A prefetched body may predate the read flip. */
 function keepRead(full: MessageDetailResponse): MessageDetailResponse {
   if (data.value?.message?.read && full.message) return { ...full, message: { ...full.message, read: true } }
@@ -234,6 +239,7 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
               :message="message"
               :message-meta="message"
               :body-html="body?.htmlBody"
+              @update:read="setRead"
             />
             <MessagesDetailNavigation :message-id="message.id" :unread="message.direction === 'inbound' && !message.read" />
           </template>
@@ -440,6 +446,22 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
         />
         <MessagesAttachmentViewer v-model:open="previewOpen" :attachment="previewAttachment" :message-id="message.id" />
       </div>
+    </template>
+
+    <template v-if="message" #footer>
+      <MessagesReplyBar
+        :key="message.id"
+        :mailbox-id="message.mailboxId"
+        :sender-address="message.fromAddr"
+        :direction="message.direction"
+        :subject="message.subject"
+        :body-text="body?.textBody"
+        :body-html="body?.htmlBody"
+        :own-address="ownAddress"
+        :own-addresses="ownAddresses"
+        :message="message"
+        :message-meta="message"
+      />
     </template>
   </UDashboardPanel>
   </MessagesConversationNotesProvider>

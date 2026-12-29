@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The reader's toolbar. Actions keep a priority order and the width decides where the overflow
-// menu starts. Ported from legacy/src/components/message-actions/message-actions.tsx.
+// menu starts. Reply, reply all and forward sit in the reply bar under the message (MessagesReplyBar); `r`
+// still replies. Ported from upstream's app-email src/system/components/message-actions/message-actions.tsx.
 import { confirmDestructive } from '~/utils/confirm-dialog'
 import type { DropdownMenuItem } from '@nuxt/ui'
 import type { BulkMessageAction } from '#handlers/api/messages/bulk/types'
@@ -14,21 +15,17 @@ import {
   getBlockErrorKey,
   getSenderDomain,
   confirmTrashWithoutUnsubscribe,
-  createForwardDraft,
-  createReplyDraft,
   createTrashSenderRule,
   getMessageActionRedirect,
   getMessageBackHref,
   getMoveMessageActions,
-  getReplyRecipients,
-  getReplyThreading,
-  hasAdditionalRecipients,
   openUnsubscribeUrl,
   runSingleMessageAction,
 } from '~/utils/messages/message-actions-utils'
-import type { ReplyableMessage, ReplyMode } from '~/utils/messages/types'
+import type { ReplyableMessage } from '~/utils/messages/types'
 import { requestUnsubscribe } from '~/utils/messages/unsubscribe-utils'
 import { useConversationNotes } from '~/composables/messages/useConversationNotes'
+import { useReplyActions } from '~/composables/messages/useReplyActions'
 
 const props = withDefaults(defineProps<{
   messageId: string
@@ -50,6 +47,8 @@ const props = withDefaults(defineProps<{
   bodyHtml?: string | null
 }>(), { unsubscribeUrl: null, subject: null, bodyText: null, ownAddress: null, ownAddresses: () => [], message: undefined, messageMeta: undefined, bodyHtml: null })
 
+const emit = defineEmits<{ 'update:read': [read: boolean] }>()
+
 type InlineAction = {
   id: string
   label: string
@@ -61,12 +60,14 @@ type InlineAction = {
   destructive?: boolean
   /** A count shown on the button, such as the conversation's notes. */
   badge?: number
+  /** A menu the button opens instead of running onSelect (Move to). */
+  menu?: DropdownMenuItem[]
 }
 
 const { t } = useLanguage()
 const router = useRouter()
 const notes = useConversationNotes()
-const { openDraftComposer, showNotice } = useCompose()
+const { showNotice } = useCompose()
 const visibility = useMessageListVisibility()
 const { shortcutsEnabled } = useShortcuts()
 const pendingAction = ref<string | null>(null)
@@ -84,6 +85,7 @@ async function runAction(action: BulkMessageAction, options: { undo?: boolean } 
   error.value = null
   try {
     await runSingleMessageAction(props.messageId, action, options)
+    if (action === 'read' || action === 'unread') emit('update:read', action === 'read')
     const redirect = getMessageActionRedirect(action, listHref.value)
     if (redirect) await router.push(autoAdvance() ?? redirect)
   }
@@ -112,64 +114,18 @@ async function deleteForever() {
   }
 }
 
-const replyable = computed<ReplyableMessage>(() => props.message ?? {
+const { handleReply, pending: replyPending, error: replyError } = useReplyActions(() => ({
+  mailboxId: props.mailboxId,
+  senderAddress: props.senderAddress,
   direction: props.direction,
-  fromAddr: props.senderAddress,
-  toAddr: '',
-  ccAddr: null,
-  replyTo: null,
-  providerMessageId: null,
-  references: null,
-  threadId: null,
-})
-const canReplyAll = computed(() => hasAdditionalRecipients(replyable.value, props.ownAddresses))
-
-async function handleReply(mode: ReplyMode) {
-  pendingAction.value = mode
-  error.value = null
-  try {
-    const draftId = await createReplyDraft({
-      mailboxId: props.mailboxId,
-      senderAddress: props.senderAddress,
-      ownAddress: props.ownAddress,
-      subject: props.subject,
-      bodyText: props.bodyText,
-      bodyHtml: props.bodyHtml,
-      sentAt: props.messageMeta?.createdAt,
-      recipients: getReplyRecipients(replyable.value, props.ownAddresses, mode),
-      threading: getReplyThreading(replyable.value),
-    })
-    openDraftComposer(draftId)
-  }
-  catch (replyError) {
-    error.value = replyError instanceof Error ? replyError.message : t('message.error.reply')
-  }
-  finally {
-    pendingAction.value = null
-  }
-}
-
-async function handleForward() {
-  if (!props.message || !props.messageMeta) return
-  pendingAction.value = 'forward'
-  error.value = null
-  try {
-    const draftId = await createForwardDraft({
-      mailboxId: props.mailboxId,
-      ownAddress: props.ownAddress,
-      message: { ...props.message, ...props.messageMeta },
-      bodyText: props.bodyText,
-      bodyHtml: props.bodyHtml,
-    })
-    openDraftComposer(draftId)
-  }
-  catch (forwardError) {
-    error.value = forwardError instanceof Error ? forwardError.message : t('message.error.forward')
-  }
-  finally {
-    pendingAction.value = null
-  }
-}
+  subject: props.subject,
+  bodyText: props.bodyText,
+  bodyHtml: props.bodyHtml,
+  ownAddress: props.ownAddress,
+  ownAddresses: props.ownAddresses,
+  message: props.message,
+  messageMeta: props.messageMeta,
+}))
 
 async function onUnsubscribe() {
   error.value = null
@@ -283,7 +239,7 @@ useHotkeys(() => [
   { key: 'u', label: t('shortcut.backToList'), category: 'Navigation', action: () => router.back() },
 ], { enabled: shortcutsEnabled })
 
-const disabled = computed(() => pendingAction.value !== null)
+const disabled = computed(() => pendingAction.value !== null || replyPending.value)
 
 const inlineActions = computed<InlineAction[]>(() => {
   const actions: InlineAction[] = []
@@ -308,6 +264,17 @@ const inlineActions = computed<InlineAction[]>(() => {
     group: 'primary',
     destructive: canDeleteForever.value,
   })
+  actions.push({
+    id: 'move',
+    label: t('common.moveTo'),
+    icon: 'i-lucide-folder-input',
+    onSelect: () => {},
+    menu: getMoveMessageActions(status, direction).map(item => ({ label: t(item.labelKey), icon: item.icon, onSelect: () => void runAction(item.action) })),
+    group: 'secondary',
+  })
+  actions.push(props.read
+    ? { id: 'unread', label: t('common.markUnread'), icon: 'i-lucide-mail', onSelect: () => void runAction('unread'), group: 'secondary' }
+    : { id: 'read', label: t('common.markRead'), icon: 'i-lucide-mail-open', onSelect: () => void runAction('read'), group: 'secondary' })
   if (props.mailboxId) {
     actions.push({ id: 'labels', label: t('navigation.folders'), icon: 'i-lucide-tag', onSelect: () => { labelsOpen.value = true }, group: 'secondary' })
   }
@@ -321,13 +288,6 @@ const inlineActions = computed<InlineAction[]>(() => {
       onSelect: () => (notes.open.value ? (notes.open.value = false) : notes.startNote()),
       group: 'secondary',
     })
-  }
-  actions.push({ id: 'reply', label: t('message.reply'), hint: t('actions.replyHint'), icon: 'i-lucide-reply', onSelect: () => void handleReply('reply'), group: 'secondary' })
-  if (canReplyAll.value) {
-    actions.push({ id: 'replyAll', label: t('message.replyAll'), icon: 'i-lucide-reply-all', onSelect: () => void handleReply('replyAll'), group: 'secondary' })
-  }
-  if (props.message && props.messageMeta) {
-    actions.push({ id: 'forward', label: t('message.forward'), icon: 'i-lucide-forward', onSelect: () => void handleForward(), group: 'secondary' })
   }
   return actions
 })
@@ -355,7 +315,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   const { direction, status, unsubscribeUrl } = props
   const groups: DropdownMenuItem[][] = []
   if (overflowActions.value.length > 0) {
-    groups.push(overflowActions.value.map(action => ({ label: action.label, icon: action.icon, color: action.destructive ? 'error' : undefined, onSelect: action.onSelect })))
+    groups.push(overflowActions.value.map(action => ({ label: action.label, icon: action.icon, color: action.destructive ? 'error' : undefined, onSelect: action.onSelect, children: action.menu })))
   }
   const sender: DropdownMenuItem[] = []
   if (direction === 'inbound' && status === 'received') sender.push({ label: t('common.snooze'), icon: 'i-lucide-clock', onSelect: () => { snoozeOpen.value = true } })
@@ -367,21 +327,31 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   }
   if (sender.length) groups.push(sender)
   groups.push([{ label: t('message.showOriginal'), icon: 'i-lucide-file-code-2', onSelect: () => { sourceOpen.value = true } }])
-  groups.push([
-    { type: 'label', label: t('common.moveTo') },
-    ...getMoveMessageActions(status, direction).map(item => ({ label: t(item.labelKey), icon: item.icon, onSelect: () => void runAction(item.action) })),
-  ])
   return groups
 })
 </script>
 
 <template>
   <div class="ml-4 flex min-w-0 flex-1 items-center gap-2 text-toned">
-    <span v-if="error" role="alert" class="text-xs text-error">{{ error }}</span>
+    <span v-if="error ?? replyError" role="alert" class="text-xs text-error">{{ error ?? replyError }}</span>
     <div ref="actionsRef" class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
       <template v-for="(action, index) in shownActions" :key="action.id">
         <span v-if="index === dividerIndex" class="mx-2 h-5 w-px shrink-0 bg-accented/60" aria-hidden="true" />
-        <UTooltip :text="action.hint && shortcutsEnabled ? action.hint : action.label">
+        <UDropdownMenu v-if="action.menu" :items="action.menu" :content="{ align: 'start', sideOffset: 6, collisionPadding: 8 }" :ui="{ content: 'w-56 max-h-96' }">
+          <UTooltip :text="action.label">
+            <UButton
+              color="neutral"
+              variant="ghost"
+              size="sm"
+              square
+              class="size-8 shrink-0 justify-center rounded-full"
+              :icon="action.icon"
+              :aria-label="action.label"
+              :disabled="disabled"
+            />
+          </UTooltip>
+        </UDropdownMenu>
+        <UTooltip v-else :text="action.hint && shortcutsEnabled ? action.hint : action.label">
           <UButton
             :color="action.destructive ? 'error' : 'neutral'"
             variant="ghost"
