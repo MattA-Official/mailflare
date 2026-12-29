@@ -1,0 +1,31 @@
+{
+	"name": "@mailflare/plugin-email-spamml",
+	"version": "0.2.1",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"mailflare": {
+		"id": "email-spamml",
+		"name": "Spam model (SpamML)",
+		"description": "A small local model that helps the spam filter judge incoming mail.",
+		"kind": "feature",
+		"requires": {
+			"app-email": "^1.0.0"
+		},
+		"mailflare": ">=0.6.6",
+		"provides": "spam-filter",
+		"sdk": "^1.1.0",
+		"capabilities": [
+			"messages:content",
+			"settings",
+			"storage"
+		],
+		"repository": "coworkinc/plugin-email-spamml"
+	},
+	"dependencies": {
+		"@mailflare/plugin-sdk": "workspace:*"
+	},
+	"license": "AGPL-3.0-only"
+}
