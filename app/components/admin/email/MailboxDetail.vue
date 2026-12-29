@@ -7,14 +7,15 @@ import { errorMessage } from '~/utils/admin/email/domains'
 import { useAdminConfirm } from '~/utils/admin/email/confirm'
 import {
   createMailboxAlias, updateMailboxAlias, deleteMailbox, deleteMailboxAlias, fetchMailbox, fetchMailboxAliases, fetchSharedInboxAccess,
-  getMailboxAddress, getMailboxesBase, grantSharedInboxAccess, revokeSharedInboxAccess, updateMailboxSettings,
+  getMailboxAddress, grantSharedInboxAccess, revokeSharedInboxAccess, updateMailboxSettings,
 } from '~/utils/admin/email/mailboxes'
 import type { AccessRoute, AccessSummaryPerson } from '~/utils/admin/system/groups'
 import { addMailboxManager, fetchMailboxAccessSummary, fetchMailboxGroupAccess, grantMailboxGroupAccess, removeMailboxManager, revokeMailboxGroupAccess } from '~/utils/admin/system/groups'
 
 const props = defineProps<{ mailboxId: string }>()
 const { t } = useLanguage()
-const route = useRoute()
+const inModal = useSettingsModal() !== null
+const openSettings = useOpenSettings()
 const { confirm } = useAdminConfirm()
 
 const { data: mailbox, error: loadError, status: loadStatus } = useAsyncData(() => `mailbox-${props.mailboxId}`, () => fetchMailbox(props.mailboxId))
@@ -257,7 +258,8 @@ async function remove() {
   deleteError.value = null
   try {
     await deleteMailbox(props.mailboxId)
-    await navigateTo(getMailboxesBase(route.path))
+    if (inModal) await openSettings('mailboxes')
+    else await navigateTo('/mailboxes')
   } catch (error) {
     deleteError.value = errorMessage(error, t('mailbox.deleteFailed'))
   } finally {

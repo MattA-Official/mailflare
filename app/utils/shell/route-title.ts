@@ -1,7 +1,6 @@
 // Titles for pages that do not set their own, matched on the longest path prefix (upstream
 // route-title-utils). The licences page is not ported, so it has no entry.
 import type { TranslationKey } from '#lib/i18n/types'
-import { settingsNavSections } from '~/utils/settings/nav'
 
 const routeTitles: Array<[string, TranslationKey]> = [
   ['/settings', 'settings.nav.settings'],
@@ -30,7 +29,6 @@ const routeTitles: Array<[string, TranslationKey]> = [
   ['/drive', 'drive.title'],
   ['/contacts', 'navigation.contacts'],
   ['/compose', 'compose.pageTitle'],
-  ...settingsNavSections.flatMap(section => section.items.map((item): [string, TranslationKey] => [item.href, item.labelKey])),
 ]
 
 export function getRouteTitleKey(pathname: string): TranslationKey | null {

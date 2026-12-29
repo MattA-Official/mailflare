@@ -1,9 +1,9 @@
 <script setup lang="ts">
-// Ported from legacy/src/app/(settings)/settings/account/page.tsx and components/settings/account-settings.tsx.
+// Settings -> Account. Ported from legacy/src/app/(settings)/settings/account/page.tsx and
+// components/settings/account-settings.tsx; the signature moved to Inbox, as upstream has it.
 import type { AccountSettingsUser } from '~/types/settings/account'
 import { loadAccountSettings } from '~/utils/settings/account/account'
 
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
 
 const { t } = useLanguage()
 
@@ -30,19 +30,6 @@ const error = computed(() => loadError.value ? loadError.value.message || t('set
         </div>
         <SettingsAccountProfileForm :initial-reset-email="user.resetEmail ?? ''" />
         <DirectoryMyProfileCard />
-        <UCard>
-          <div class="space-y-4">
-            <div>
-              <h3 class="text-lg font-semibold text-highlighted">
-                {{ t('settings.account.signatureTitle') }}
-              </h3>
-              <p class="mt-1 text-sm text-muted">
-                {{ t('settings.account.signatureDescription') }}
-              </p>
-            </div>
-            <SettingsAccountMailboxSignatureForm />
-          </div>
-        </UCard>
       </section>
 
       <section class="space-y-4">

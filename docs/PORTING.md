@@ -509,6 +509,13 @@ Tick in the PR that lands it. Add rows for anything discovered.
   `/admin/plugins/[id]` frames it and the admin menu lists it under its app. SpamLite is now a layer and its page is
   the former Spam filter page; `/spam-filter` redirects there. Activity switches show in a dialog from Activity and
   on Email's General screen (`AdminActivitySwitches`); text size is applied by `app/plugins/text-size.client.ts`.
+- (fork) Settings modal (upstream's `settings-modal*`, Matt's choice on 2026-12-29). `?settings=<page>` on any
+  signed-in page opens `SettingsModal` (mounted in the dashboard layout); old `/settings/...` addresses redirect to
+  `/inbox?settings=...` (`app/pages/settings/[...path].vue`). Pages live in `app/components/settings/sections/` and
+  read their sub page or id from `useSettingsModal()`, since the route is the page behind; `AppPage` draws a
+  breadcrumb header there instead of a panel. Groups is a fork-only General page. Every plugin settings page is
+  listed under Email, because the fork's `pluginSettingsPages` do not name an app. The inbox switcher moved from
+  Account to the menu's footer, and the signature from Account to Inbox, as upstream has them.
 - (fork) One page layout. List, admin and settings pages render through `AppPage`
   (`app/components/app/Page.vue`): title and main "New …" button in the header, an optional one-line
   description, then a centred column. `AdminSystemPage` and `SettingsMailSettingsPage` wrap it. The New
@@ -762,14 +769,14 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream baf94cf..45e894a (0.7.0)
 
-- Settings pages and navigation rework (7c395987): Keys and Passwords, Devices, Import & Export pages, a rules table,
-  passkey and app password tables, Subscriptions page redesign.
+- Settings pages rework (7c395987): a rules table, passkey and app password tables, the Subscriptions page redesign.
+  The new menu and the Devices and Import & Export pages are done (settings modal).
 - The Email batch card in the assistant as a table with wrap and actions settings (100369dc).
 
 ### UI backlog from upstream 8ff3d2b..12ab561
 
 - Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): rows split by dividers, autosave instead of Save
-  buttons, choice pickers, a settings search and an Appearance page.
+  buttons and choice pickers. The search and the Appearance page are done.
 - Reply, forward and reader toolbar redesign with a reply bar under the message (adc3e1fb).
 - Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
   composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
@@ -795,8 +802,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 The server side is ported; these screens are not yet.
 
-- Settings in a modal on mail pages (0b5706c): `settings-modal*`, `settings-heading`, and the headings,
-  skeletons and layout changes across the settings components that go with it.
 - Assistant (5d883f8): attaching files to a chat (`chat-files*`, the paperclip and chips), pasting an
   MCP server into the chat (`mcp-offer`, `mcp-pending-servers`), the MCP approval card (deny, always
   allow, run) with the resume after approval, and Settings > MCP servers (`mcp-credentials-settings`,

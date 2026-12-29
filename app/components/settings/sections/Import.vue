@@ -15,7 +15,6 @@ import {
   startImapImport,
 } from '~/utils/settings/mail/import'
 
-definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
 
 const SECTION_LABEL_KEYS = {
   inbox: 'navigation.inbox',
@@ -120,7 +119,7 @@ async function submitImap() {
 </script>
 
 <template>
-  <SettingsMailSettingsPage id="settings-import" :title="t('settings.nav.import')">
+  <div class="space-y-8">
     <SettingsMailImportJobs :refresh-key="jobsRefresh" />
 
     <section class="space-y-4">
@@ -213,5 +212,5 @@ async function submitImap() {
         </template>
       </UCard>
     </section>
-  </SettingsMailSettingsPage>
+  </div>
 </template>

@@ -1,13 +1,11 @@
 <script setup lang="ts">
-// Upstream's /settings/mailboxes re-exports the admin mailboxes page; the body is the admin email
-// area's component, which keeps its links under /settings/mailboxes.
-definePageMeta({ layout: 'dashboard', nav: 'settings', auth: { app: 'app-email' } })
+// Settings -> Mailboxes: upstream's settings modal shows the admin mailboxes page; its links stay in the modal.
 const { t } = useLanguage()
 const creating = ref(false)
 </script>
 
 <template>
-  <AppPage id="settings-mailboxes" :title="t(creating ? 'mailboxes.createTitle' : 'mailboxes.title')" :description="t(creating ? 'mailboxes.createDescription' : 'mailboxes.pageDescription')">
+  <AppPage id="settings-mailboxes" :title="t('mailboxes.title')" :crumbs="creating ? [{ label: t('mailboxes.title'), onClick: () => (creating = false) }, { label: t('mailboxes.createTitle') }] : undefined">
     <template #actions>
       <UButton v-if="creating" color="neutral" variant="ghost" :label="t('common.cancel')" @click="creating = false" />
       <UButton v-else icon="i-lucide-plus" :label="t('mailboxes.new')" @click="creating = true" />

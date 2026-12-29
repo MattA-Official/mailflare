@@ -5,8 +5,6 @@ import { getRouteTitleKey } from "../../app/utils/shell/route-title.ts";
 
 test("pages are titled with the most specific matching route", () => {
 	assert.equal(getRouteTitleKey("/settings"), "settings.nav.settings");
-	assert.equal(getRouteTitleKey("/settings/security"), "settings.nav.security");
-	assert.equal(getRouteTitleKey("/settings/api-keys"), "settings.nav.apiKeys");
 	assert.equal(getRouteTitleKey("/accounts/abc/permissions"), "admin.nav.accounts");
 	assert.equal(getRouteTitleKey("/domains"), "admin.nav.domains");
 });

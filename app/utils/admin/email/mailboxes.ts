@@ -22,10 +22,6 @@ export function getMailboxName(mailbox: Pick<Mailbox, 'displayName' | 'localPart
 }
 
 /** The mailbox pages are served both under the admin area and under Settings. */
-export function getMailboxesBase(path: string) {
-  return path.startsWith('/settings') ? '/settings/mailboxes' : '/mailboxes'
-}
-
 export function formatAccountDateTime(value: string): string {
   return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(value))
 }

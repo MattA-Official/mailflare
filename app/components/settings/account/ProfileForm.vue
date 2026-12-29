@@ -85,7 +85,6 @@ async function saveRecovery(stepUpToken: string) {
   <template v-else>
     <UCard>
       <form class="space-y-6" @submit.prevent="submitProfile">
-        <SettingsAccountInboxSwitcher />
         <div class="flex items-center gap-4">
           <SettingsAccountProfileAvatarForm
             :mailbox-id="selectedMailbox.id"

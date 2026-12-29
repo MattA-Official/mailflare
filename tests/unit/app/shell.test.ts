@@ -4,7 +4,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ShortcutDefinition } from '../../../app/types/shortcuts'
 import { createHotkeyHandler, createSequenceState, findSequenceMatch, formatShortcutKeys, hasCommandModifier, isModifierKey } from '../../../app/utils/shortcuts/hotkeys'
 import { getReconnectDelay, getRealtimeWebSocketUrl, parseNewMessageEvent } from '../../../app/utils/realtime/client'
-import { visibleSettingsNavSections } from '../../../app/utils/settings/nav'
+import { legacySettingsValue, parseSettingsParam, settingsQuery } from '../../../app/utils/settings/modal'
+import { settingsNavFor } from '../../../app/utils/settings/modal-nav'
 
 const shortcut = (key: string, extra: Partial<ShortcutDefinition> = {}): ShortcutDefinition => ({ key, label: key, category: 'General', action: vi.fn(), ...extra })
 
@@ -103,11 +104,40 @@ describe('realtime', () => {
   })
 })
 
-describe('settings sidebar', () => {
+describe('settings modal', () => {
+  const values = (options: { canManageMailboxes?: boolean, email?: boolean, query?: string } = {}) => settingsNavFor({
+    t: key => key,
+    query: options.query ?? '',
+    isAppVisible: id => id !== 'app-email' || options.email !== false,
+    canManageMailboxes: options.canManageMailboxes ?? false,
+    plugins: [{ id: 'email-notes', title: 'Notes' }],
+  }).flatMap(group => group.entries.flatMap(entry => [entry.value, ...entry.children.map(child => child.value)]))
+
   it('hides mailbox settings from users who cannot manage mailboxes', () => {
-    const hrefs = (canManage: boolean) => visibleSettingsNavSections(canManage).flatMap(section => section.items.map(item => item.href))
-    expect(hrefs(false)).not.toContain('/settings/mailboxes')
-    expect(hrefs(true)).toContain('/settings/mailboxes')
+    expect(values()).not.toContain('mailboxes')
+    expect(values({ canManageMailboxes: true })).toContain('mailboxes')
+  })
+  it('lists Email and its plugins only while Email is on', () => {
+    expect(values()).toEqual(expect.arrayContaining(['inbox', 'inbox/rules', 'import-export', 'plugins/email-notes']))
+    expect(values({ email: false })).not.toEqual(expect.arrayContaining(['inbox']))
+    expect(values({ email: false })).not.toContain('import-export')
+    expect(values({ email: false })).not.toContain('plugins/email-notes')
+  })
+  it('filters the menu by the search', () => {
+    expect(new Set(values({ query: 'settings.nav.rules' }))).toEqual(new Set(['inbox/rules']))
+  })
+  it('reads old section names and addresses', () => {
+    expect(parseSettingsParam('security')).toEqual({ section: 'credentials', sub: 'password', id: undefined })
+    expect(parseSettingsParam('credentials%2Fapi-keys')).toEqual({ section: 'credentials', sub: 'api-keys', id: undefined })
+    expect(parseSettingsParam('mailboxes/abc')).toEqual({ section: 'mailboxes', sub: undefined, id: 'abc' })
+    expect(parseSettingsParam('nonsense').section).toBe('appearance')
+    expect(legacySettingsValue('/settings/rules')).toBe('inbox/rules')
+    expect(legacySettingsValue('/settings/groups/g1')).toBe('groups/g1')
+    expect(legacySettingsValue('/settings')).toBe('appearance')
+  })
+  it('opens and closes the modal over the current query', () => {
+    expect(settingsQuery({ q: 'x' }, 'inbox')).toEqual({ q: 'x', settings: 'inbox' })
+    expect(settingsQuery({ q: 'x', settings: 'inbox' }, null)).toEqual({ q: 'x' })
   })
 })
 

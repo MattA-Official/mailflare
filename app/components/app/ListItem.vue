@@ -2,10 +2,11 @@
 // Fork-only. One row of an AppList: a UUser (icon avatar, name, description) with optional trailing
 // content in the default slot. With `to`, the whole row is a link and ends in a chevron. The name and
 // description slots take richer content, such as badges; a block of badges in the description wraps rather than truncating.
+import type { RouteLocationRaw } from 'vue-router'
 import { NuxtLink } from '#components'
 
 defineProps<{
-  to?: string
+  to?: RouteLocationRaw
   icon?: string
   name?: string
   description?: string

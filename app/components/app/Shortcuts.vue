@@ -18,6 +18,7 @@ function focusSearch() {
 }
 
 const go = (path: string) => () => void router.push(path)
+const openSettings = useOpenSettings()
 
 const shortcuts = computed<ShortcutDefinition[]>(() => [
   { key: 'k', modifiers: ['meta', 'ctrl'], label: t('shortcut.commandPalette'), category: 'General', action: () => { paletteOpen.value = !paletteOpen.value } },
@@ -48,7 +49,7 @@ const commands = computed<CommandItem[]>(() => [
   { id: 'nav-archived', title: t('shortcut.goArchived'), category: 'Navigation', icon: 'i-lucide-archive', shortcut: 'g a', perform: go('/archived') },
   { id: 'nav-spam', title: t('shortcut.goSpam'), category: 'Navigation', icon: 'i-lucide-shield-alert', shortcut: 'g !', perform: go('/spam') },
   { id: 'nav-trash', title: t('shortcut.goTrash'), category: 'Navigation', icon: 'i-lucide-trash-2', shortcut: 'g x', perform: go('/trash') },
-  { id: 'settings-account', title: t('palette.accountTitle'), subtitle: t('palette.accountSubtitle'), category: 'Settings', icon: 'i-lucide-settings', perform: go('/settings/account') },
+  { id: 'settings-account', title: t('palette.accountTitle'), subtitle: t('palette.accountSubtitle'), category: 'Settings', icon: 'i-lucide-settings', perform: () => void openSettings('account') },
   { id: 'show-help', title: t('palette.helpTitle'), subtitle: t('palette.helpSubtitle'), category: 'General', icon: 'i-lucide-circle-help', shortcut: '?', perform: () => { helpOpen.value = true } },
   ...customCommands.value,
 ])

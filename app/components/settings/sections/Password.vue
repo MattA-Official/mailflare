@@ -1,16 +1,15 @@
 <script setup lang="ts">
-// Ported from legacy/src/app/(settings)/settings/security/page.tsx.
+// Settings -> Password: password, passkeys, single sign-on and two-step verification. Ported from
+// upstream's src/app/(settings)/settings/security/page.tsx; devices are their own page under Credentials.
 import { useSecurityStatus } from '~/utils/settings/account/security-status'
 
-definePageMeta({ layout: 'dashboard', nav: 'settings' })
 
 const { t } = useLanguage()
 const security = useSecurityStatus()
 </script>
 
 <template>
-  <AppPage id="settings-security" :title="t('settingsPage.security.title')" :description="t('settingsPage.security.description')">
-
+  <AppPage id="settings-password" :title="t('settings.nav.password')">
     <UCard>
       <div class="space-y-6">
         <div>
@@ -48,18 +47,5 @@ const security = useSecurityStatus()
       <SettingsAccountTwoStepSettings />
     </UCard>
 
-    <UCard>
-      <div class="space-y-4">
-        <div>
-          <h2 class="text-lg font-semibold text-highlighted">
-            {{ t('settingsPage.security.devices') }}
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            {{ t('settingsPage.security.devicesDescription') }}
-          </p>
-        </div>
-        <SettingsAccountDeviceSettings />
-      </div>
-    </UCard>
   </AppPage>
 </template>

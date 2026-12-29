@@ -1,14 +1,15 @@
 <script setup lang="ts">
 // The mailbox list, which gives way to the "Create mailbox" form while it is open. Ported from upstream
 // app-email src/pages/(admin)/mailboxes/page.tsx. Mounted by /mailboxes (admin) and /settings/mailboxes;
-// links follow the current base path, and the page swaps its title and button while the form is open.
+// inside the settings modal its links stay in the modal, and the page swaps its title and button while the form is open.
 import type { MailboxDomain, MailboxOwner, MailboxesResponse, MailboxStatus } from '~/types/admin/email/mailboxes'
 import { errorMessage } from '~/utils/admin/email/domains'
-import { formatAccountDateTime, formatAccountDay, getMailboxAddress, getMailboxesBase, getMailboxName, notifyMailboxesChanged } from '~/utils/admin/email/mailboxes'
+import { formatAccountDateTime, formatAccountDay, getMailboxAddress, getMailboxName, notifyMailboxesChanged } from '~/utils/admin/email/mailboxes'
 
 const { t } = useLanguage()
-const route = useRoute()
-const base = computed(() => getMailboxesBase(route.path))
+const inModal = useSettingsModal() !== null
+const settingsLink = useSettingsLink()
+const mailboxLink = (id: string) => (inModal ? settingsLink(`mailboxes/${id}`) : `/mailboxes/${id}`)
 const user = useCurrentUser()
 
 const { data: domains } = useAsyncData('mailbox-domains', () => api<{ domains: MailboxDomain[] }>('/api/domains'))
@@ -75,7 +76,7 @@ async function create() {
     notifyMailboxesChanged()
     createOpen.value = false
     await refresh()
-    if (type === 'shared' && json.id) await navigateTo(`${base.value}/${json.id}`)
+    if (type === 'shared' && json.id) await navigateTo(mailboxLink(json.id), { replace: inModal })
   } catch (error) {
     createError.value = errorMessage(error, t('mailboxes.failed'))
   } finally {
@@ -127,7 +128,7 @@ const columns = 'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 md:gri
       <span class="hidden md:block">{{ t('mailboxes.colCreated') }}</span>
       <span class="hidden md:block">{{ t('accounts.colLastSignIn') }}</span>
     </div>
-    <NuxtLink v-for="mailbox in rows" :key="mailbox.id" :to="`${base}/${mailbox.id}`" :class="columns" class="border-b border-default px-5 py-4 transition-colors last:border-b-0 hover:bg-elevated/50">
+    <NuxtLink v-for="mailbox in rows" :key="mailbox.id" :to="mailboxLink(mailbox.id)" :replace="inModal" :class="columns" class="border-b border-default px-5 py-4 transition-colors last:border-b-0 hover:bg-elevated/50">
       <UAvatar :src="mailbox.hasAvatar ? `/api/mailboxes/${mailbox.id}/avatar` : undefined" :alt="getMailboxName(mailbox)" size="lg" />
       <span class="min-w-0">
         <span class="block truncate text-sm font-semibold text-highlighted">{{ getMailboxName(mailbox) }}</span>

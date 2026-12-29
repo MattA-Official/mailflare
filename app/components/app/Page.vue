@@ -4,9 +4,15 @@
 // an optional description and the page's own actions at its right. Once the title scrolls away a small
 // copy sticks to the top. Phones name the page in the top bar instead. Ported from upstream's admin
 // layout, PageHeader and StickyPageTitle.
-const props = defineProps<{ id: string, title: string, description?: string, wide?: boolean }>()
-useHead({ title: () => props.title })
+//
+// Inside the settings modal the same page draws upstream's SettingsPage frame instead: a header that stays on
+// top with the title (or a breadcrumb, `crumbs`) and the actions, then the content; the modal keeps the search.
+export type PageCrumb = { label: string, onClick?: () => void }
+const props = defineProps<{ id: string, title: string, description?: string, wide?: boolean, crumbs?: PageCrumb[] }>()
+const inModal = useSettingsModal() !== null
+if (!inModal) useHead({ title: () => props.title })
 const { t } = useLanguage()
+const trail = computed<PageCrumb[]>(() => props.crumbs ?? [{ label: props.title }])
 const route = useRoute()
 
 const adminSearch = useAdminSearch()
@@ -32,7 +38,29 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-  <UDashboardPanel :id="id">
+  <div v-if="inModal" :id="id" class="flex flex-col pb-4">
+    <header class="z-10 flex items-center gap-4 bg-linear-to-b from-(--ui-bg) from-75% to-transparent py-4 pe-10 md:sticky md:top-0">
+      <nav :aria-label="t('common.breadcrumb')" class="me-auto flex min-w-0 items-center gap-2">
+        <template v-for="(crumb, index) in trail" :key="`${index}:${crumb.label}`">
+          <UIcon v-if="index > 0" name="i-lucide-chevron-right" class="size-4 shrink-0 text-muted" />
+          <h1 v-if="index === trail.length - 1" class="truncate text-highlighted" :class="index === 0 ? 'text-xl font-semibold' : 'text-sm font-medium'">
+            {{ crumb.label }}
+          </h1>
+          <UButton v-else color="neutral" variant="link" class="shrink-0 p-0 text-sm font-medium text-muted hover:text-highlighted" :disabled="!crumb.onClick" :label="crumb.label" @click="crumb.onClick?.()" />
+        </template>
+      </nav>
+      <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center justify-end gap-2">
+        <slot name="actions" />
+      </div>
+    </header>
+    <p v-if="description" class="-mt-2 mb-4 text-sm text-muted">
+      {{ description }}
+    </p>
+    <div class="space-y-6">
+      <slot />
+    </div>
+  </div>
+  <UDashboardPanel v-else :id="id">
     <template #header>
       <AppNavbar :title="title" mobile-title>
         <UInput
