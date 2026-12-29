@@ -15,6 +15,7 @@ import { normalizeRecipientLocalPart } from "@mailflare/plugin-sdk/host/lib/emai
 import { ensurePersonalMailbox } from "./utils";
 import { tracksAccountIdentity } from "@mailflare/plugin-sdk/host/lib/profile/identity-utils";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { createInboxPrincipal, discardInboxPrincipal, grantCreatorFullAccess, inboxPrincipalId } from "@mailflare/plugin-sdk/host/lib/mailboxes/principals";
 
 async function getHandler(request: Request) {
@@ -135,6 +136,8 @@ async function postHandler(request: Request) {
 	if (displayName && ownerUserId === user.id && address === user.email) {
 		await db.update(users).set({ name: displayName }).where(eq(users.id, user.id));
 	}
+
+	await recordActivity(env, { type: "email.mailbox_created", actorUserId: user.id, mailboxId: id, metadata: { address, kind: mailboxType }, request });
 
 	return NextResponse.json({
 		id,

@@ -1,4 +1,5 @@
 import type { IncomingMailAdapter } from "@mailflare/plugin-sdk/mail";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { getAccountForwardingDestination, isForwardedMarkerValid, MAILFLARE_FORWARDED_HEADER } from "./account-forwarding";
 import { EMAIL_APP_OFF_REASON, isEmailAppOn } from "@mailflare/plugin-sdk/host/lib/apps/mail-app";
 import { forwardMessage, resolveIncomingMail } from "./incoming";
@@ -50,6 +51,7 @@ export async function handleIncomingMail(env: CloudflareEnv, message: IncomingMa
 
 		if (decision?.action === "forward" && decision.forwardTo) {
 			const forwarded = await forwardMessage(env, message, decision.forwardTo);
+			if (forwarded) await recordActivity(env, { type: "email.forwarded", mailboxId: decision.mailbox?.mailboxId, metadata: { kind: "rule" } });
 			// A forward rule drops the message unless it was explicitly asked to keep a copy.
 			// If the forward itself failed we still store it, so mail is never silently lost.
 			if (forwarded && !decision.keepCopy) return;
@@ -59,7 +61,7 @@ export async function handleIncomingMail(env: CloudflareEnv, message: IncomingMa
 		if (!alreadyForwarded && decision?.action !== "report") {
 			const forwardingDestination = await getAccountForwardingDestination(env, message.to);
 			if (forwardingDestination) {
-				await forwardMessage(env, message, forwardingDestination);
+				if (await forwardMessage(env, message, forwardingDestination)) await recordActivity(env, { type: "email.forwarded", mailboxId: decision?.mailbox?.mailboxId, targetUserId: decision?.mailbox?.userId, metadata: { kind: "account" } });
 			}
 		}
 		const rawR2Key = await storeRawToR2(env, message.from, message.to, raw);

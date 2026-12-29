@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { EMAIL_APP_OFF_REASON, isEmailAppOn } from "@mailflare/plugin-sdk/host/lib/apps/mail-app";
 import { forwardedMarker, getAccountForwardingDestination, isForwardedMarkerValid, MAILFLARE_FORWARDED_HEADER } from "./account-forwarding";
 import { resolveIncomingMail } from "./incoming";
@@ -34,14 +35,17 @@ export async function intakeIncomingMail(env: CloudflareEnv, input: IntakeInput,
 	let forwardedTo: string | null = null;
 	if (decision?.action === "forward" && decision.forwardTo) {
 		const forwarded = await actions.forward?.(decision.forwardTo, marker);
-		if (forwarded) forwardedTo = decision.forwardTo;
+		if (forwarded) {
+			forwardedTo = decision.forwardTo;
+			await recordActivity(env, { type: "email.forwarded", mailboxId: decision.mailbox?.mailboxId, metadata: { kind: "rule" } });
+		}
 		if (forwarded && !decision.keepCopy) return { action: "forward", forwardedTo };
 	}
 
 	// Report mail is never forwarded, by a rule or by the account's forwarding address.
 	if (!alreadyForwarded && decision?.action !== "report") {
 		const destination = await getAccountForwardingDestination(env, input.to);
-		if (destination) await actions.forward?.(destination, marker);
+		if (destination && (await actions.forward?.(destination, marker))) await recordActivity(env, { type: "email.forwarded", mailboxId: decision?.mailbox?.mailboxId, targetUserId: decision?.mailbox?.userId, metadata: { kind: "account" } });
 	}
 
 	// A relay retry replays the same bytes, so key the object on a content hash

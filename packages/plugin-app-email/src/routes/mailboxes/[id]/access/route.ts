@@ -7,6 +7,7 @@ import { mailboxAccessSchema } from "@mailflare/plugin-sdk/host/lib/validators";
 import type { MailboxAccessRouteParams } from "./types";
 import { getSharedMailboxForManager, requireSharingUser, shareableAccountsCondition } from "./utils";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 async function getHandler(request: Request, { params }: MailboxAccessRouteParams) {
 	const access = await requireSharingUser(request);
@@ -55,6 +56,12 @@ async function postHandler(request: Request, { params }: MailboxAccessRouteParam
 		.limit(1);
 	if (!user) return NextResponse.json({ error: "Account not found" }, { status: 404 });
 
+	const [previous] = await db
+		.select({ permission: mailboxAccess.permission })
+		.from(mailboxAccess)
+		.where(and(eq(mailboxAccess.mailboxId, id), eq(mailboxAccess.userId, user.id)))
+		.limit(1);
+
 	await db
 		.insert(mailboxAccess)
 		.values({
@@ -68,6 +75,8 @@ async function postHandler(request: Request, { params }: MailboxAccessRouteParam
 			target: [mailboxAccess.mailboxId, mailboxAccess.userId],
 			set: { permission: parsed.data.permission, createdByUserId: access.user!.id },
 		});
+	// Saving the same level again changes nothing.
+	if (previous?.permission !== parsed.data.permission) await recordActivity(access.env, { type: previous ? "email.mailbox_permission_changed" : "email.mailbox_shared", actorUserId: access.user!.id, targetUserId: user.id, mailboxId: id, metadata: { address: `${mailbox.localPart}@${mailbox.hostname}`, role: parsed.data.permission }, request });
 	return NextResponse.json({ ok: true });
 }
 
@@ -80,9 +89,11 @@ async function deleteHandler(request: Request, { params }: MailboxAccessRoutePar
 	const db = getDb(access.env);
 	const mailbox = await getSharedMailboxForManager(db, id, access.user!);
 	if (!mailbox) return NextResponse.json({ error: "Shared inbox not found" }, { status: 404 });
-	await db
+	const removed = await db
 		.delete(mailboxAccess)
-		.where(and(eq(mailboxAccess.mailboxId, id), eq(mailboxAccess.userId, userId)));
+		.where(and(eq(mailboxAccess.mailboxId, id), eq(mailboxAccess.userId, userId)))
+		.returning({ id: mailboxAccess.id });
+	if (removed.length) await recordActivity(access.env, { type: "email.mailbox_unshared", actorUserId: access.user!.id, targetUserId: userId, mailboxId: id, metadata: { address: `${mailbox.localPart}@${mailbox.hostname}` }, request });
 	return NextResponse.json({ ok: true });
 }
 

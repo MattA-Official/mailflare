@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { isEmailAppOn } from "@mailflare/plugin-sdk/host/lib/apps/mail-app";
 import { and, eq } from "drizzle-orm";
 import { collectPluginSpamSignals, emitAfterReceive } from "@mailflare/plugin-sdk/host/lib/plugins/host";
@@ -262,6 +263,8 @@ export async function processInboundMessage(
 	}
 
 	await emitAfterReceive(env, { messageId, mailboxId: decision.mailbox.mailboxId });
+	// Once per stored message: a retried delivery returns above, and imports do not come through here.
+	await recordActivity(env, { type: "email.received", targetUserId: decision.mailbox.userId, mailboxId: decision.mailbox.mailboxId, metadata: { kind: status } });
 
 	// A returned message is still delivered to the mailbox; recording its failed recipients is best effort.
 	try {
