@@ -1,11 +1,13 @@
 import { isNewerVersion } from "./releases-utils";
 import { getDb } from "#db";
 import { listAccessibleMailboxes } from "#lib/mailboxes/access";
-import type { DecorateListEvent, HookName, PluginContext, PluginDefinition } from "@mailflare/plugin-sdk";
+import type { DecorateListEvent, HookName, PluginContext, PluginDefinition, SpamSignalsEvent } from "@mailflare/plugin-sdk";
 import { plugins } from "#plugins/generated";
 import { idsOf, resolveAlias } from "./alias";
 import { pluginsForHook, runHook, type HookRunOptions } from "./bus-utils";
 import { pluginContext } from "./context";
+import { runSpamSignalHook } from "./spam-signals-utils";
+import type { SpamSignal } from "#lib/spam/types";
 import { getPluginStates, isEnabledIn, savePluginState } from "./state";
 import type { PluginJobMessage } from "./jobs-types";
 
@@ -68,6 +70,21 @@ export async function emitAfterDeliver(env: CloudflareEnv, event: { messageId: s
 
 export async function emitAfterReceive(env: CloudflareEnv, event: { messageId: string; mailboxId: string }): Promise<void> {
 	await run(env, "message:afterReceive", () => ({ ...event })).catch((error) => console.error("Plugin hooks failed after receiving", error));
+}
+
+/** What enabled plugins say about an incoming message. Never throws. */
+export async function collectPluginSpamSignals(env: CloudflareEnv, event: SpamSignalsEvent): Promise<SpamSignal[]> {
+	try {
+		return await runSpamSignalHook(
+			await listeners(env, "email:spamSignals"),
+			event,
+			(plugin) => pluginContext(env, plugin),
+			(pluginId, error) => console.error(`Plugin ${pluginId} failed in email:spamSignals`, error),
+		);
+	} catch (error) {
+		console.error("Plugin hooks failed while scoring spam", error);
+		return [];
+	}
 }
 
 /** Per message id, each plugin's extra fields under its own id. Core fields cannot be touched. */

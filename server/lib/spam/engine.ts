@@ -117,6 +117,19 @@ export async function analyzeSpam(db: AppDatabase, input: SpamAnalysisInput): Pr
 		metadata: { probability: Number(bayesian.probability.toFixed(3)), trainedMessages: bayesian.trainedMessages },
 	});
 
+	// Added before the authentication policy, so a plugin's credit cannot offset a failed authentication.
+	if (input.pluginSignals) {
+		const { subject, fromAddr, replyTo, text, html, attachments } = input.message;
+		signals.push(...await input.pluginSignals({
+			subject,
+			from: fromAddr ?? input.envelopeFrom,
+			replyTo,
+			text,
+			html,
+			attachments: attachments.map(({ filename, type }) => ({ filename, type })),
+		}).catch(() => []));
+	}
+
 	const scoreBeforePolicy = signals.reduce((total, signal) => total + signal.score, 0);
 	if (authPolicyReason && scoreBeforePolicy < spamThreshold) signals.push({ id: "auth_policy", score: spamThreshold - scoreBeforePolicy, reason: `${authPolicyReason}; filed as spam by authentication policy` });
 
