@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// Settings -> Password and Credentials (API keys, app passwords, devices): one page per `?settings=credentials/<sub>`.
-// Ported from upstream's src/app/(settings)/settings/credentials/page.tsx; MCP credentials are not ported yet.
+// Settings -> Password and Credentials (API keys, app passwords, MCP credentials, devices): one page per `?settings=credentials/<sub>`.
+// Ported from upstream's src/app/(settings)/settings/credentials/page.tsx.
 const props = defineProps<{ sub?: string }>()
 const { t } = useLanguage()
 const creatingKey = ref(false)
-const page = computed(() => (['api-keys', 'app-passwords', 'devices'].includes(props.sub ?? '') ? props.sub : 'password'))
+const page = computed(() => (['api-keys', 'app-passwords', 'mcp', 'devices'].includes(props.sub ?? '') ? props.sub : 'password'))
 </script>
 
 <template>
@@ -20,6 +20,7 @@ const page = computed(() => (['api-keys', 'app-passwords', 'devices'].includes(p
       <SettingsAccountAppPasswordsSettings />
     </UCard>
   </AppPage>
+  <SettingsAccountMcpCredentials v-else-if="page === 'mcp'" />
   <AppPage v-else id="settings-devices" :title="t('settingsPage.security.devices')" :description="t('settingsPage.security.devicesDescription')" :crumbs="[{ label: t('settings.nav.credentials') }, { label: t('settings.nav.devices') }]">
     <UCard>
       <SettingsAccountDeviceSettings />
