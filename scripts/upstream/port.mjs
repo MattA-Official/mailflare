@@ -202,7 +202,6 @@ function status(name) {
 	const result = classify(src, from, to);
 	console.log(`\nCarried across by \`apply\` (${result.auto.length}):`);
 	for (const item of result.auto) console.log(`  ${item.status} ${item.path} -> ${item.target}`);
-	if (deleted.length) console.log(`\nDeleted, as upstream did (check for fork-only code first):\n${deleted.map((item) => `  ${item.target}`).join("\n")}`);
 	console.log(`\nPort by hand (${result.manual.length}):\n${result.manual.map((line) => `  ${line}`).join("\n")}`);
 	if (result.dropped.length) console.log(`\nSkipped, deleted in the fork (${result.dropped.length}):\n${result.dropped.map((line) => `  ${line}`).join("\n")}`);
 	if (result.unmapped.length) console.log(`\nNo mapping, decide by hand (${result.unmapped.length}):\n${result.unmapped.map((line) => `  ${line}`).join("\n")}`);
@@ -264,6 +263,7 @@ function apply(name, target) {
 	if (tests.length) execFileSync("node", ["scripts/upstream/port-test.mjs", ...tests], { stdio: "inherit" });
 	execFileSync("bun", ["run", "prepare:gen"], { stdio: "inherit" });
 	console.log(`\nCarried ${touched.length} file(s) across from ${from.slice(0, 7)}..${to.slice(0, 7)}.`);
+	if (deleted.length) console.log(`\nDeleted, as upstream did (check for fork-only code first):\n${deleted.map((item) => `  ${item.target}`).join("\n")}`);
 	if (conflicts) console.log(`\nResolve the conflict markers in:\n${conflicts.split("\n").map((line) => `  ${line}`).join("\n")}\nMost are import lines: keep upstream's side, with #lib/#db aliases.`);
 	console.log(`\nPort by hand (${result.manual.length}):\n${result.manual.map((line) => `  ${line}`).join("\n")}`);
 	if (result.unmapped.length) console.log(`\nNo mapping, decide by hand:\n${result.unmapped.map((line) => `  ${line}`).join("\n")}`);
