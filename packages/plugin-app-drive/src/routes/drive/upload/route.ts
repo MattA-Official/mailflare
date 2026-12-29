@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { NextResponse } from "next/server";
 import { and, desc, eq, isNotNull, isNull, lt } from "drizzle-orm";
 import { driveItems, driveUploadParts } from "@mailflare/plugin-sdk/host/db/schema";
@@ -91,6 +92,7 @@ async function postHandler(request: Request) {
 		await env.BUCKET.put(key, new Uint8Array(0), { httpMetadata: { contentType } });
 		try { await db.insert(driveItems).values(row); }
 		catch (error) { await env.BUCKET.delete(key); throw error; }
+		await recordActivity(env, { type: "drive.uploaded", actorUserId: user.id, targetUserId: ownerId, metadata: { itemId: id }, request });
 		const [item] = await toDriveItemDtos(db, [row], user.id, () => role);
 		return NextResponse.json({ item, complete: true });
 	}

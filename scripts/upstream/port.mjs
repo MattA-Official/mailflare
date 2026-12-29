@@ -109,7 +109,7 @@ function git(...args) {
 }
 
 /** A plugin repository's files map onto its package; its tests join the fork's. */
-const PLUGIN_IGNORED = [/^migrations\/(pg|mysql)\//, /^(LICENSE|README\.md|changelog\/|\.github\/|\.gitignore)/];
+const PLUGIN_IGNORED = [/^migrations\/(pg|mysql)\//, /^(LICENSE|README\.md|changelog\/|screenshots\/|\.github\/|\.gitignore)/];
 const PLUGIN_MANUAL = [/^src\/.*\.tsx$/, /^package\.json$/];
 
 function source(name = "core") {

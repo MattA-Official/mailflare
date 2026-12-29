@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { and, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { driveItems } from "@mailflare/plugin-sdk/host/db/schema";
@@ -96,6 +97,7 @@ async function postHandler(request: Request, { params }: SaveToDriveRouteParams)
 		updatedAt: now,
 	};
 	await db.insert(driveItems).values(row);
+	await recordActivity(env, { type: "drive.uploaded", actorUserId: user.id, metadata: { itemId: row.id, kind: "attachment" }, request });
 	const [item] = await toDriveItemDtos(db, [row], user.id, () => itemRole);
 	return NextResponse.json({ item });
 }

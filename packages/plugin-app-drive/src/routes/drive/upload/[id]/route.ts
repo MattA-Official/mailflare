@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { driveItems, driveUploadParts } from "@mailflare/plugin-sdk/host/db/schema";
@@ -56,6 +57,7 @@ async function postHandler(request: Request, { params }: DriveItemParams) {
 	const row = { ...ctx.item, size: object.size, uploadId: null, uploadPartSize: null, uploadFingerprint: null, updatedAt: new Date() };
 	await ctx.db.update(driveItems).set({ size: row.size, uploadId: null, uploadPartSize: null, uploadFingerprint: null, updatedAt: row.updatedAt }).where(eq(driveItems.id, ctx.item.id));
 	await ctx.db.delete(driveUploadParts).where(eq(driveUploadParts.itemId, ctx.item.id));
+	await recordActivity(ctx.env, { type: "drive.uploaded", actorUserId: ctx.user.id, targetUserId: ctx.item.ownerId, metadata: { itemId: ctx.item.id }, request });
 	const [item] = await toDriveItemDtos(ctx.db, [row], ctx.user.id, () => ctx.role);
 	return NextResponse.json({ item });
 }

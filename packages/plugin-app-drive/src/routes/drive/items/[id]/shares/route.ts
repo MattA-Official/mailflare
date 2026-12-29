@@ -1,3 +1,4 @@
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 import { and, asc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { driveGroupShares, driveShares, groupMembers, groups, users } from "@mailflare/plugin-sdk/host/db/schema";
@@ -85,7 +86,10 @@ async function postHandler(request: Request, { params }: DriveItemParams) {
 	const [target] = await db.select({ id: users.id }).from(users).where(and(eq(users.email, email), isPersonCondition())).limit(1);
 	if (!target) return NextResponse.json({ error: "No account uses that email address" }, { status: 404 });
 	if (target.id === user.id) return NextResponse.json({ error: "You already own this item" }, { status: 400 });
+	const [previous] = await db.select({ role: driveShares.role }).from(driveShares).where(and(eq(driveShares.itemId, item.id), eq(driveShares.userId, target.id))).limit(1);
 	await db.insert(driveShares).values({ id: newId("dshr"), itemId: item.id, userId: target.id, role }).onConflictDoUpdate({ target: [driveShares.itemId, driveShares.userId], set: { role } });
+	// Sharing again with the same level changes nothing.
+	if (previous?.role !== role) await recordActivity(ctx.env, { type: previous ? "drive.permission_changed" : "drive.shared", actorUserId: user.id, targetUserId: target.id, metadata: { itemId: item.id, role }, request });
 	return NextResponse.json(await shareState(db, item.id));
 }
 
@@ -100,7 +104,8 @@ async function deleteHandler(request: Request, { params }: DriveItemParams) {
 		return NextResponse.json(await shareState(ctx.db, ctx.item.id));
 	}
 	if (!shareId) return NextResponse.json({ error: "Missing share" }, { status: 400 });
-	await ctx.db.delete(driveShares).where(and(eq(driveShares.id, shareId), eq(driveShares.itemId, ctx.item.id)));
+	const removed = await ctx.db.delete(driveShares).where(and(eq(driveShares.id, shareId), eq(driveShares.itemId, ctx.item.id))).returning({ userId: driveShares.userId });
+	for (const share of removed) await recordActivity(ctx.env, { type: "drive.unshared", actorUserId: ctx.user.id, targetUserId: share.userId, metadata: { itemId: ctx.item.id }, request });
 	return NextResponse.json(await shareState(ctx.db, ctx.item.id));
 }
 

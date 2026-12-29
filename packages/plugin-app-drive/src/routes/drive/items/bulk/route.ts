@@ -8,6 +8,7 @@ import { getDriveStorageLimitFor, getDriveStorageUsed } from "@mailflare/plugin-
 import { driveRoleForMember, getSharedDriveRole, isSharedDriveId } from "@mailflare/plugin-sdk/host/lib/drive/shared-drives";
 import type { DriveRow } from "@mailflare/plugin-sdk/host/lib/drive/types";
 import { appGate } from "@mailflare/plugin-sdk/host/lib/apps/gate";
+import { recordActivity } from "@mailflare/plugin-sdk/host/lib/activity/record";
 
 const MAX_BULK_ITEMS = 200;
 
@@ -42,12 +43,19 @@ async function postHandler(request: Request) {
 		for (let index = 0; index < targets.length; index += 50) await db.update(driveItems).set({ ...set, updatedAt: new Date() }).where(inArray(driveItems.id, targets.slice(index, index + 50)));
 		return targets.length;
 	};
+	const logged = async (type: string, count: number) => {
+		if (count) await recordActivity(env, { type, actorUserId: user.id, metadata: { count }, request });
+		return NextResponse.json({ count });
+	};
 
-	if (body.action === "trash") return NextResponse.json({ count: await update(owned.filter((row) => !row.trashedAt), { trashedAt: new Date() }) });
-	if (body.action === "restore") return NextResponse.json({ count: await update(owned.filter((row) => row.trashedAt), { trashedAt: null }) });
+	if (body.action === "trash") return logged("drive.trashed", await update(owned.filter((row) => !row.trashedAt), { trashedAt: new Date() }));
+	if (body.action === "restore") return logged("drive.restored", await update(owned.filter((row) => row.trashedAt), { trashedAt: null }));
 	if (body.action === "delete") {
 		const trashed = owned.filter((row) => row.trashedAt);
-		if (trashed.length) await deleteDriveItems(env, trashed);
+		if (trashed.length) {
+			await deleteDriveItems(env, trashed);
+			await recordActivity(env, { type: "drive.file_deleted", actorUserId: user.id, metadata: { names: trashed.slice(0, 5).map((row) => row.name), count: trashed.length }, request });
+		}
 		return NextResponse.json({ count: trashed.length });
 	}
 	if (body.action === "move") {
@@ -91,7 +99,7 @@ async function postHandler(request: Request) {
 			for (let index = 0; index < ids.length; index += 50) await db.update(driveItems).set({ ownerId: destinationOwnerId }).where(inArray(driveItems.id, ids.slice(index, index + 50)));
 		}
 		const crossingIds = new Set(crossing.map((row) => row.id));
-		return NextResponse.json({ count: await update(owned.filter((row) => crossingIds.has(row.id) || row.parentId !== parentId || row.trashedAt), { parentId, trashedAt: null }) });
+		return logged("drive.moved", await update(owned.filter((row) => crossingIds.has(row.id) || row.parentId !== parentId || row.trashedAt), { parentId, trashedAt: null }));
 	}
 	return NextResponse.json({ error: "Unknown action" }, { status: 400 });
 }
