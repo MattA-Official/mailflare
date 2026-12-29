@@ -9,7 +9,7 @@ import { getMailboxAccessLevel } from "@mailflare/plugin-sdk/host/lib/mailboxes/
 import { isOthersDraft } from "@mailflare/plugin-sdk/host/lib/email/draft-access";
 import { createAuditLogs } from "@mailflare/plugin-sdk/host/lib/mailboxes/audit";
 import { permanentlyDeleteMessages } from "../../../system/lib/email/permanent-delete";
-import { applySpamFeedback } from "@mailflare/plugin-sdk/host/lib/spam/feedback";
+import { applySpamFeedback } from "@mailflare/plugin-sdk/host/lib/spam/service";
 import type { BulkMessagePayload } from "@mailflare/plugin-sdk/host/app/api/messages/bulk/types";
 import {
 	getReadValueForBulkAction,

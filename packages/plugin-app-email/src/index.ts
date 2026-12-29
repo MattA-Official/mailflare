@@ -1,4 +1,5 @@
 import { definePlugin } from "@mailflare/plugin-sdk";
+import { incomingMail } from "./system/lib/incoming";
 
 
 /**
@@ -7,12 +8,14 @@ import { definePlugin } from "@mailflare/plugin-sdk";
  */
 export default definePlugin({
 	id: "app-email",
-	version: "1.0.4",
-	mailflare: ">=0.6.6",
+	version: "1.1.0",
+	mailflare: ">=0.7.0",
 	name: "Email",
 	description: "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
 	capabilities: [],
 	registers: {
+		// Where core hands over arriving mail.
+		services: { "mail.incoming.v1": incomingMail },
 		tools: async () => (await import("./tools")).emailTools,
 		"app.badge": async (ctx) => (await import("./system/lib/email/badge")).unreadInboxCount(ctx),
 		"app.jobs": [

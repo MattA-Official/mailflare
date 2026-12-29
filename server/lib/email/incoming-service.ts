@@ -3,7 +3,7 @@ import { EMAIL_APP_OFF_REASON, isEmailAppOn } from "#lib/apps/mail-app";
 import { getService } from "#lib/apps/registers";
 import type { BatchBudget } from "#lib/deliverability/ingest";
 import type { InboundQueueMessage } from "#lib/email/inbound";
-import type { IncomingMailServiceV1, ProviderMailInput } from "#lib/email/incoming-service-types";
+import type { IncomingMailServiceV1 } from "#lib/email/incoming-service-types";
 import type { IntakeActions, IntakeInput, IntakeResult } from "#lib/email/intake-types";
 
 /*
@@ -30,10 +30,6 @@ export async function intakeIncomingMail(env: CloudflareEnv, input: IntakeInput,
 	return { action: "reject", reason: EMAIL_APP_OFF_REASON };
 }
 
-export async function intakeProviderMail(env: CloudflareEnv, input: ProviderMailInput): Promise<{ delivered: number; dropped: string | null }> {
-	const service = await incoming(env);
-	return service ? service.intakeProvider(env, input) : { delivered: 0, dropped: EMAIL_APP_OFF_REASON };
-}
 
 export async function processInboundMessage(env: CloudflareEnv, payload: InboundQueueMessage, options: { reportBudget?: BatchBudget } = {}): Promise<void> {
 	const service = await incoming(env);
