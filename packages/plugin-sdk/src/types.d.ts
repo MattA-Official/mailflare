@@ -13,6 +13,7 @@ export type Capability =
 	| "http"
 	| "messages:read"
 	| "domains:read"
+	| "domains:hosts"
 	| "email:transformHtml"
 	| "suppressions"
 	| "license:read"
@@ -84,6 +85,13 @@ export type PluginContext = {
 		get(id: string): Promise<PluginDomain | null>;
 		getByHostname(hostname: string): Promise<PluginDomain | null>;
 		getForUser(userId: string, id: string): Promise<PluginDomain | null>;
+	};
+	/** Absent on an older Mailflare. */
+	domainHosts?: {
+		/** False where this installation cannot add custom domains itself. */
+		available: boolean;
+		/** Attaches the domain or one of its subdomains to the Worker. */
+		attach(domainId: string, hostname: string): Promise<void>;
 	};
 	suppressions?: { record(entry: { domainId: string; email: string; reason: "bounce" | "complaint"; detail?: string }): Promise<void> };
 	license?: { read(): Promise<PluginLicense> };
