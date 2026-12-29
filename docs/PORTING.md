@@ -731,8 +731,8 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
 
-- General admin pages of Booking, Calendar and Drive; Email's shift-click range selection (`d813816`) and hidden
-  select box on empty Inbox sections (`c75ec9f`).
+- General admin pages of Booking, Calendar and Drive. (Email's hidden select box on empty Inbox sections, `c75ec9f`,
+  has nothing to change here: the fork's inbox has no Unread and Everything else sections.)
 
 ### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
 

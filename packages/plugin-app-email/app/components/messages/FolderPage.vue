@@ -157,16 +157,25 @@ function isSelectionRead(message: Message) {
   return message.read && !(message.threadUnread ?? 0)
 }
 
-function updateSelectedMessage(messageId: string, selected: boolean) {
-  const message = messages.value.find(item => item.id === messageId)
-  if (!message) return
-  const current = selectedMessages.value
-  if (!selected) {
-    selectedMessages.value = current.filter(item => item.id !== messageId)
-    return
+/** Where a shift-click range starts: the last row opened or ticked (upstream d813816). */
+let rangeAnchor: string | undefined = props.selectedMessageId
+watch(() => props.selectedMessageId, (id) => {
+  if (id) rangeAnchor = id
+})
+
+function updateSelectedMessage(messageId: string, selected: boolean, range = false) {
+  const list = messages.value
+  const index = list.findIndex(item => item.id === messageId)
+  if (index === -1) return
+  const anchor = range ? list.findIndex(item => item.id === rangeAnchor) : -1
+  const rows = anchor === -1 ? [list[index]!] : list.slice(Math.min(anchor, index), Math.max(anchor, index) + 1)
+  rangeAnchor = messageId
+  const next = new Map(selectedMessages.value.map(item => [item.id, item]))
+  for (const message of rows) {
+    if (!selected) next.delete(message.id)
+    else if (!next.has(message.id)) next.set(message.id, { id: message.id, read: isSelectionRead(message) })
   }
-  if (current.some(item => item.id === messageId)) return
-  selectedMessages.value = [...current, { id: message.id, read: isSelectionRead(message) }]
+  selectedMessages.value = Array.from(next.values())
 }
 
 function toggleAllVisible(selected: boolean) {
@@ -441,7 +450,7 @@ function dragIdsFor(messageId: string) {
           :show-compact-row-actions="compactRowActions"
           :promotion-mode="counts.promotionModes?.[message.mailboxId ?? '']"
           @snooze-change="onSnoozeChange"
-          @opening="markMessageOpening(message.id)"
+          @opening="rangeAnchor = message.id; markMessageOpening(message.id)"
           @selected-change="updateSelectedMessage"
         />
       </div>

@@ -37,7 +37,8 @@ const props = withDefaults(defineProps<{
 }>(), { promotionMode: undefined, active: false, opening: false, compact: false, currentAccountName: undefined, showCompactRowActions: false })
 
 const emit = defineEmits<{
-  selectedChange: [messageId: string, selected: boolean]
+  /** `range`: a shift-click, which selects every row back to the last one opened or ticked. */
+  selectedChange: [messageId: string, selected: boolean, range: boolean]
   opening: []
   snoozeChange: [messageId: string, snoozed: boolean]
 }>()
@@ -102,7 +103,26 @@ async function runRowAction(action: RowMessageAction) {
   }
 }
 
+// Shift-click selects a range (upstream d813816). The checkbox reports no event, so the row notes the shift key
+// on mouse down; a keyboard toggle has none and selects one row.
+let shiftDown = false
+function onRowMouseDown(event: MouseEvent) {
+  shiftDown = event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
+  // Stops shift-click from highlighting the text between rows.
+  if (event.shiftKey) event.preventDefault()
+}
+function onCheckboxChange(value: boolean | 'indeterminate') {
+  emit('selectedChange', props.message.id, value === true, shiftDown)
+  shiftDown = false
+}
+
 function onMessageNavigate(event: MouseEvent) {
+  if (event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey) {
+    event.preventDefault()
+    shiftDown = false
+    emit('selectedChange', props.message.id, true, true)
+    return
+  }
   if (isDraft.value) return
   const plainClick = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
   if (plainClick) emit('opening')
@@ -168,8 +188,9 @@ const swipeEnd = computed(() => ({
       ]"
       :draggable="draggable"
       @dragstart="onDragStart"
+      @mousedown="onRowMouseDown"
     >
-      <UCheckbox class="mt-1" :model-value="selected" :aria-label="t('list.selectFrom', { sender: party })" @update:model-value="emit('selectedChange', message.id, $event === true)" />
+      <UCheckbox class="mt-1" :model-value="selected" :aria-label="t('list.selectFrom', { sender: party })" @update:model-value="onCheckboxChange" />
       <NuxtLink
         :to="href"
         :aria-current="active ? 'true' : undefined"
@@ -225,8 +246,9 @@ const swipeEnd = computed(() => ({
     ]"
     :draggable="draggable"
     @dragstart="onDragStart"
+    @mousedown="onRowMouseDown"
   >
-    <UCheckbox class="mt-1" :model-value="selected" :aria-label="t('list.selectFrom', { sender: party })" @update:model-value="emit('selectedChange', message.id, $event === true)" />
+    <UCheckbox class="mt-1" :model-value="selected" :aria-label="t('list.selectFrom', { sender: party })" @update:model-value="onCheckboxChange" />
     <NuxtLink
       :to="href"
       :aria-current="active ? 'true' : undefined"
@@ -279,12 +301,13 @@ const swipeEnd = computed(() => ({
     :class="[(active || selected || opening) && 'bg-primary/10', !isDraft && draggable && 'cursor-grab active:cursor-grabbing']"
     :draggable="!isDraft && draggable"
     @dragstart="onDragStart"
+    @mousedown="onRowMouseDown"
   >
     <UCheckbox
       class="relative z-10"
       :model-value="selected"
       :aria-label="isDraft ? t('list.selectMessage') : t('list.selectFrom', { sender: party })"
-      @update:model-value="emit('selectedChange', message.id, $event === true)"
+      @update:model-value="onCheckboxChange"
     />
     <UTooltip v-if="starrable" :text="starred ? t('list.starred') : t('list.notStarred')">
       <UButton
