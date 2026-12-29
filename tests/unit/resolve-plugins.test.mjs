@@ -32,8 +32,8 @@ test("every app package is a Nuxt layer with a manifest", () => {
 test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider, conversation notes, read receipts and the spam filter", () => {
 	const result = resolvePlugins({ root, env: {}, warn: () => undefined });
 	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-notes", "email-spamlite", "email-tracking", "email-unified-inbox"]);
-	// The spam filter has no screens or routes, so it brings no Nuxt layer.
-	assert.equal(result.layers.length, 11);
+	// Every package is a Nuxt layer now: the spam filter brings its admin page.
+	assert.equal(result.layers.length, 12);
 	assert.equal(result.entry, "app-email");
 });
 

@@ -61,6 +61,9 @@ export interface ActivityLog {
   metadata: string | null
   createdAt: string
   actorEmail: string | null
+  label?: string | null
+  group?: string
+  detail?: string
 }
 
 export type BackupScheduleType = 'daily' | 'weekly' | 'monthly'

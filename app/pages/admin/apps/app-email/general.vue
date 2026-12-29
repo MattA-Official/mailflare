@@ -130,5 +130,6 @@ function onLinkDaysBlur() {
       </div>
     </UCard>
     <AdminEmailBrandsSection />
+    <AdminActivitySwitches app="app-email" />
   </AdminSystemPage>
 </template>

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Ported from legacy/src/app/(admin)/backups/page.tsx.
+// Ported from legacy/src/app/(admin)/backups/page.tsx; history table restyled as upstream's d253dbf.
+import type { TableColumn } from '@nuxt/ui'
 import type { BackupItem, BackupSettings } from '~/types/admin/system/misc'
-import { WEEKDAYS, backupStatusColor, downloadBackup, fetchBackups, formatBackupDate, formatBackupSize, removeBackup, saveBackupSettings, startBackup } from '~/utils/admin/system/backups'
+import { WEEKDAYS, backupStatusColor, downloadBackup, fetchBackups, formatBackupSize, removeBackup, saveBackupSettings, startBackup } from '~/utils/admin/system/backups'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', primary: true, requireMailbox: true } })
 
@@ -9,6 +10,13 @@ const { t } = useLanguage()
 useHead({ title: () => t('backups.title') })
 
 const { data, status, error: loadError, refresh } = useAsyncData('admin-backups', fetchBackups)
+const historyColumns = computed<TableColumn<BackupItem>[]>(() => [
+  { id: 'file', header: t('backups.col.file'), meta: { class: { td: 'w-full max-w-0' } } },
+  { id: 'status', header: t('backups.col.status') },
+  { id: 'size', header: t('backups.col.size'), cell: ({ row }) => formatBackupSize(row.original.size), meta: { class: { td: 'whitespace-nowrap text-muted' } } },
+  { id: 'created', header: t('backups.col.created'), meta: { class: { td: 'whitespace-nowrap text-muted' } } },
+  { id: 'actions', header: () => h('span', { class: 'sr-only' }, t('backups.col.actions')) },
+])
 
 const settings = ref<BackupSettings | null>(null)
 let savedSettings: BackupSettings | null = null
@@ -155,16 +163,18 @@ async function deleteBackup(backup: BackupItem) {
       </template>
     </UAlert>
 
-    <UCard>
-      <template #header>
+    <!-- Section headings sit above their boxes, as upstream restyled them (d253dbf). -->
+    <section class="space-y-4" data-setting-section>
+      <div>
         <h2 class="font-semibold text-highlighted">
           {{ t('backups.automatic') }}
         </h2>
         <p class="mt-1 text-sm text-muted">
           {{ t('backups.scheduleNote') }}
         </p>
-      </template>
-      <div v-if="settings" class="space-y-5">
+      </div>
+      <UCard>
+        <div v-if="settings" class="space-y-5">
         <UFormField :label="t('backups.enableAutomatic')" orientation="horizontal" class="items-center">
           <USwitch :model-value="settings.enabled" :disabled="pending.autoSave" @update:model-value="enabled => settings && autoSave({ ...settings, enabled })" />
         </UFormField>
@@ -203,48 +213,47 @@ async function deleteBackup(backup: BackupItem) {
             </div>
           </div>
         </template>
-      </div>
-    </UCard>
+        </div>
+      </UCard>
+    </section>
 
-    <section class="overflow-x-auto rounded-lg border border-default bg-default">
-      <div class="flex items-center gap-3 border-b border-default px-4 py-4">
-        <UIcon name="i-lucide-database-backup" class="size-5 text-muted" />
-        <h2 class="font-semibold text-highlighted">
-          {{ t('backups.history') }}
-        </h2>
-      </div>
-      <div class="min-w-[640px]">
-        <div class="grid grid-cols-[1fr_110px_110px_170px_90px] gap-4 border-b border-default bg-elevated/50 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted">
-          <span>{{ t('backups.col.file') }}</span>
-          <span>{{ t('backups.col.status') }}</span>
-          <span>{{ t('backups.col.size') }}</span>
-          <span>{{ t('backups.col.created') }}</span>
-          <span>{{ t('backups.col.actions') }}</span>
-        </div>
-        <div v-if="status === 'pending' && !data" class="space-y-2 p-4">
-          <USkeleton v-for="index in 5" :key="index" class="h-8 w-full" />
-        </div>
-        <p v-else-if="!data?.backups.length" class="px-4 py-6 text-sm text-muted">
-          {{ t('backups.none') }}
-        </p>
-        <div v-for="backup in data?.backups ?? []" :key="backup.id" class="grid grid-cols-[1fr_110px_110px_170px_90px] items-center gap-4 border-b border-default px-4 py-3 last:border-b-0">
-          <div class="min-w-0">
-            <p class="truncate text-sm font-medium text-highlighted">
-              {{ backup.filename ?? backup.id }}
-            </p>
-            <p class="truncate text-xs text-muted">
-              {{ backup.trigger === 'manual' ? t('backups.manual') : t('backups.scheduled') }}{{ backup.error ? `: ${backup.error}` : '' }}
-            </p>
+    <section class="space-y-4" data-setting-section>
+      <h2 class="font-semibold text-highlighted">
+        {{ t('backups.history') }}
+      </h2>
+      <UTable
+        :data="data?.backups ?? []"
+        :columns="historyColumns"
+        :loading="status === 'pending' && !data"
+        :empty="t('backups.none')"
+        :caption="t('backups.history')"
+        :ui="{ base: 'w-full min-w-[720px]', tr: 'group' }"
+      >
+        <template #file-cell="{ row }">
+          <p class="truncate font-medium text-highlighted">
+            {{ row.original.filename ?? row.original.id }}
+          </p>
+          <p class="truncate text-xs text-muted">
+            {{ row.original.trigger === 'manual' ? t('backups.manual') : t('backups.scheduled') }}{{ row.original.error ? `: ${row.original.error}` : '' }}
+          </p>
+        </template>
+        <template #status-cell="{ row }">
+          <UBadge :color="backupStatusColor(row.original.status)" variant="subtle" :label="t(`backups.status.${row.original.status}`)" />
+        </template>
+        <template #created-cell="{ row }">
+          <AppTableDate :value="row.original.createdAt" />
+        </template>
+        <template #actions-cell="{ row }">
+          <div class="-my-2 flex justify-end gap-1 pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
+            <UTooltip :text="t('backups.download')">
+              <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-download" :aria-label="`${t('backups.download')} ${row.original.filename ?? row.original.id}`" :disabled="row.original.status !== 'completed' || pending.download" @click="run('download', () => downloadBackup(row.original), t('backups.operationFailed'))" />
+            </UTooltip>
+            <UTooltip :text="t('backups.delete')">
+              <UButton color="error" variant="ghost" size="sm" icon="i-lucide-trash-2" :aria-label="`${t('backups.delete')} ${row.original.filename ?? row.original.id}`" :disabled="pending.delete || row.original.status === 'queued' || row.original.status === 'running'" @click="deleteBackup(row.original)" />
+            </UTooltip>
           </div>
-          <span><UBadge :color="backupStatusColor(backup.status)" variant="subtle" :label="t(`backups.status.${backup.status}`)" /></span>
-          <span class="text-sm text-toned">{{ formatBackupSize(backup.size) }}</span>
-          <span class="text-sm text-toned">{{ formatBackupDate(backup.createdAt) }}</span>
-          <div class="flex gap-1">
-            <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-download" :title="t('backups.download')" :aria-label="t('backups.download')" :disabled="backup.status !== 'completed' || pending.download" @click="run('download', () => downloadBackup(backup), t('backups.operationFailed'))" />
-            <UButton color="error" variant="ghost" size="sm" icon="i-lucide-trash-2" :title="t('backups.delete')" :aria-label="t('backups.delete')" :disabled="pending.delete || backup.status === 'queued' || backup.status === 'running'" @click="deleteBackup(backup)" />
-          </div>
-        </div>
-      </div>
+        </template>
+      </UTable>
     </section>
 
     <UModal v-model:open="settingsOpen" :title="t('backups.tablesTitle')" :description="t('backups.tablesDescription')" scrollable>

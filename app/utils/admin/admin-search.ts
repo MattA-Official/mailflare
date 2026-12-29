@@ -20,7 +20,7 @@ const pageKeyPrefixes: Record<string, string[]> = {
   '/deliverability': ['deliverability.', 'dmarc.', 'mtasts.', 'tls.'],
   '/routing': ['routingAdmin.'],
   '/webhooks': ['webhooks.'],
-  '/spam-filter': ['spamFilter.blocklists', 'spamFilter.spamhaus', 'spamFilter.abusech', 'spamFilter.domainAge'],
+  '/admin/plugins/email-spamlite': ['spamFilter.title', 'spamFilter.blocklists', 'spamFilter.spamhaus', 'spamFilter.abusech', 'spamFilter.domainAge'],
   '/groups': ['groups.'],
   '/shared-inboxes': ['sharedInboxes.'],
   '/shared-drives': ['sharedDrives.'],

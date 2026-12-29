@@ -13,6 +13,7 @@ const routeTitles: Array<[string, TranslationKey]> = [
   ['/routing', 'admin.nav.routing'],
   ['/webhooks', 'admin.nav.webhooks'],
   ['/spam-filter', 'admin.nav.spamFilter'],
+  ['/admin/plugins', 'admin.nav.plugins'],
   ['/api-keys', 'admin.nav.apiKeys'],
   ['/general', 'admin.nav.general'],
   ['/agent', 'admin.nav.agent'],

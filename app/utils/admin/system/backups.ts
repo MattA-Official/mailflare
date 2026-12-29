@@ -1,5 +1,4 @@
 // Ported from legacy/src/app/(admin)/backups/utils.ts.
-import { formatUserDate } from '#lib/time/utils'
 import { api, authFetch } from '~/utils/auth-client'
 import type { BackupItem, BackupsResponse, BackupSettings } from '~/types/admin/system/misc'
 import type { RestoreChoices, RestorePreview } from '#lib/backups/preview'
@@ -61,11 +60,6 @@ export async function downloadBackup(backup: BackupItem): Promise<void> {
   link.click()
   link.remove()
   URL.revokeObjectURL(url)
-}
-
-export function formatBackupDate(value: string | null): string {
-  if (!value) return '-'
-  return formatUserDate(value, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
 export function formatBackupSize(value: number | null): string {
