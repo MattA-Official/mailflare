@@ -3,6 +3,7 @@ import type { AgentChangeToolName } from '#lib/agent/types'
 // components' own defineProps.
 export type AgentEvent =
   | { type: 'conversation', conversationId: string }
+  | { type: 'user', id: string }
   | { type: 'text', text: string }
   | { type: 'reasoning', text: string }
   | { type: 'reclassify', text: string }

@@ -5,13 +5,38 @@ import type { AgentDraftAction, AgentMessage, AgentTurn } from '~/types/agent/ag
 import type { TranslationKey } from '#lib/i18n/types'
 import { agentActionProposal, agentEmailLinkHref, draftFromToolContent, formatAgentDuration, isAgentChangeAction, stripMarkdownTables } from '~/utils/agent/agent-utils'
 
-const props = defineProps<{ turn: AgentTurn, draftActions: AgentDraftAction[], approvingId: string | null }>()
-const emit = defineEmits<{ openDraft: [draftId: string], approveDraft: [draftId: string, revision: number], approveAction: [item: AgentMessage], updateItem: [id: string, content: string] }>()
+const props = defineProps<{ turn: AgentTurn, draftActions: AgentDraftAction[], approvingId: string | null, busy?: boolean }>()
+const emit = defineEmits<{ openDraft: [draftId: string], approveDraft: [draftId: string, revision: number], approveAction: [item: AgentMessage], updateItem: [id: string, content: string], rewrite: [message: AgentMessage, mode: 'edit' | 'regenerate', text?: string] }>()
 const { t } = useLanguage()
 const workOpen = ref(props.turn.running)
+const editing = ref(false)
+const draft = ref('')
 watch(() => props.turn.running, (running) => {
   workOpen.value = running
+  if (running) editing.value = false
 })
+// Only messages the server has saved can be edited or regenerated from.
+const saved = computed(() => !!props.turn.user?.id.startsWith('chat_'))
+
+function rewrite(mode: 'edit' | 'regenerate', text?: string) {
+  if (!props.turn.user || !saved.value || props.busy) return
+  editing.value = false
+  emit('rewrite', props.turn.user, mode, text)
+}
+
+function startEdit() {
+  draft.value = props.turn.user?.content ?? ''
+  editing.value = true
+}
+
+function submitEdit() {
+  const next = draft.value.trim()
+  if (!next || next === props.turn.user?.content) {
+    editing.value = false
+    return
+  }
+  rewrite('edit', next)
+}
 // The emails already show as a table to confirm, so the reply does not repeat them (upstream 100369d).
 const answer = computed(() => {
   const content = props.turn.assistant?.content
@@ -42,7 +67,28 @@ function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposa
 
 <template>
   <div class="space-y-3 py-2">
-    <div v-if="turn.user" class="ml-auto w-fit max-w-[90%] whitespace-pre-wrap break-words rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-highlighted">{{ turn.user.content }}</div>
+    <div v-if="turn.user" class="group/message ml-auto flex max-w-[90%] flex-col items-end" :class="editing ? 'w-full' : 'w-fit'">
+      <form v-if="editing" class="w-full space-y-2" @submit.prevent="submitEdit">
+        <UTextarea v-model="draft" :rows="3" :maxlength="4000" autoresize autofocus :aria-label="t('agent.message.edit')" />
+        <div class="flex justify-end gap-2">
+          <UButton type="button" size="sm" color="neutral" variant="outline" :label="t('common.cancel')" @click="editing = false" />
+          <UButton type="submit" size="sm" :disabled="!draft.trim()" :label="t('agent.message.update')" />
+        </div>
+      </form>
+      <template v-else>
+        <div class="whitespace-pre-wrap break-words rounded-2xl bg-primary/10 px-4 py-3 text-sm leading-relaxed text-highlighted">{{ turn.user.content }}</div>
+        <AgentMessageActions
+          align="end"
+          :when="turn.user.createdAt"
+          :text="turn.user.content"
+          :busy="busy || turn.running"
+          rewritable
+          :can-rewrite="saved"
+          @edit="startEdit"
+          @regenerate="rewrite('regenerate')"
+        />
+      </template>
+    </div>
     <div v-if="turn.assistant || turn.activity.length" class="space-y-3">
       <template v-if="turn.running">
         <div v-if="turn.activity.length" class="mt-2 space-y-2 text-xs text-muted">
@@ -74,7 +120,10 @@ function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposa
           </div>
         </template>
       </UCollapsible>
-      <AgentMarkdown v-if="answer" :content="answer" />
+      <div class="group/message">
+        <AgentMarkdown v-if="answer" :content="answer" />
+        <AgentMessageActions v-if="!turn.running && turn.assistant" align="start" :when="turn.assistant.createdAt" :text="answer ?? ''" :busy="busy" />
+      </div>
       <AgentEmailBatchCard
         v-for="item in turn.activity.filter(entry => entry.role === 'tool' && entry.toolName === 'propose_emails')"
         :key="`${item.id}:emails`"
