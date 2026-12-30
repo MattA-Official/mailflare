@@ -738,14 +738,14 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
 
-- The tidier domain setup page (`f30b545`). The domains list with a page per domain is done (`app/pages/domains/[domain].vue`).
-  The plugin hook that attaches a Worker hostname is ported.
 - Apps owning their settings screens (`8e53281`), the rest of it: the user settings menu built from each app's
   `mailflare.app.settings`. The General screens for Booking, Calendar, Contacts and Drive and the admin menu's app rows
   are done (`NavAdminApp`, listed by hand in `NavAdmin`), as is Email's General screen at upstream's address
   `/admin/apps/app-email/general`. The fork's apps keep their own screens (`AppScreen<App><Screen>`); `/api/apps`
   now also returns `on`, the apps the installation has on.
-- Settings navigation (`4277d1b`); the admin page layout is done.
+- Settings navigation (`4277d1b`); the admin page layout is done. (The tidier domain setup page, `f30b545`, is done:
+  status sections with a service menu, the DNS records table with Automatic and Custom modes, and the tracking pixel
+  row with its Set up button for the Worker hostname. "Ignore check" on a domain is not in the fork's server yet.)
 
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
 

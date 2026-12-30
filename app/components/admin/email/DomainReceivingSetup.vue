@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Receiving providers for a domain. Ported from legacy/src/app/(admin)/domains/ReceivingSetupSection.tsx;
-// the fork receives through Cloudflare Email Routing only, so Resend and SES are gone.
+// Receiving for a domain: a status header with the service menu. Ported from upstream's
+// src/app/(admin)/domains/ReceivingSetupSection.tsx; the fork receives through Cloudflare Email Routing only, so
+// Resend, SES, IMAP and plugin providers are gone.
 import type { Domain, ReceivingProvider } from '~/types/admin/email/domains'
 import { errorMessage } from '~/utils/admin/email/domains'
 import { useAdminConfirm } from '~/utils/admin/email/confirm'
@@ -18,11 +19,12 @@ const { data: presence, refresh: loadPresence } = useAsyncData(
   () => api<{ cloudflare?: boolean | null }>(`/api/domains/${props.domain.id}/receiving`).then(json => json.cloudflare ?? null).catch(() => null),
   { watch: [() => props.domain.receivingProvider] },
 )
-const present = computed(() => presence.value ?? null)
+
+const title = computed(() => t('domains.opt.cfRouting'))
+const selected = computed(() => props.domain.receivingProvider === 'cloudflare')
 
 async function cleanUp() {
-  const title = t('domains.opt.cfRouting')
-  if (!(await confirm({ title: t('domains.cleanUp'), description: t('domains.removeReceivingConfirm', { title, host: props.domain.hostname }), color: 'error', confirmLabel: t('domains.cleanUp') }))) return
+  if (!(await confirm({ title: t('domains.cleanUp'), description: t('domains.removeReceivingConfirm', { title: title.value, host: props.domain.hostname }), color: 'error', confirmLabel: t('domains.cleanUp') }))) return
   removing.value = true
   error.value = ''
   try {
@@ -35,39 +37,25 @@ async function cleanUp() {
   }
 }
 
-const selected = computed(() => props.domain.receivingProvider === 'cloudflare')
+const cleanups = computed(() => (!selected.value && presence.value
+  ? [{ title: title.value, busy: removing.value, disabled: removing.value, run: () => void cleanUp() }]
+  : []))
 </script>
 
 <template>
-  <section class="mt-6">
-    <h2 class="text-base font-semibold text-highlighted">
-      {{ t('domains.receivingEmail') }}
-    </h2>
-    <p class="mt-0.5 text-sm text-muted">
-      {{ t('domains.setupReceivingDescription') }}
-    </p>
-    <ul class="mt-3 space-y-2">
-      <AdminEmailDomainProviderCard
-        :title="t('domains.opt.cfRouting')"
-        :description="t('domains.opt.cfRoutingDesc')"
-        :ok="selected ? cloudflareOk : null"
-        :selected="selected"
-        :disabled="busy"
-        :cleanup="{ present: !!present, busy: removing, disabled: removing }"
-        @toggle="on => emit('change', on ? 'cloudflare' : 'none')"
-        @cleanup="cleanUp"
-      >
-        <slot />
-      </AdminEmailDomainProviderCard>
-    </ul>
-    <p v-if="domain.receivingProvider === 'none'" class="mt-2 text-xs text-muted">
-      {{ t('domains.noReceiving') }}
-    </p>
-    <p v-if="message" role="alert" class="mt-2 text-xs text-error">
-      {{ message }}
-    </p>
-    <p v-if="error" role="alert" class="mt-2 text-xs text-error">
-      {{ error }}
-    </p>
-  </section>
+  <AdminEmailDomainSection
+    :title="t('domains.receivingEmail')"
+    :ok="selected ? cloudflareOk : null"
+    :value="domain.receivingProvider"
+    :options="[{ id: 'cloudflare', title }]"
+    :disabled="busy"
+    :cleanups="cleanups"
+    :error="message || error"
+    :storage-key="`${domain.id}:receiving`"
+    @change="provider => emit('change', provider as ReceivingProvider)"
+  >
+    <template v-if="selected" #inline>
+      <slot />
+    </template>
+  </AdminEmailDomainSection>
 </template>
