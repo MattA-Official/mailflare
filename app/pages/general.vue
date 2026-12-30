@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(admin)/general/page.tsx. A switch saves as soon as it changes; a number
 // box saves when it loses focus. Attachments moved to Email's own General screen
-// (/admin/apps/app-email/general), as upstream does; Drive and calendar sync follow when those apps get theirs.
+// (/admin/apps/app-email/general), as upstream does. Drive and calendar sync stay here too, as upstream keeps
+// them, and are also on Drive's, Calendar's and Contacts' own General screens.
 import type { GeneralSettings } from '~/types/admin/system/misc'
 import { loadGeneralSettings, saveGeneralSettings } from '~/utils/admin/system/settings'
 
