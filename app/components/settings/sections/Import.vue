@@ -34,6 +34,7 @@ const tabItems = computed(() => [
   { value: 'file', label: t('importPage.backupFile') },
   { value: 'imap', label: t('importPage.imap') },
   { value: 'takeout', label: t('importPage.takeout') },
+  { value: 'takeoutData', label: t('importPage.takeoutData') },
 ])
 
 const selectedSections = ref<ImportSourceSection[]>(importSourceOptions.map(option => option.value))
@@ -133,6 +134,7 @@ async function submitImap() {
         </UFormField>
 
         <SettingsMailTakeoutImport v-if="activeTab === 'takeout'" />
+        <SettingsMailTakeoutDataImport v-else-if="activeTab === 'takeoutData'" />
         <template v-else>
           <UFormField :label="t('importPage.chooseSections')" name="sections">
             <USelectMenu

@@ -57,7 +57,7 @@ export interface ImportSourceOption {
   system?: boolean
 }
 
-export type ImportTab = 'file' | 'imap' | 'takeout'
+export type ImportTab = 'file' | 'imap' | 'takeout' | 'takeoutData'
 
 export interface ImportSourceItem {
   id: string
