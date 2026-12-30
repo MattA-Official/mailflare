@@ -29,10 +29,7 @@ const props = withDefaults(defineProps<{
   ownAddress?: string | null
   ownAddresses?: string[]
   starOnly?: boolean
-  detailsOpen?: boolean
-  showDetailsToggle?: boolean
-}>(), { ownAddress: null, ownAddresses: () => [], starOnly: false, detailsOpen: false, showDetailsToggle: false })
-const emit = defineEmits<{ toggleDetails: [] }>()
+}>(), { ownAddress: null, ownAddresses: () => [], starOnly: false })
 const { t } = useLanguage()
 const { openPreparedDraft } = useCompose()
 const notes = useConversationNotes()
@@ -156,18 +153,6 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
 <template>
   <div class="flex items-center gap-0.5">
     <span v-if="error" role="alert" class="mr-1 max-w-32 truncate text-xs text-error" :title="error">{{ error }}</span>
-    <UTooltip v-if="showDetailsToggle" :text="t('message.details')">
-      <UButton
-        color="neutral"
-        variant="ghost"
-        size="sm"
-        icon="i-lucide-info"
-        :class="detailsOpen && 'bg-elevated text-highlighted'"
-        :aria-label="t('message.details')"
-        :aria-expanded="detailsOpen"
-        @click="emit('toggleDetails')"
-      />
-    </UTooltip>
     <UTooltip v-if="notes && noteCount > 0" :text="t('note.count', { count: noteCount })">
       <UButton
         color="neutral"
