@@ -127,6 +127,12 @@ if (import.meta.client) {
   })
 }
 
+const editingFolder = ref<CustomFolder | null>(null)
+function openFolderDialog(folder: CustomFolder | null) {
+  editingFolder.value = folder
+  createOpen.value = true
+}
+
 function onCreated(folder: CustomFolder) {
   folders.value = [...folders.value.filter(item => item.id !== folder.id), folder].sort((a, b) => a.name.localeCompare(b.name))
 }
@@ -183,7 +189,7 @@ function toggleFolders() {
           variant="ghost"
           size="xs"
           :aria-label="t('navigation.createFolder')"
-          @click="createOpen = true"
+          @click="openFolderDialog(null)"
         />
       </template>
       <p v-if="!collapsed && folders.length === 0" class="px-2.5 py-1.5 text-xs text-muted">
@@ -201,6 +207,8 @@ function toggleFolders() {
             :collapsed="collapsed"
             :on-message-drop="(ids: string[]) => void labelConversations(ids, id)"
             :on-prefetch="() => prefetch(`/labels/${id}`)"
+            :on-edit="() => openFolderDialog(folderById.get(id)!)"
+            :edit-label="t('navigation.editFolder')"
           />
         </template>
       </NavReorderableList>
@@ -216,6 +224,6 @@ function toggleFolders() {
       />
     </NavSection>
 
-    <NavCreateFolderModal v-if="selectedMailbox" v-model:open="createOpen" :mailbox-id="selectedMailbox.id" @created="onCreated" />
+    <NavCreateFolderModal v-if="selectedMailbox" v-model:open="createOpen" :mailbox-id="selectedMailbox.id" :folder="editingFolder" @saved="onCreated" />
   </div>
 </template>
