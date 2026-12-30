@@ -790,15 +790,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
   `?view=selection` and sender addresses with `?view=senders`. The endpoints are ported and the current
   app keeps using the full responses, so this is a speed-up only.
 
-### UI backlog from upstream b3ab466..4bfd814
-
-The server side is ported; these screens are not yet.
-
-- Assistant (5d883f8): attaching files to a chat (`chat-files*`, the paperclip and chips), pasting an
-  MCP server into the chat (`mcp-offer`, `mcp-pending-servers`), and the MCP approval card (deny, always
-  allow, run) with the resume after approval. Settings > Access > MCP credentials is done
-  (`?settings=credentials/mcp`), so servers can be saved there.
-
 ### UI backlog from upstream dd5df0d..74de052
 
 The server side of every commit in this range is ported; these screens are not yet, and their

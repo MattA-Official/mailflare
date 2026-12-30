@@ -7,6 +7,7 @@ export type ConfirmOptions = {
   message: string
   title?: string
   confirmLabel?: string
+  cancelLabel?: string
   destructive?: boolean
   /** The user must type this text before confirming. */
   requireText?: string
