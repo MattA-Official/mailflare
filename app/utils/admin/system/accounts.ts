@@ -3,7 +3,7 @@
 import { appendOptimizedAvatar } from '#lib/avatar-upload-client'
 import { requestError } from '#lib/http/client-error'
 import { ApiError, api, authFetch } from '~/utils/auth-client'
-import type { Account, AccountDomain, AccountResponse, ManagedAccount, ManagedDomain, ManagedMailbox, TransferCandidate } from '~/types/admin/system/accounts'
+import type { Account, AccountDomain, AccountResponse, BulkAccountDraft, ManagedAccount, ManagedDomain, ManagedMailbox, TransferCandidate } from '~/types/admin/system/accounts'
 
 export function getAccountInitials(account: Pick<Account, 'name' | 'email'>): string {
   const source = account.name.trim() || account.email
@@ -26,7 +26,7 @@ export async function fetchDomains(): Promise<AccountDomain[]> {
   return (await api<{ domains?: AccountDomain[] }>('/api/domains')).domains ?? []
 }
 
-export function createAccount(input: { username: string, domainId: string, password?: string, resetEmail?: string, sendSetupEmail?: boolean, role: 'admin' | 'user', useAllDomains: boolean, aliases: { domainId: string, localPart: string }[] }) {
+export function createAccount(input: { name?: string, username: string, domainId: string, password?: string, resetEmail?: string, sendSetupEmail?: boolean, role: 'admin' | 'user', useAllDomains: boolean, aliases: { domainId: string, localPart: string }[] }) {
   return api<AccountResponse>('/api/accounts', { method: 'POST', body: input })
 }
 
@@ -144,4 +144,9 @@ export const accountSettingsNavItems = [
 
 export function getAccountSettingsHref(accountId: string, segment: string): string {
   return `/accounts/${accountId}${segment ? `/${segment}` : ''}`
+}
+
+/** An empty row of the bulk create table. Ported from create-accounts-table.tsx. */
+export function emptyAccountDraft(domainId = ''): BulkAccountDraft {
+  return { id: crypto.randomUUID(), name: '', username: '', domainId, password: '', resetEmail: '' }
 }
