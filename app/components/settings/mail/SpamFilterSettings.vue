@@ -39,22 +39,19 @@ async function save(patch: Partial<{ enabled: boolean, strictness: Strictness }>
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div>
     <SettingsMailSettingRow :title="t('settings.spam.title')" :description="t('settings.spam.description')">
       <USwitch :model-value="data.enabled" :disabled="loading" :aria-label="t('settings.spam.enable')" @update:model-value="value => save({ enabled: value })" />
     </SettingsMailSettingRow>
-    <div class="rounded-xl bg-elevated/50 p-4">
-      <p class="text-sm font-medium text-highlighted">{{ t('settings.spam.strictness') }}</p>
-      <p class="mt-1 text-sm text-muted">{{ t('settings.spam.strictnessDescription') }}</p>
-      <URadioGroup
-        class="mt-3"
+    <SettingsMailSettingRow :title="t('settings.spam.strictness')" :description="t('settings.spam.strictnessDescription')">
+      <USelect
         :model-value="data.strictness"
         :items="strictnessItems"
         :aria-label="t('settings.spam.strictness')"
         :disabled="loading || !data.enabled"
         @update:model-value="value => save({ strictness: value as Strictness })"
       />
-    </div>
-    <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" class="mx-4 w-auto" />
+    </SettingsMailSettingRow>
+    <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" class="mt-2" />
   </div>
 </template>

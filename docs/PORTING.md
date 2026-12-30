@@ -727,7 +727,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
   waits on it; `planner-statistics` no longer expects the thread lookup to miss its index without statistics.
 - (upstream 332612e5) On phones, fields use 16px text so iOS does not zoom on focus, and the compose sheet
   measures `documentElement.clientHeight` so it stays above the keyboard.
-- Upstream's settings redesign dropped strings the fork's settings screens still use (explicit Save buttons,
+- Upstream's settings redesign dropped strings the fork's settings screens used (explicit Save buttons,
   section headings on Settings > Inbox, routing stats); they stay in `en.json` and show in English elsewhere.
 
 ### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
@@ -772,8 +772,12 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 8ff3d2b..12ab561
 
-- Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): rows split by dividers, autosave instead of Save
-  buttons and choice pickers. The search and the Appearance page are done.
+- Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): done. `SettingsMailSettingRow` is upstream's
+  two-column `SettingRow` (dividers between rows from `main.css`; `data-section-body` marks the container whose
+  first row has none), `SettingsEditableRow` is `EditableRow` (value and pencil, Save and Cancel in place), the
+  first section of a page hides its heading, and Account (name, recovery email, language, time zone), the
+  signature, auto-reply, remote content and spam strictness save as you change them. Upstream's picture choice
+  pickers are only on its Appearance page, where the fork keeps menus.
 - Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
   composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
 - Mobile toasts and Compose button placement (c89ce3d8).

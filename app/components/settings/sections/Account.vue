@@ -19,38 +19,18 @@ const error = computed(() => loadError.value ? loadError.value.message || t('set
       <USkeleton class="h-72 w-full rounded-lg" />
     </div>
     <div v-else class="space-y-8">
-      <section class="space-y-4">
-        <div>
-          <h2 class="text-xl font-semibold text-highlighted">
-            {{ t('settings.account.detailsTitle') }}
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            {{ t('settings.account.detailsDescription') }}
-          </p>
-        </div>
+      <SettingsMailSettingsSection :title="t('settings.account.detailsTitle')" :description="t('settings.account.detailsDescription')">
         <SettingsAccountProfileForm :initial-reset-email="user.resetEmail ?? ''" />
-        <DirectoryMyProfileCard />
-      </section>
-
-      <section class="space-y-4">
+      </SettingsMailSettingsSection>
+      <DirectoryMyProfileCard />
+      <SettingsMailSettingsSection :title="t('settings.account.generalTitle')" :description="t('settings.account.generalDescription')">
         <div>
-          <h2 class="text-xl font-semibold text-highlighted">
-            {{ t('settings.account.generalTitle') }}
-          </h2>
-          <p class="mt-1 text-sm text-muted">
-            {{ t('settings.account.generalDescription') }}
-          </p>
-        </div>
-        <UCard>
-          <h3 class="mb-3 text-lg font-semibold text-highlighted">
-            {{ t('language.label') }}
-          </h3>
-          <AppLanguageSelect />
-        </UCard>
-        <UCard>
+          <SettingsMailSettingRow :title="t('language.label')">
+            <AppLanguageSelect />
+          </SettingsMailSettingRow>
           <SettingsAccountTimeZoneForm :user-id="user.id" :initial-time-zone="user.timeZone" />
-        </UCard>
-      </section>
+        </div>
+      </SettingsMailSettingsSection>
     </div>
   </AppPage>
 </template>
