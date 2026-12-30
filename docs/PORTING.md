@@ -780,16 +780,20 @@ Tick in the PR that lands it. Add rows for anything discovered.
   pickers are only on its Appearance page, where the fork keeps menus. The phone part (c89ce3d8) is done too: toasts
   at the top on phones (bottom left otherwise), no Compose button while the assistant is open, switches beside
   their labels and full-width fields; the settings modal was already full screen there.
-- Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
-  composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
+- Opening messages and replies without waiting (324ca78c) and prefetching menu pages and rows (6eb6f08e): done.
+  `prepareReplyDraft`/`prepareForwardDraft` and `useCompose().openPreparedDraft` open the composer filled at once;
+  autosave, send and delete wait for the draft's save. The split layout already drew the reader from the URL, and
+  6eb6f08e is Next's router cache: Nuxt already prefetches the code of visible links and the mail lists keep their cache.
 
 ### UI backlog from upstream 0955fb28..8ff3d2b
 
 - Custom repeat dialog (75d1a342, 08c95b08): done. "Custom…" in the editor's repeat menu opens upstream's
   "Custom recurrence" dialog (every N units, monthly by date or weekday, ends never/on/after); a repeat with such a
   shape shows as "Custom…". Rules made in another app still show as "Custom repeat" and are kept, not edited here.
-- Starred and label view fixes, assistant toggle and composer bar (790bcb80), and the inbox start-up and
-  note preview request reductions (6465bbe5): React-side changes to check against the Vue pages.
+- Starred and label view fixes (790bcb80): done. Every list row has a star button showing its real state (a
+  small star by the time on phones), Starred has no count, the reader's previous and next stay inside the open
+  label, and a minimised composer opens again from its bar. The assistant toggle already worked here. The start-up
+  part of 6465bbe5 (settings pages loaded one by one) is how the settings modal already loads its sections.
 
 ### UI backlog from upstream 4bfd814..df2bcf4
 
@@ -803,7 +807,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
 The server side of every commit in this range is ported; these screens are not yet, and their
 endpoints work without them. Util modules already ported are listed so the screen can use them.
 
-- The domains page changes from dd11cbe.
+- The domains page changes from dd11cbe: done (MTA-STS and TLS tabs on Deliverability, `MtaStsModal`).
 - Settings > Import, Google Takeout for Calendar, Contacts and Drive (a8f6cab, 5a1466a, 546c8ae): done.
   `SettingsMailTakeoutDataImport` scans the files and shows `SettingsMailTakeout{Calendar,Contacts}Card`; the Drive
   card is Drive's screen `AppScreenAppDriveTakeoutDrive`, so a build without Drive has none.
