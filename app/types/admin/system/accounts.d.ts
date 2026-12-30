@@ -95,3 +95,15 @@ export interface TransferCandidate {
   hasAvatar: boolean
   disabled: boolean
 }
+
+/** One row of the bulk create table. Ported from types.d.ts. */
+export interface BulkAccountDraft {
+  id: string
+  name: string
+  username: string
+  domainId: string
+  password: string
+  resetEmail: string
+  /** Why the server refused this row, shown under it. */
+  error?: string
+}

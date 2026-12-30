@@ -2,7 +2,7 @@
 // Ported from legacy/src/app/(admin)/accounts/account-aliases.tsx.
 import type { AccountAliasDraft, AccountDomain } from '~/types/admin/system/accounts'
 
-const props = defineProps<{ domains: AccountDomain[], domainId: string, username: string }>()
+const props = withDefaults(defineProps<{ domains: AccountDomain[], domainId: string, username: string, /** Off in bulk create, where only "use all domains" applies. */ showAliases?: boolean }>(), { showAliases: true })
 const useAllDomains = defineModel<boolean>('useAllDomains', { required: true })
 const aliases = defineModel<AccountAliasDraft[]>('aliases', { required: true })
 const { t } = useLanguage()
@@ -24,7 +24,7 @@ function add() {
 <template>
   <div class="space-y-4 border-t border-default pt-4">
     <UCheckbox v-model="useAllDomains" :label="t('aliases.useAll')" :description="t('aliases.useAllHint')" class="rounded-lg bg-elevated p-4" />
-    <div class="space-y-3">
+    <div v-if="showAliases" class="space-y-3">
       <div>
         <p class="text-sm font-medium">
           {{ t('aliases.additional') }} <span class="font-normal text-muted">{{ t('aliases.optional') }}</span>

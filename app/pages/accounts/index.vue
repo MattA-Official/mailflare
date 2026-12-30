@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Ported from legacy/src/app/(admin)/accounts/page.tsx. The licence overlay and seat counter are
 // gone: the fork has no licence gate, so there is no seat limit.
-import type { Account, AccountAliasDraft, AccountDomain, AccountSetupOutcome } from '~/types/admin/system/accounts'
-import { createAccount, fetchAccounts, fetchDomains, restoreAccount, updateAccountDisabled } from '~/utils/admin/system/accounts'
+import type { Account, AccountAliasDraft, AccountDomain, AccountSetupOutcome, BulkAccountDraft } from '~/types/admin/system/accounts'
+import { accountFieldError } from '~/utils/admin/system/account-field-errors'
+import { createAccount, emptyAccountDraft, fetchAccounts, fetchDomains, restoreAccount, updateAccountDisabled } from '~/utils/admin/system/accounts'
 import { countResults, fetchSsoInfo, requestSsoSetup, type SetupLinkRow, type SsoInfo } from '~/utils/admin/system/sso-setup'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', requireMailbox: true } })
@@ -29,6 +30,79 @@ const ssoLinks = ref<SetupLinkRow[]>([])
 // Password sign-in off with single sign-on on: new accounts get a setup link instead of a password.
 const ssoSetup = computed(() => !!data.value?.ssoSetup)
 const needsPassword = computed(() => !ssoSetup.value && !form.sendSetupEmail)
+const needsPersonalEmail = computed(() => !ssoSetup.value && form.sendSetupEmail)
+// Bulk create: a table of rows instead of the single form (upstream 6e00211).
+const bulkMode = ref(false)
+const rows = ref<BulkAccountDraft[]>([emptyAccountDraft()])
+watch(createOpen, (open) => {
+  if (!open) bulkMode.value = false
+})
+
+const looksLikeEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
+function rowValid(row: { name?: string, username: string, password: string, resetEmail: string }) {
+  return !!row.username.trim() && !accountFieldError('username', row.username) && !accountFieldError('name', row.name ?? '')
+    && (!needsPassword.value || row.password.length >= 8)
+    && (needsPersonalEmail.value ? looksLikeEmail(row.resetEmail) : !row.resetEmail.trim() || looksLikeEmail(row.resetEmail))
+}
+const filledRows = computed(() => rows.value.filter(row => row.name.trim() || row.username.trim() || row.password || row.resetEmail.trim()))
+const formValid = computed(() => !!form.domainId && (bulkMode.value ? filledRows.value.length > 0 && filledRows.value.every(rowValid) : rowValid(form)))
+
+/** Moves what is typed between the single form and the first table row, so nothing is lost either way. */
+function switchMode(toBulk: boolean) {
+  if (toBulk) {
+    if (form.username || form.password || form.resetEmail) rows.value = [{ ...rows.value[0]!, username: form.username, domainId: form.domainId, password: form.password, resetEmail: form.resetEmail, error: undefined }, ...rows.value.slice(1)]
+  }
+  else {
+    const first = rows.value[0]
+    if (first && (first.username || first.password || first.resetEmail)) Object.assign(form, { username: first.username, domainId: first.domainId || form.domainId, password: first.password, resetEmail: first.resetEmail })
+  }
+  message.value = null
+  bulkMode.value = toBulk
+}
+
+async function createBulk() {
+  if (!filledRows.value.length) {
+    message.value = t('accounts.checkDetails')
+    return
+  }
+  saving.value = true
+  message.value = null
+  const failed: BulkAccountDraft[] = []
+  const links: SetupLinkRow[] = []
+  let created = 0
+  for (const row of filledRows.value) {
+    if (!rowValid(row)) {
+      failed.push({ ...row, error: t('accounts.bulkRowInvalid') })
+      continue
+    }
+    try {
+      const result = await createAccount({
+        name: row.name.trim() || undefined,
+        username: row.username.trim(),
+        domainId: row.domainId || form.domainId,
+        ...(needsPassword.value ? { password: row.password } : {}),
+        resetEmail: row.resetEmail.trim() || undefined,
+        sendSetupEmail: form.sendSetupEmail,
+        role: form.role,
+        useAllDomains: form.useAllDomains,
+        aliases: [],
+      })
+      created += 1
+      if (result.setup?.link && result.account) links.push({ userId: result.account.id, email: result.account.email, link: result.setup.link })
+    }
+    catch (error) {
+      failed.push({ ...row, error: error instanceof Error ? error.message : t('accounts.createFailed') })
+    }
+  }
+  if (created) {
+    toast.add({ color: 'success', title: t('accounts.bulkCreated', { count: created }) })
+    await loadAccounts()
+  }
+  if (links.length) ssoLinks.value = links
+  rows.value = failed.length ? failed : [emptyAccountDraft(form.domainId)]
+  if (!failed.length) createOpen.value = false
+  saving.value = false
+}
 onMounted(async () => {
   sso.value = await fetchSsoInfo()
 })
@@ -55,6 +129,7 @@ watch(data, (value, previous) => {
 })
 
 async function submit() {
+  if (bulkMode.value) return createBulk()
   saving.value = true
   message.value = null
   try {
@@ -175,23 +250,30 @@ async function onDeleted() {
 
     <AdminSystemDeleteAccountsModal v-model:open="deleteOpen" :accounts="selectedAccounts" :candidates="accounts" @deleted="onDeleted" />
 
-    <UModal v-model:open="createOpen" :title="t('accounts.addTitle')" :description="t('accounts.addDescription')" :ui="{ content: 'sm:max-w-xl' }">
+    <UModal v-model:open="createOpen" :title="bulkMode ? t('accounts.bulkCreate') : t('accounts.addTitle')" :description="bulkMode ? undefined : t('accounts.addDescription')" :ui="{ content: bulkMode ? 'sm:max-w-3xl' : 'sm:max-w-xl' }">
+      <template #actions>
+        <UButton v-if="bulkMode" variant="link" size="sm" icon="i-lucide-arrow-left" :label="t('common.back')" :disabled="saving" @click="switchMode(false)" />
+        <UButton v-else variant="link" size="sm" trailing-icon="i-lucide-arrow-right" :label="t('accounts.bulkCreate')" :disabled="saving" @click="switchMode(true)" />
+      </template>
       <template #body>
         <form class="space-y-4" @submit.prevent="submit">
           <fieldset :disabled="saving" class="space-y-4">
-            <UFormField :label="t('auth.email')" required>
-              <UFieldGroup class="w-full">
-                <UInput v-model="form.username" :placeholder="t('accounts.username')" required class="min-w-0 flex-1" />
-                <UBadge color="neutral" variant="outline" size="lg" label="@" />
-                <USelect v-model="form.domainId" :items="domainItems" :placeholder="t('accounts.selectDomain')" :aria-label="t('accounts.domain')" class="w-auto min-w-0 max-w-[55%]" />
-              </UFieldGroup>
-            </UFormField>
-            <UFormField v-if="needsPassword" :label="t('auth.password')" required>
-              <UInput v-model="form.password" type="password" minlength="8" autocomplete="new-password" required />
-            </UFormField>
-            <UFormField :label="t('oidc.setupCreated.personalEmail')" :required="!ssoSetup && form.sendSetupEmail" :help="ssoSetup ? t('oidc.setupCreated.hint') : undefined">
-              <UInput v-model="form.resetEmail" type="email" :required="!ssoSetup && form.sendSetupEmail" class="w-full" />
-            </UFormField>
+            <AdminSystemCreateAccountsTable v-if="bulkMode" v-model:rows="rows" :needs-password="needsPassword" :domains="domains" :default-domain-id="form.domainId" />
+            <template v-else>
+              <UFormField :label="t('auth.email')" required :error="accountFieldError('username', form.username) ? t(accountFieldError('username', form.username)!) : undefined">
+                <UFieldGroup class="w-full">
+                  <UInput v-model="form.username" :placeholder="t('accounts.username')" required class="min-w-0 flex-1" />
+                  <UBadge color="neutral" variant="outline" size="lg" label="@" />
+                  <USelect v-model="form.domainId" :items="domainItems" :placeholder="t('accounts.selectDomain')" :aria-label="t('accounts.domain')" class="w-auto min-w-0 max-w-[55%]" />
+                </UFieldGroup>
+              </UFormField>
+              <UFormField v-if="needsPassword" :label="t('auth.password')" required :error="accountFieldError('password', form.password) ? t(accountFieldError('password', form.password)!) : undefined">
+                <UInput v-model="form.password" type="password" minlength="8" autocomplete="new-password" required />
+              </UFormField>
+              <UFormField :label="t('oidc.setupCreated.personalEmail')" :required="needsPersonalEmail" :help="ssoSetup ? t('oidc.setupCreated.hint') : undefined" :error="accountFieldError('email', form.resetEmail) ? t(accountFieldError('email', form.resetEmail)!) : undefined">
+                <UInput v-model="form.resetEmail" type="email" :required="needsPersonalEmail" class="w-full" />
+              </UFormField>
+            </template>
             <UFormField v-if="canChooseRole" :label="t('accounts.role')">
               <USelect v-model="form.role" :items="roleItems" />
             </UFormField>
@@ -207,9 +289,10 @@ async function onDeleted() {
               :domains="domains"
               :domain-id="form.domainId"
               :username="form.username"
+              :show-aliases="!bulkMode"
             />
             <UAlert v-if="message" role="alert" color="error" variant="subtle" :title="message" />
-            <UButton type="submit" :loading="saving" :disabled="!form.domainId" :label="saving ? t('accounts.creating') : t('accounts.create')" />
+            <UButton type="submit" :loading="saving" :disabled="!formValid" :label="saving ? t('accounts.creating') : bulkMode ? t('accounts.bulk.create', { count: filledRows.length }) : t('accounts.create')" />
           </fieldset>
         </form>
       </template>

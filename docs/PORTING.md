@@ -762,8 +762,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 - Toolbar menus and the menu and dialog restyle (`c6aca83`, `ba1edaa`, `9be9f9e`, `4849878`): toolbar overflow
   menus, white dialogs and neutral menu hovers. The reading options are done.
-- Bulk account creation on the Accounts page (`6e00211`): the table-style create form. The server route and the MCP
-  bulk tools are ported, and single accounts get the personal email and setup email options.
 - Plugin settings drawing their own boxes (`ba1edaa`).
 
 ### UI backlog from upstream 8ff3d2b..12ab561
