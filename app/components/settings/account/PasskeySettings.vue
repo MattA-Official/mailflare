@@ -10,6 +10,8 @@ import type { PasskeyPolicyChoice, PasskeySummary } from '~/types/settings/accou
 import { disableMfa } from '~/utils/settings/account/account'
 import { addPasskey, checkPasskey, passkeyProvider, removePasskey, removePassword, renamePasskey, setSecondFactorRequirement } from '~/utils/settings/account/passkey-settings'
 import { useSecurityStatus } from '~/utils/settings/account/security-status'
+import type { TableColumn, TableRow } from '@nuxt/ui'
+import { formatTableDate } from '#lib/time/utils'
 
 /** The security changes the first-passkey choice can ask for, in order. */
 type PolicyStep = 'mfa.disable' | 'password.remove' | 'second_factor.toggle'
@@ -195,6 +197,18 @@ const removeContent = {
     nextTick(() => removeCancel.value?.$el?.focus())
   },
 }
+const columns = computed<TableColumn<PasskeySummary>[]>(() => [
+  { id: 'name', header: t('common.name'), meta: { class: { td: 'w-full' } } },
+  { id: 'created', header: t('passkey.colCreated'), meta: { class: { th: 'whitespace-nowrap', td: 'whitespace-nowrap text-muted' } } },
+  { id: 'lastUsed', header: t('passkey.colLastUsed'), meta: { class: { th: 'whitespace-nowrap', td: 'whitespace-nowrap text-muted' } } },
+  { id: 'actions', header: () => h('span', { class: 'sr-only' }, t('common.actions')), meta: { class: { td: 'text-end whitespace-nowrap' } } },
+])
+
+function backedUpTo(passkey: PasskeySummary) {
+  const provider = passkeyProvider(passkey.aaguid)
+  return provider ? t('passkey.backedUpTo', { provider }) : t('passkey.backedUpLabel')
+}
+
 const removeOpen = computed({ get: () => confirmRemove.value !== null, set: (v) => { if (!v) confirmRemove.value = null } })
 const renameOpen = computed({ get: () => rename.value !== null, set: (v) => { if (!v) rename.value = null } })
 </script>
@@ -236,52 +250,52 @@ const renameOpen = computed({ get: () => rename.value !== null, set: (v) => { if
       {{ notice }}
     </p>
 
-    <ul v-if="passkeys.length" class="divide-y divide-default rounded-lg border border-default">
-      <li
-        v-for="passkey in passkeys"
-        :key="passkey.id"
-        class="flex items-center justify-between gap-4 px-4 py-3 transition-colors"
-        :class="{ 'bg-success/10': checkedId === passkey.id }"
-      >
-        <div class="flex min-w-0 items-start gap-3">
-          <UIcon name="i-lucide-key-round" class="mt-0.5 size-4 shrink-0 text-dimmed" />
-          <div class="min-w-0">
-            <div class="flex flex-wrap items-center gap-2">
-              <p class="truncate text-sm font-medium text-highlighted" :title="displayName(passkey)">
-                {{ displayName(passkey) }}
-              </p>
-              <UBadge v-if="checkedId === passkey.id" color="success" variant="subtle" icon="i-lucide-circle-check" :label="t('passkey.justVerified')" />
-            </div>
-            <p class="mt-1 text-xs text-muted">
-              {{ passkey.lastUsedAt ? t('passkey.lastUsed', { date: new Date(passkey.lastUsedAt).toLocaleString() }) : t('passkey.neverUsed') }}
-              ·
-              {{ passkey.backedUp ? t('passkey.backedUp') : t('passkey.deviceOnly') }}
-            </p>
-            <p class="mt-0.5 text-xs text-dimmed">
-              {{ t('passkey.createdAt', { date: new Date(passkey.createdAt).toLocaleDateString() }) }}
-            </p>
-          </div>
-        </div>
-        <div class="flex shrink-0 items-center gap-1">
+    <UTable
+      v-if="passkeys.length"
+      :data="passkeys"
+      :columns="columns"
+      :ui="{ td: 'text-default' }"
+      :meta="{ class: { tr: (row: TableRow<PasskeySummary>) => (checkedId === row.original.id ? 'bg-success/10 transition-colors' : 'transition-colors') } }"
+    >
+      <template #name-cell="{ row }">
+        <span class="flex flex-wrap items-center gap-2">
+          <span class="truncate font-semibold text-highlighted" :title="displayName(row.original)">{{ displayName(row.original) }}</span>
+          <UTooltip v-if="row.original.backedUp" :text="backedUpTo(row.original)">
+            <UIcon name="i-lucide-cloud" class="size-4 shrink-0 text-muted" :aria-label="t('passkey.backedUp')" />
+          </UTooltip>
+          <UBadge v-if="checkedId === row.original.id" color="success" variant="subtle" icon="i-lucide-circle-check" :label="t('passkey.justVerified')" />
+        </span>
+      </template>
+      <template #created-cell="{ row }">
+        {{ formatTableDate(row.original.createdAt) }}
+      </template>
+      <template #lastUsed-cell="{ row }">
+        {{ row.original.lastUsedAt ? formatTableDate(row.original.lastUsedAt) : t('passkey.neverUsedShort') }}
+      </template>
+      <template #actions-cell="{ row }">
+        <UTooltip :text="t('common.edit')">
           <UButton
             color="neutral"
             variant="ghost"
+            size="sm"
             icon="i-lucide-pencil"
-            :aria-label="t('passkey.renameLabel', { name: displayName(passkey) })"
-            @click="renameError = null; rename = { id: passkey.id, name: displayName(passkey) }"
+            :aria-label="t('passkey.renameLabel', { name: displayName(row.original) })"
+            @click="renameError = null; rename = { id: row.original.id, name: displayName(row.original) }"
           />
+        </UTooltip>
+        <UTooltip :text="canRemove ? t('passkey.remove') : t('passkey.lastMethodHint')">
           <UButton
             color="neutral"
             variant="ghost"
+            size="sm"
             icon="i-lucide-trash-2"
             :disabled="!canRemove"
-            :title="canRemove ? undefined : t('passkey.lastMethodHint')"
-            :aria-label="t('passkey.removeLabel', { name: displayName(passkey) })"
-            @click="confirmRemove = { id: passkey.id, name: displayName(passkey) }"
+            :aria-label="t('passkey.removeLabel', { name: displayName(row.original) })"
+            @click="confirmRemove = { id: row.original.id, name: displayName(row.original) }"
           />
-        </div>
-      </li>
-    </ul>
+        </UTooltip>
+      </template>
+    </UTable>
 
     <UModal v-model:open="addOpen" :title="t('passkey.addTitle')" :description="t('passkey.addDescription')">
       <template #body>
