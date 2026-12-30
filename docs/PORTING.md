@@ -749,12 +749,12 @@ Tick in the PR that lands it. Add rows for anything discovered.
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
 
 - Admin pages rework (`0e89308`): the update banner (the Updates views themselves are not ported, see below). Sticky
-  page titles, primary actions beside the title and the admin menu order are done in `AppPage` and `NavAdmin`. Toolbar menus keeping items at the end (`a353866`).
-- Email 1.0.3 and 1.0.4 (`7927f97`, `64a1b3c`, `275601e`, `34d60d5`, `e745634`): label menu, folder items below
-  Show original with icons, the open folder shown in the search box, no Trash count and the tidier sender line. The
-  reading layout menu (two columns, two rows, single view, preview mode) and the bulk bar in the reader toolbar's row
-  are done (`MessagesReadingLayoutMenu`, `MessagesEmptyPane`). The server side (conversations listed as read only when nothing in them is
-  unread) is ported, and `mail-search-utils.ts` comes across for the search box work.
+  page titles, primary actions beside the title and the admin menu order are done in `AppPage` and `NavAdmin`. Toolbar menus keeping items at the end (`a353866`) is done in the reader toolbar.
+- Email 1.0.3 and 1.0.4 (`7927f97`): the label menu (a checkbox submenu with coloured tag icons instead of the
+  Folders dialog). Done: the reading layout menu and the bulk bar in the reader toolbar's row (`MessagesReadingLayoutMenu`,
+  `MessagesEmptyPane`), Move to and Folders below Show original (`34d60d5`, also `a353866`), the open folder as an
+  `in:` in the search box and no Trash count (`e745634`), and the tidier sender line (`275601e`). The normal left
+  menu in the `mail.navigation` slot (`64a1b3c`) does not apply: the fork's unified inbox sidebar stays.
 - Drive's active menu item in semibold (`c83d8db`) and the Unified inbox menu's filled active icon, row dividers and
   settings menu outside the box (`916a712`, `6391595`).
 

@@ -68,6 +68,8 @@ type InlineAction = {
   badge?: number
   /** A menu the button opens instead of running onSelect (Move to). */
   menu?: DropdownMenuItem[]
+  /** In the overflow menu, listed after Show original instead of first. */
+  menuEnd?: boolean
 }
 
 const { t } = useLanguage()
@@ -277,12 +279,13 @@ const inlineActions = computed<InlineAction[]>(() => {
     onSelect: () => {},
     menu: getMoveMessageActions(status, direction).map(item => ({ label: t(item.labelKey), icon: item.icon, onSelect: () => void runAction(item.action) })),
     group: 'secondary',
+    menuEnd: true,
   })
   actions.push(props.read
     ? { id: 'unread', label: t('common.markUnread'), icon: 'i-lucide-mail', onSelect: () => void runAction('unread'), group: 'secondary' }
     : { id: 'read', label: t('common.markRead'), icon: 'i-lucide-mail-open', onSelect: () => void runAction('read'), group: 'secondary' })
   if (props.mailboxId) {
-    actions.push({ id: 'labels', label: t('navigation.folders'), icon: 'i-lucide-tag', onSelect: () => { labelsOpen.value = true }, group: 'secondary' })
+    actions.push({ id: 'labels', label: t('navigation.folders'), icon: 'i-lucide-tag', onSelect: () => { labelsOpen.value = true }, group: 'secondary', menuEnd: true })
   }
   if (notes) {
     const noteCount = notes.notes.value.length
@@ -347,9 +350,11 @@ async function onMoveCategory() {
 const menuItems = computed<DropdownMenuItem[][]>(() => {
   const { direction, status, unsubscribeUrl } = props
   const groups: DropdownMenuItem[][] = []
-  if (overflowActions.value.length > 0) {
-    groups.push(overflowActions.value.map(action => ({ label: action.label, icon: action.icon, color: action.destructive ? 'error' : undefined, onSelect: action.onSelect, children: action.menu })))
-  }
+  const toItem = (action: InlineAction): DropdownMenuItem => ({ label: action.label, icon: action.icon, color: action.destructive ? 'error' : undefined, onSelect: action.onSelect, children: action.menu })
+  // Move to and Folders keep their place at the end of the menu, below Show original (a353866, 34d60d5).
+  const overflowStart = overflowActions.value.filter(action => !action.menuEnd)
+  const overflowEnd = overflowActions.value.filter(action => action.menuEnd)
+  if (overflowStart.length > 0) groups.push(overflowStart.map(toItem))
   const sender: DropdownMenuItem[] = []
   if (direction === 'inbound' && status === 'received') sender.push({ label: t('common.snooze'), icon: 'i-lucide-clock', onSelect: () => { snoozeOpen.value = true } })
   if (canMoveToCategory.value) {
@@ -364,6 +369,7 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
   }
   if (sender.length) groups.push(sender)
   groups.push([{ label: t('message.showOriginal'), icon: 'i-lucide-file-code-2', onSelect: () => { sourceOpen.value = true } }])
+  if (overflowEnd.length > 0) groups.push(overflowEnd.map(toItem))
   return groups
 })
 </script>

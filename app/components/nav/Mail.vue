@@ -93,7 +93,8 @@ const folderLists = computed<ReorderableListSpec[]>(() => [{
 
 function countFor(link: SystemLink) {
   const folder = counts.value.folders[link.folder]
-  if (!folder) return 0
+  // No count on Trash, as upstream (e745634).
+  if (!folder || link.folder === 'trash') return 0
   return link.folder === 'scheduled' ? folder.total : folder.unread
 }
 
