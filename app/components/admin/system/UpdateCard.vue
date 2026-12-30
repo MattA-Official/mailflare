@@ -26,6 +26,8 @@ async function migrate() {
   migrating.value = true
   try {
     status.value = await applyDatabaseMigrations()
+    // The overview's update banner counts what waits.
+    void refreshNuxtData('admin-migration-status')
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : t('update.migrateFailed')
   } finally {

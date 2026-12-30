@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Admin overview, ported from legacy/src/app/(admin)/admin/page.tsx. The licences card is not
-// ported: the fork has no licence gate.
+// ported: the fork has no licence gate. Waiting database updates show as upstream's update banner, which opens
+// the update card on System.
 import type { TranslationKey } from '#lib/i18n/types'
 
 definePageMeta({ layout: 'dashboard', nav: 'admin', auth: { role: 'admin', requireMailbox: true } })
@@ -49,6 +50,7 @@ const visible = computed(() => sections.filter((section) => {
 <template>
   <AdminSystemPage id="admin" :title="t('admin.title')" :description="t('admin.description')">
     <div class="grid gap-4 lg:grid-cols-2">
+      <AdminUpdateBanner v-if="user?.isPrimaryAdmin" />
       <UPageCard
         v-for="section in visible"
         :key="section.to"
@@ -60,6 +62,5 @@ const visible = computed(() => sections.filter((section) => {
         spotlight
       />
     </div>
-    <AdminSystemUpdateCard v-if="user?.isPrimaryAdmin" />
   </AdminSystemPage>
 </template>
