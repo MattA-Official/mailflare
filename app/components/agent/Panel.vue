@@ -262,12 +262,18 @@ function adoptConversation(mailbox: string, id: string) {
   conversationId.value = id
 }
 
-async function send(text: string, queued?: QueuedAgentMessage) {
+async function send(text: string, queued?: QueuedAgentMessage, branch?: { messageId: string, mode: 'edit' | 'regenerate' }) {
   const mailbox = mailboxId.value
-  if (!mailbox || !text.trim() || running || loadingConversation.value) return
+  const replay = branch?.mode === 'regenerate'
+  if (!mailbox || (!replay && !text.trim()) || running || loadingConversation.value) return
+  if (branch && !selectedConversation) return
+  // Edit and regenerate drop everything after the message they start from (upstream e62f37e).
+  const branchIndex = branch ? messages.value.findIndex(item => item.id === branch.messageId) : -1
+  if (branch && branchIndex < 0) return
+  const beforeBranch = branch ? messages.value : null
   const current = new AbortController()
   const generation = queueGeneration
-  const userMessageId = crypto.randomUUID()
+  const userMessageId = replay ? branch.messageId : crypto.randomUUID()
   const assistantMessageId = crypto.randomUUID()
   const startedAt = Date.now()
   let accepted = false
@@ -276,13 +282,14 @@ async function send(text: string, queued?: QueuedAgentMessage) {
   running = true
   busy.value = true
   error.value = null
-  messages.value = [...messages.value, { id: userMessageId, role: 'user', content: text, createdAt: new Date(startedAt).toISOString() }, { id: assistantMessageId, role: 'assistant', content: '', pending: true }]
+  const base = branch ? messages.value.slice(0, branchIndex + (replay ? 1 : 0)) : messages.value
+  messages.value = [...base, ...(replay ? [] : [{ id: userMessageId, role: 'user' as const, content: text, createdAt: new Date(startedAt).toISOString() }]), { id: assistantMessageId, role: 'assistant', content: '', pending: true }]
   const finish = () => patchMessage(assistantMessageId, item => ({ ...item, pending: false, durationMs: Date.now() - startedAt, createdAt: new Date().toISOString() }))
   try {
     const response = await authFetch('/api/agent/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mailboxId: mailbox, ...(selectedConversation ? { conversationId: selectedConversation } : {}), ...(openEmailId.value ? { currentMessageId: openEmailId.value } : {}), text, timeZone: getUserTimeZone() }),
+      body: JSON.stringify({ mailboxId: mailbox, ...(selectedConversation ? { conversationId: selectedConversation } : {}), ...(openEmailId.value ? { currentMessageId: openEmailId.value } : {}), ...(replay ? { branchFrom: branch.messageId, branchMode: 'regenerate' } : { text, ...(branch ? { branchFrom: branch.messageId, branchMode: branch.mode } : {}) }), timeZone: getUserTimeZone() }),
       signal: current.signal,
     })
     if (!response.ok) throw new Error(await readError(response, t('agent.panel.unavailable')))
@@ -292,6 +299,7 @@ async function send(text: string, queued?: QueuedAgentMessage) {
     await consumeAgentStream(response, (event: AgentEvent) => {
       if (generation !== queueGeneration) return
       if (event.type === 'conversation') adoptConversation(mailbox, event.conversationId)
+      if (event.type === 'user') patchMessage(userMessageId, item => ({ ...item, id: event.id }))
       if (event.type === 'text') patchMessage(assistantMessageId, item => ({ ...item, content: item.content + event.text }))
       if (event.type === 'reasoning') messages.value = appendAgentReasoning(messages.value, assistantMessageId, event.text)
       if (event.type === 'reclassify') messages.value = appendAgentReasoning(messages.value, assistantMessageId, event.text, true)
@@ -314,7 +322,10 @@ async function send(text: string, queued?: QueuedAgentMessage) {
     }
   } catch (cause) {
     if (generation !== queueGeneration) return
-    if (!accepted) {
+    if (!accepted && beforeBranch) {
+      // Edit and regenerate change the thread only after the server accepts them.
+      messages.value = beforeBranch
+    } else if (!accepted) {
       messages.value = messages.value.filter(item => item.id !== userMessageId && item.id !== assistantMessageId)
       if (!current.signal.aborted) {
         if (queued) queuedMessages.value = [queued, ...queuedMessages.value]
@@ -521,10 +532,12 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
             :turn="turn"
             :draft-actions="draftActions"
             :approving-id="approvingId"
+            :busy="busy"
             @open-draft="openDraftComposer"
             @approve-draft="startDraftReview"
             @approve-action="confirmAction"
             @update-item="(id, content) => { messages = messages.map(message => message.id === id ? { ...message, content } : message) }"
+            @rewrite="(message, mode, next) => send(mode === 'edit' ? (next ?? message.content) : message.content, undefined, { messageId: message.id, mode })"
           />
           <div v-for="job in readyJobs" :key="job.id" class="rounded-2xl border border-default p-3">
             <p>{{ t('agent.panel.autoDraftReady') }}</p>

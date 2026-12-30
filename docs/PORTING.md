@@ -764,8 +764,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
   two-column reading options, toolbar overflow menus, white dialogs and neutral menu hovers.
 - Bulk account creation on the Accounts page (`6e00211`): the table-style create form. The server route and the MCP
   bulk tools are ported, and single accounts get the personal email and setup email options.
-- The assistant's message times ("Just now", minutes, hours) and its turn header changes (`c6aca83`, `5117df4`).
-  `agentChatTime` is ported; the panel does not show times yet.
 - Plugin settings drawing their own boxes (`ba1edaa`).
 
 ### UI backlog from upstream baf94cf..45e894a (0.7.0)
