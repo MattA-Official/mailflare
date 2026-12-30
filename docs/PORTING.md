@@ -789,8 +789,10 @@ Tick in the PR that lands it. Add rows for anything discovered.
   monthly by weekday, ends never/on/after) in a dialog. The fork's editor already sets interval and
   monthly mode inline and now has the end options inline; rules made in another app show as "Custom
   repeat" and are kept, but cannot be edited here.
-- Starred and label view fixes, assistant toggle and composer bar (790bcb80), and the inbox start-up and
-  note preview request reductions (6465bbe5): React-side changes to check against the Vue pages.
+- Starred and label view fixes (790bcb80): done. Every list row has a star button showing its real state (a
+  small star by the time on phones), Starred has no count, the reader's previous and next stay inside the open
+  label, and a minimised composer opens again from its bar. The assistant toggle already worked here. The start-up
+  part of 6465bbe5 (settings pages loaded one by one) is how the settings modal already loads its sections.
 
 ### UI backlog from upstream 4bfd814..df2bcf4
 
@@ -804,7 +806,7 @@ Tick in the PR that lands it. Add rows for anything discovered.
 The server side of every commit in this range is ported; these screens are not yet, and their
 endpoints work without them. Util modules already ported are listed so the screen can use them.
 
-- The domains page changes from dd11cbe.
+- The domains page changes from dd11cbe: done (MTA-STS and TLS tabs on Deliverability, `MtaStsModal`).
 - Settings > Import, Google Takeout for Calendar, Contacts and Drive (a8f6cab, 5a1466a, 546c8ae): done.
   `SettingsMailTakeoutDataImport` scans the files and shows `SettingsMailTakeout{Calendar,Contacts}Card`; the Drive
   card is Drive's screen `AppScreenAppDriveTakeoutDrive`, so a build without Drive has none.

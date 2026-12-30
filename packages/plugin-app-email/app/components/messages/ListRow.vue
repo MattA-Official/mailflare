@@ -82,7 +82,6 @@ function moveToCategory() {
 }
 const swipeable = computed(() => props.compact && (props.config.folder === 'inbox' || props.config.folder === 'snoozed') && props.message.direction === 'inbound')
 const showRowActions = computed(() => ['inbox', 'promotions', 'snoozed', 'archived', 'spam', 'trash'].includes(props.config.folder) && props.message.direction === 'inbound')
-const starrable = computed(() => props.config.folder === 'inbox' && props.message.direction === 'inbound')
 const timestamp = computed(() => (props.message.scheduledAt ? formatScheduledSendTime(props.message.scheduledAt, t) : formatMessageListTimestamp(props.message.createdAt)))
 const threadCount = computed(() => props.message.threadCount ?? 1)
 
@@ -221,6 +220,7 @@ const swipeEnd = computed(() => ({
             <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
           </span>
           <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
+            <UIcon v-if="starred" name="i-lucide-star" role="img" :aria-label="t('list.starred')" class="me-1 inline-block size-3 align-[-1px] text-warning [&]:fill-current" />
             <MessagesOpenedIndicator :count="message.openCount" />
             {{ timestamp }}
           </span>
@@ -281,6 +281,7 @@ const swipeEnd = computed(() => ({
             <span v-if="promotionChip" class="ms-2 inline-flex shrink-0 items-center rounded-md bg-warning/10 px-1.5 text-[11px] leading-5 font-medium text-warning ring-1 ring-warning/25 ring-inset">{{ t('promotions.chip') }}</span>
         </span>
         <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
+          <UIcon v-if="starred" name="i-lucide-star" role="img" :aria-label="t('list.starred')" class="me-1 inline-block size-3 align-[-1px] text-warning [&]:fill-current" />
           <MessagesOpenedIndicator :count="message.openCount" />
           {{ timestamp }}
         </span>
@@ -323,7 +324,8 @@ const swipeEnd = computed(() => ({
       :aria-label="isDraft ? t('list.selectMessage') : t('list.selectFrom', { sender: party })"
       @update:model-value="onCheckboxChange"
     />
-    <UTooltip v-if="starrable" :text="starred ? t('list.starred') : t('list.notStarred')">
+    <!-- Every list shows each row's real star state (upstream 790bcb80). -->
+    <UTooltip :text="starred ? t('list.starred') : t('list.notStarred')">
       <UButton
         color="neutral"
         variant="ghost"
@@ -334,10 +336,9 @@ const swipeEnd = computed(() => ({
         :aria-pressed="starred"
         @click="toggleStar"
       >
-        <UIcon :name="config.icon" class="size-4" :class="starred ? 'text-warning [&]:fill-current' : 'text-dimmed'" />
+        <UIcon name="i-lucide-star" class="size-4" :class="starred ? 'text-warning [&]:fill-current' : 'text-dimmed'" />
       </UButton>
     </UTooltip>
-    <UIcon v-else :name="config.icon" class="size-4 text-dimmed" />
     <span class="truncate" :class="[unread && 'font-semibold', getMessagePartyClassName(rowMessage, config.folder)]">
       <span v-if="unread" class="sr-only">{{ t('list.unread') }} </span>
       {{ party }}

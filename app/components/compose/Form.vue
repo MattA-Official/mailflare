@@ -74,6 +74,10 @@ const detectedTypes = ref<Record<string, string>>({})
 const draggingFiles = ref(false)
 const modalMode = ref(false)
 const minimized = ref(false)
+// A click on a minimised composer's bar (not on its buttons) opens it again (upstream 790bcb80).
+function onBarClick(event: MouseEvent) {
+  if (minimized.value && !(event.target as Element).closest('button')) minimized.value = false
+}
 const loading = ref(false)
 const loadingDraft = ref(false)
 const deletingDraft = ref(false)
@@ -784,6 +788,8 @@ const iconButton = 'rounded-md p-1.5 hover:bg-elevated disabled:pointer-events-n
     </div>
     <div
       class="flex h-9 shrink-0 items-center justify-between bg-inverted px-4 text-sm font-medium text-inverted max-md:h-12 max-md:touch-none"
+      :class="minimized && 'cursor-pointer'"
+      @click="onBarClick"
       @touchstart="onSheetTouchStart"
       @touchmove="onSheetTouchMove"
       @touchend="onSheetTouchEnd"
@@ -812,7 +818,7 @@ const iconButton = 'rounded-md p-1.5 hover:bg-elevated disabled:pointer-events-n
         >
           <UIcon :name="modalMode ? 'i-lucide-minimize-2' : 'i-lucide-maximize-2'" class="size-4" />
         </button>
-        <button type="button" :aria-label="t('compose.close')" class="rounded p-1 hover:bg-white/15 max-md:-m-2 max-md:p-3" @click="dismiss">
+        <button type="button" :aria-label="t('compose.close')" :title="t('compose.close')" class="rounded p-1 hover:bg-white/15 max-md:-m-2 max-md:p-3" @click="dismiss">
           <UIcon name="i-lucide-x" class="size-4" />
         </button>
       </div>
