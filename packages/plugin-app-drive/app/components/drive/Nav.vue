@@ -157,7 +157,7 @@ const links = computed(() => [
 ])
 const percent = computed(() => storage.value?.limit ? Math.min(100, Math.round((storage.value.used / storage.value.limit) * 100)) : 0)
 const dropHighlight = 'bg-primary/15 text-highlighted ring-2 ring-inset ring-primary'
-const activeClass = 'bg-primary/10 font-medium text-primary'
+const activeClass = 'bg-primary/10 font-semibold text-primary'
 </script>
 
 <template>

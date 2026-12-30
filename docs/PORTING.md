@@ -759,14 +759,16 @@ Tick in the PR that lands it. Add rows for anything discovered.
   `MessagesEmptyPane`), Move to and Folders below Show original (`34d60d5`, also `a353866`), the open folder as an
   `in:` in the search box and no Trash count (`e745634`), and the tidier sender line (`275601e`). The normal left
   menu in the `mail.navigation` slot (`64a1b3c`) does not apply: the fork's unified inbox sidebar stays.
-- Drive's active menu item in semibold (`c83d8db`) and the Unified inbox menu's filled active icon, row dividers and
-  settings menu outside the box (`916a712`, `6391595`).
+- Nothing else here: Drive's active menu item is semibold (`c83d8db`). The Unified inbox menu's changes (`916a712`,
+  `6391595`: filled active icon, row dividers, settings menu outside the box, the normal menu for one inbox) belong
+  to upstream's plugin sidebar; the fork keeps its own unified inbox sidebar, which already has the divider, and
+  Lucide has no filled icons.
 
 ### UI backlog from upstream 45e894a..9be9f9e (0.6.4)
 
-- Toolbar menus and the menu and dialog restyle (`c6aca83`, `ba1edaa`, `9be9f9e`, `4849878`): toolbar overflow
-  menus, white dialogs and neutral menu hovers. The reading options are done.
-- Plugin settings drawing their own boxes (`ba1edaa`).
+- Nothing left. Toolbar overflow menus (`c6aca83`) are in the reader toolbar; white dialogs and neutral menu hovers
+  (`9be9f9e`, `4849878`) are Nuxt UI's defaults here, and "New user" is in. Plugin settings pages (`ba1edaa`) already
+  draw their own boxes: the settings modal renders a plugin's screen without a frame.
 
 ### UI backlog from upstream 8ff3d2b..12ab561
 
