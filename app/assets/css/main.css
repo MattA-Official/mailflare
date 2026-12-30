@@ -131,3 +131,15 @@
 .setting-control > :not([role="switch"], :has([role="switch"])) {
   max-width: 16rem;
 }
+
+/* On phones a switch stays beside its label instead of dropping below it, and other fields are full width
+   (upstream c89ce3d8). */
+@media (max-width: 767px) {
+  .setting-control > :not([role="switch"], :has([role="switch"])) {
+    max-width: none;
+  }
+
+  [data-setting-row] > .grid:has(> .setting-control [role="switch"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

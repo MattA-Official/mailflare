@@ -12,8 +12,9 @@ const toast = useToast()
 watch(() => notice.value?.id, (id) => {
   if (id === undefined) toast.remove(COMPOSE_NOTICE_TOAST_ID)
 })
-// Not on /compose, which is already a composer.
-const showButton = computed(() => (route.meta.nav ?? 'mail') === 'mail' && !route.path.startsWith('/compose'))
+const { visible: assistantVisible } = useAssistant()
+// Not on /compose, which is already a composer, nor while the assistant is open over the page (upstream c89ce3d8).
+const showButton = computed(() => (route.meta.nav ?? 'mail') === 'mail' && !route.path.startsWith('/compose') && !assistantVisible.value)
 
 function onClose() {
   closeComposer()

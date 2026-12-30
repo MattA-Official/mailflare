@@ -777,10 +777,11 @@ Tick in the PR that lands it. Add rows for anything discovered.
   first row has none), `SettingsEditableRow` is `EditableRow` (value and pencil, Save and Cancel in place), the
   first section of a page hides its heading, and Account (name, recovery email, language, time zone), the
   signature, auto-reply, remote content and spam strictness save as you change them. Upstream's picture choice
-  pickers are only on its Appearance page, where the fork keeps menus.
+  pickers are only on its Appearance page, where the fork keeps menus. The phone part (c89ce3d8) is done too: toasts
+  at the top on phones (bottom left otherwise), no Compose button while the assistant is open, switches beside
+  their labels and full-width fields; the settings modal was already full screen there.
 - Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
   composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
-- Mobile toasts and Compose button placement (c89ce3d8).
 
 ### UI backlog from upstream 0955fb28..8ff3d2b
 
