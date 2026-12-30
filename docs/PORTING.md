@@ -787,10 +787,9 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 0955fb28..8ff3d2b
 
-- Custom repeat dialog (75d1a342, 08c95b08): upstream's editor builds a custom rule (every N units,
-  monthly by weekday, ends never/on/after) in a dialog. The fork's editor already sets interval and
-  monthly mode inline and now has the end options inline; rules made in another app show as "Custom
-  repeat" and are kept, but cannot be edited here.
+- Custom repeat dialog (75d1a342, 08c95b08): done. "Custom…" in the editor's repeat menu opens upstream's
+  "Custom recurrence" dialog (every N units, monthly by date or weekday, ends never/on/after); a repeat with such a
+  shape shows as "Custom…". Rules made in another app still show as "Custom repeat" and are kept, not edited here.
 - Starred and label view fixes (790bcb80): done. Every list row has a star button showing its real state (a
   small star by the time on phones), Starred has no count, the reader's previous and next stay inside the open
   label, and a minimised composer opens again from its bar. The assistant toggle already worked here. The start-up

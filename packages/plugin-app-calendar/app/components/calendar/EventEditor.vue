@@ -109,55 +109,78 @@ const reminderValue = computed({
 })
 // "custom" is a rule set in another app: offered only to keep it, never to choose.
 const repeatItems = computed(() => [
-  ...(['none', 'daily', 'weekly', 'monthly', 'yearly', 'weekdays'] as const).map(value => ({ label: t(`calendar.repeat.${value}`), value: value as CalendarRepeat })),
-  ...(editing.value?.repeat === 'custom' ? [{ label: t('calendar.repeat.custom'), value: 'custom' as CalendarRepeat }] : []),
+  ...(['none', 'daily', 'weekly', 'monthly', 'yearly', 'weekdays'] as const).map(value => ({ label: t(`calendar.repeat.${value}`), value: value as string })),
+  ...(editing.value?.repeat === 'custom' ? [{ label: t('calendar.repeat.custom'), value: 'custom' as string }] : []),
+  { label: t('calendar.repeat.customEdit'), value: '__custom' },
 ])
 const endsModeItems = computed(() => [
   { label: t('calendar.customRepeat.never'), value: 'never' },
   { label: t('calendar.customRepeat.on'), value: 'on' },
   { label: t('calendar.customRepeat.after'), value: 'after' },
 ])
-const endsModeValue = computed({
-  get: () => endsMode.value,
-  set: (value: string) => {
-    endsMode.value = value as 'never' | 'on' | 'after'
-    endsTouched.value = true
-    if (value === 'on' && !endsOn.value) endsOn.value = (parsedStart.value ? formatLocalDateTime(addDays(parsedStart.value, 30)) : '').slice(0, 10)
-  },
-})
-const endsOnValue = computed({
-  get: () => endsOn.value ? `${endsOn.value}T00:00` : '',
-  set: (value: string) => {
-    endsOn.value = value.slice(0, 10)
-    endsTouched.value = true
-  },
-})
-const endsAfterValue = computed({
-  get: () => endsAfter.value,
-  set: (value: number | null) => {
-    endsAfter.value = Number.isInteger(value) ? Math.min(999, Math.max(1, value as number)) : 1
-    endsTouched.value = true
-  },
-})
+const customUnitItems = computed(() => (['daily', 'weekly', 'monthly', 'yearly'] as const).map(value => ({ label: t(`calendar.intervalUnit.${value}`), value })))
 const monthlyModeItems = computed(() => (['day', 'weekday'] as const).map(value => ({ label: t(`calendar.monthlyMode.${value}`), value })))
 const repeatWeekItems = computed(() => (['1', '2', '3', '4', '5', 'last'] as const).map(value => ({ label: t(`calendar.repeatWeek.${value}`), value: value === 'last' ? -1 : Number(value) })))
 const repeatWeekdayItems = computed(() => WEEKDAY_OPTIONS.map(day => ({ label: t(`weekday.${day}` as TranslationKey), value: day as number })))
-const repeatWeekValue = computed({
-  get: () => repeatWeek.value ?? undefined,
-  set: (value?: number) => { repeatWeek.value = value ?? null },
-})
-const repeatWeekdayValue = computed({
-  get: () => repeatWeekday.value ?? undefined,
-  set: (value?: number) => { repeatWeekday.value = value ?? null },
-})
-const nthWeekday = computed(() => repeat.value === 'monthly' && monthlyMode.value === 'weekday')
 
-function setMonthlyMode(value: 'day' | 'weekday') {
-  monthlyMode.value = value
-  if (value !== 'weekday') return
-  if (repeatWeekday.value == null) repeatWeekday.value = parsedStart.value?.getDay() ?? 1
-  if (repeatWeek.value == null) repeatWeek.value = 1
+// Upstream 08c95b08: "Custom…" in the repeat menu opens a dialog for the interval, the monthly mode and the end.
+type CustomUnit = 'daily' | 'weekly' | 'monthly' | 'yearly'
+const CUSTOM_PICK = '__custom'
+const customOpen = ref(false)
+const customDraft = reactive({ unit: 'weekly' as CustomUnit, interval: 1, mode: 'day' as 'day' | 'weekday', week: 1, weekday: 1, ends: 'never' as 'never' | 'on' | 'after', endsOn: '', endsAfter: 12 })
+const isCustomUnit = (value: CalendarRepeat): value is CustomUnit => value === 'daily' || value === 'weekly' || value === 'monthly' || value === 'yearly'
+// A plain repeat with a shape the menu's own entries cannot say shows as "Custom…".
+const hasCustomShape = computed(() => isCustomUnit(repeat.value) && (repeatInterval.value > 1 || (repeat.value === 'monthly' && monthlyMode.value === 'weekday') || endsMode.value !== 'never'))
+const clampCount = (value: number | null | undefined) => Number.isInteger(value) ? Math.min(999, Math.max(1, value as number)) : 1
+const repeatSelectValue = computed({
+  get: () => hasCustomShape.value ? CUSTOM_PICK : repeat.value,
+  set: (value: string) => {
+    if (value === CUSTOM_PICK) return openCustomRepeat()
+    repeat.value = value as CalendarRepeat
+    if (value === 'custom') return
+    repeatInterval.value = 1
+    monthlyMode.value = 'day'
+    endsMode.value = 'never'
+    endsTouched.value = true
+  },
+})
+const customEndsOnValue = computed({
+  get: () => customDraft.endsOn ? `${customDraft.endsOn}T00:00` : '',
+  set: (value: string) => { customDraft.endsOn = value.slice(0, 10) },
+})
+
+function openCustomRepeat() {
+  const anchor = parsedStart.value
+  const unit = isCustomUnit(repeat.value) ? repeat.value : 'weekly'
+  Object.assign(customDraft, {
+    unit,
+    interval: unit === repeat.value ? repeatInterval.value : 1,
+    mode: monthlyMode.value,
+    week: repeatWeek.value ?? 1,
+    weekday: repeatWeekday.value ?? anchor?.getDay() ?? 1,
+    ends: endsMode.value,
+    endsOn: endsOn.value || (anchor ? formatLocalDateTime(addDays(anchor, 365)).slice(0, 10) : ''),
+    endsAfter: endsAfter.value,
+  })
+  customOpen.value = true
 }
+
+function applyCustomRepeat() {
+  repeat.value = customDraft.unit
+  repeatInterval.value = clampCount(customDraft.interval)
+  const nth = customDraft.unit === 'monthly' && customDraft.mode === 'weekday'
+  monthlyMode.value = nth ? 'weekday' : 'day'
+  if (nth) {
+    repeatWeek.value = customDraft.week
+    repeatWeekday.value = customDraft.weekday
+  }
+  endsMode.value = customDraft.ends
+  endsOn.value = customDraft.endsOn
+  endsAfter.value = clampCount(customDraft.endsAfter)
+  endsTouched.value = true
+  customOpen.value = false
+}
+const nthWeekday = computed(() => repeat.value === 'monthly' && monthlyMode.value === 'weekday')
 
 const durationPresets = [15, 30, 60, 1440] as const
 
@@ -485,7 +508,7 @@ function showDurations(event: FocusEvent) {
         <div class="grid grid-cols-[24px_minmax(0,1fr)] items-start gap-3">
           <UIcon name="i-lucide-repeat-2" class="mt-2 size-5 text-muted" />
           <div class="min-w-0">
-            <USelect v-model="repeat" :items="repeatItems" :aria-label="t('calendar.repeat')" variant="ghost" />
+            <USelect v-model="repeatSelectValue" :items="repeatItems" :aria-label="t('calendar.repeat')" variant="ghost" />
             <div v-if="repeat === 'weekdays'" role="group" :aria-label="t('calendar.repeatOnWeekdays')" class="flex flex-wrap gap-1.5 px-2 pt-1">
               <UButton
                 v-for="day in WEEKDAY_OPTIONS"
@@ -499,27 +522,6 @@ function showDurations(event: FocusEvent) {
                 :variant="repeatDays.includes(day) ? 'solid' : 'soft'"
                 @click="toggleRepeatDay(day)"
               />
-            </div>
-            <div v-if="repeat !== 'none' && repeat !== 'custom'" class="flex items-center gap-2 px-2 pt-1 text-xs text-muted">
-              <span>{{ t('calendar.repeatInterval') }}</span>
-              <UInputNumber v-model="repeatInterval" :min="1" :max="999" size="xs" class="w-24" :aria-label="t('calendar.repeatInterval')" />
-              <span>{{ t(`calendar.intervalUnit.${repeat}` as TranslationKey) }}</span>
-            </div>
-            <div v-if="repeat === 'monthly'" class="px-2 pt-1">
-              <UTabs :model-value="monthlyMode" :items="monthlyModeItems" :content="false" size="xs" variant="pill" :aria-label="t('calendar.repeat')" @update:model-value="value => setMonthlyMode(value as 'day' | 'weekday')" />
-            </div>
-            <div v-if="nthWeekday" class="flex flex-wrap items-center gap-2 px-2 pt-1">
-              <USelect v-model="repeatWeekValue" :items="repeatWeekItems" size="xs" :aria-label="t('calendar.repeatWeek')" class="w-28" />
-              <USelect v-model="repeatWeekdayValue" :items="repeatWeekdayItems" size="xs" :aria-label="t('calendar.repeatWeekday')" class="w-36" />
-            </div>
-            <div v-if="repeat !== 'none' && repeat !== 'custom'" role="group" :aria-label="t('calendar.customRepeat.ends')" class="flex flex-wrap items-center gap-2 px-2 pt-1 text-xs text-muted">
-              <span>{{ t('calendar.customRepeat.ends') }}</span>
-              <USelect v-model="endsModeValue" :items="endsModeItems" size="xs" :aria-label="t('calendar.customRepeat.ends')" class="w-28" />
-              <AppDateTimeInput v-if="endsMode === 'on'" v-model="endsOnValue" date-only :label="t('calendar.customRepeat.on')" />
-              <template v-if="endsMode === 'after'">
-                <UInputNumber v-model="endsAfterValue" :min="1" :max="999" size="xs" class="w-24" :aria-label="t('calendar.customRepeat.after')" />
-                <span>{{ t('calendar.customRepeat.occurrences') }}</span>
-              </template>
             </div>
           </div>
         </div>
@@ -594,6 +596,41 @@ function showDurations(event: FocusEvent) {
           @click="save()"
         />
       </div>
+    </template>
+  </UModal>
+
+  <UModal v-model:open="customOpen" :title="t('calendar.customRepeat.title')" :ui="{ content: 'max-w-sm' }">
+    <template #body>
+      <div class="space-y-4 text-sm">
+        <div class="flex items-center gap-2">
+          <span>{{ t('calendar.repeatInterval') }}</span>
+          <UInputNumber v-model="customDraft.interval" :min="1" :max="999" class="w-24" :aria-label="t('calendar.repeatInterval')" />
+          <USelect v-model="customDraft.unit" :items="customUnitItems" class="w-32" :aria-label="t('calendar.customRepeat.unit')" />
+        </div>
+        <div v-if="customDraft.unit === 'monthly'" class="flex flex-wrap items-center gap-2">
+          <USelect v-model="customDraft.mode" :items="monthlyModeItems" class="w-auto" :aria-label="t('calendar.repeat')" />
+          <template v-if="customDraft.mode === 'weekday'">
+            <USelect v-model="customDraft.week" :items="repeatWeekItems" class="w-28" :aria-label="t('calendar.repeatWeek')" />
+            <USelect v-model="customDraft.weekday" :items="repeatWeekdayItems" class="w-36" :aria-label="t('calendar.repeatWeekday')" />
+          </template>
+        </div>
+        <URadioGroup v-model="customDraft.ends" :legend="t('calendar.customRepeat.ends')" :items="endsModeItems" :ui="{ item: 'items-center', legend: 'mb-2' }">
+          <template #label="{ item }">
+            <span class="flex items-center gap-3">
+              <span class="w-12">{{ item.label }}</span>
+              <AppDateTimeInput v-if="item.value === 'on'" v-model="customEndsOnValue" date-only :disabled="customDraft.ends !== 'on'" :label="t('calendar.customRepeat.on')" />
+              <template v-else-if="item.value === 'after'">
+                <UInputNumber v-model="customDraft.endsAfter" :min="1" :max="999" class="w-24" :disabled="customDraft.ends !== 'after'" :aria-label="t('calendar.customRepeat.after')" />
+                <span>{{ t('calendar.customRepeat.occurrences') }}</span>
+              </template>
+            </span>
+          </template>
+        </URadioGroup>
+      </div>
+    </template>
+    <template #footer>
+      <UButton :label="t('common.cancel')" color="neutral" variant="ghost" @click="customOpen = false" />
+      <UButton :label="t('common.done')" @click="applyCustomRepeat" />
     </template>
   </UModal>
 </template>
