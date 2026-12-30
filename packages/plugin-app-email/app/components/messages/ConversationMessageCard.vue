@@ -68,7 +68,8 @@ function toggle() {
   <article :data-message-id="message.id" class="bg-default px-3 transition-colors sm:pl-0 sm:pr-6" :class="!expanded && 'hover:bg-elevated/50'">
     <div class="w-full">
       <div class="flex w-full flex-wrap items-start gap-x-3 py-3 sm:pl-[78px]">
-        <button type="button" :aria-expanded="expanded" class="flex min-w-0 flex-1 basis-40 cursor-pointer items-center gap-3 text-left" @click="toggle">
+        <!-- A div, as upstream, so the details chevron inside it can be a button of its own. -->
+        <div role="button" tabindex="0" :aria-expanded="expanded" class="flex min-w-0 flex-1 basis-40 cursor-pointer items-center gap-3 text-left" @click="toggle" @keydown.enter.space.self.prevent="toggle">
           <ContactsContactAvatar
             :mailbox-id="mailboxId"
             :address="message.fromAddr"
@@ -84,12 +85,15 @@ function toggle() {
                 {{ sender }}
                 <span v-if="expanded" class="ml-1 hidden text-xs font-normal opacity-50 sm:inline">&lt;{{ senderEmail }}&gt;</span>
               </span>
-              <span v-if="expanded && recipients" class="text-xs font-normal text-muted">{{ t('thread.to', { recipients }) }}</span>
+              <span v-if="expanded" class="flex min-w-0 items-center gap-1 text-xs font-normal text-muted">
+                <span v-if="recipients" class="truncate">{{ t('thread.to', { recipients }) }}</span>
+                <MessagesMessageDetailsPanel v-model:open="detailsOpen" :message="message" />
+              </span>
             </span>
             <span v-if="!expanded" class="block truncate text-[13px]" :class="!locallyRead ? 'font-semibold' : 'text-muted'">{{ message.snippet || t('thread.noPreview') }}</span>
             <MessagesSenderCheckNotice v-if="!expanded" badge :message="message" />
           </span>
-        </button>
+        </div>
         <span class="mr-2 mt-2 hidden shrink-0 items-center gap-2 text-xs sm:flex" :class="!locallyRead && 'font-semibold'">
           <UIcon v-if="attachments.length > 0" name="i-lucide-paperclip" class="size-3.5" :aria-label="t('thread.attachmentCount', { count: attachments.length })" />
           {{ fullDate }}
@@ -100,9 +104,6 @@ function toggle() {
           :own-address="ownAddress"
           :own-addresses="ownAddresses"
           :star-only="!expanded"
-          :details-open="detailsOpen"
-          show-details-toggle
-          @toggle-details="detailsOpen = !detailsOpen"
         />
         <div class="flex w-full items-center gap-2 pl-12 text-xs sm:hidden" :class="locallyRead ? 'text-muted' : 'font-semibold text-toned'">
           <UIcon v-if="attachments.length > 0" name="i-lucide-paperclip" class="size-3.5" :aria-label="t('thread.attachmentCount', { count: attachments.length })" />
@@ -111,9 +112,6 @@ function toggle() {
       </div>
       <MessagesFailedDelivery v-if="outbound && (message.status === 'failed' || message.deliveryFailure)" :message-id="message.id" :failure="message.deliveryFailure" class="mb-3 sm:ml-[78px]" />
       <MessagesSenderCheckNotice v-if="expanded" :message="message" :details-open="detailsOpen" class="mb-3 sm:ml-[78px]" @view-details="detailsOpen = !detailsOpen" />
-      <div v-if="detailsOpen" class="mb-3 sm:pl-[78px]">
-        <MessagesMessageDetailsPanel :message="message" closable @close="detailsOpen = false" />
-      </div>
       <div v-if="expanded && body" class="pb-4 pt-2 sm:pl-[78px]">
         <AppPluginSlot v-if="outbound" plugin="email-tracking" name="reader-panel" :message-id="message.id" />
         <MessagesFollowUpStatus v-if="outbound && message.status !== 'draft'" :message-id="message.id" />

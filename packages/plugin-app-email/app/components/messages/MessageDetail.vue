@@ -318,10 +318,13 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
                       :message-id="message.id"
                     />
                   </p>
-                  <p class="text-xs text-muted">
-                    {{ t('source.to').toLowerCase() }}
-                    <MessagesRecipientList :entries="toEntries" :mailbox-id="message.mailboxId" :address-style="recipientStyle" />
-                  </p>
+                  <div class="flex items-center gap-1 text-xs text-muted">
+                    <p class="min-w-0 truncate">
+                      {{ t('source.to').toLowerCase() }}
+                      <MessagesRecipientList :entries="toEntries" :mailbox-id="message.mailboxId" :address-style="recipientStyle" />
+                    </p>
+                    <MessagesMessageDetailsPanel v-model:open="detailsOpen" :message="message" />
+                  </div>
                   <div class="flex items-center gap-2 text-xs text-muted sm:hidden">
                     <span>{{ messageDate(false) }}</span>
                   </div>
@@ -342,17 +345,11 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
                   :own-address="ownAddress"
                   :own-addresses="ownAddresses"
                   :star-only="starOnly"
-                  :details-open="detailsOpen"
-                  show-details-toggle
-                  @toggle-details="detailsOpen = !detailsOpen"
                 />
               </div>
             </div>
 
             <MessagesSenderCheckNotice :message="message" :details-open="detailsOpen" announce class="mb-4 px-4 sm:px-0 sm:pl-[78px] sm:pr-4" @view-details="detailsOpen = !detailsOpen" />
-            <div v-if="detailsOpen" class="mb-4 px-4 sm:px-0 sm:pl-[78px] sm:pr-4">
-              <MessagesMessageDetailsPanel :message="message" closable @close="detailsOpen = false" />
-            </div>
             <div v-if="scheduledAt" class="px-4 sm:px-0 sm:pl-[78px]">
               <MessagesScheduledSendBanner :message-id="message.id" :scheduled-at="scheduledAt" @rescheduled="onRescheduled" />
             </div>
