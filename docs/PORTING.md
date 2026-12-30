@@ -766,10 +766,6 @@ Tick in the PR that lands it. Add rows for anything discovered.
   bulk tools are ported, and single accounts get the personal email and setup email options.
 - Plugin settings drawing their own boxes (`ba1edaa`).
 
-### UI backlog from upstream baf94cf..45e894a (0.7.0)
-
-- The Email batch card in the assistant as a table with wrap and actions settings (100369dc).
-
 ### UI backlog from upstream 8ff3d2b..12ab561
 
 - Settings modal redesign (6435fb97, c89ce3d8, 867a88a3): rows split by dividers, autosave instead of Save
