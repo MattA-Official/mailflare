@@ -28,6 +28,8 @@ import { useConversationNotes } from '~/composables/messages/useConversationNote
 import { useReplyActions } from '~/composables/messages/useReplyActions'
 import { usePromotionMove } from '~/composables/messages/usePromotionMove'
 import { canMoveCategory, moveLeavesFolder, moveTargetFor, readerFolderOf } from '#lib/promotions/move-utils'
+import { useMailboxFolders } from '~/composables/messages/useMailboxFolders'
+import { setConversationLabel, useConversationLabels } from '~/utils/labels/client'
 
 const props = withDefaults(defineProps<{
   messageId: string
@@ -66,8 +68,8 @@ type InlineAction = {
   destructive?: boolean
   /** A count shown on the button, such as the conversation's notes. */
   badge?: number
-  /** A menu the button opens instead of running onSelect (Move to). */
-  menu?: DropdownMenuItem[]
+  /** A menu the button opens instead of running onSelect (Move to, Folders). */
+  menu?: DropdownMenuItem[] | DropdownMenuItem[][]
   /** In the overflow menu, listed after Show original instead of first. */
   menuEnd?: boolean
 }
@@ -85,6 +87,45 @@ const actionsRef = ref<HTMLDivElement | null>(null)
 const sourceOpen = ref(false)
 const snoozeOpen = ref(false)
 const labelsOpen = ref(false)
+// The Folders menu ticks labels on or off (Email 1.0.4, upstream's message-labels-menu.tsx); creating and deleting
+// stay in the dialog. The labels load once a menu that holds them opens.
+const labelsWanted = ref(false)
+watch(() => props.messageId, () => {
+  labelsWanted.value = false
+})
+const mailboxLabels = useMailboxFolders(() => (labelsWanted.value ? props.mailboxId : undefined))
+const appliedLabels = useConversationLabels(() => props.messageId, labelsWanted)
+const appliedLabelIds = computed(() => new Set(appliedLabels.value.map(label => label.id)))
+const labelPending = ref(false)
+async function toggleLabel(labelId: string, next: boolean) {
+  labelPending.value = true
+  try {
+    appliedLabels.value = await setConversationLabel(props.messageId, labelId, next)
+  }
+  catch {
+    showNotice(t('label.changeFailed'))
+  }
+  finally {
+    labelPending.value = false
+  }
+}
+const labelMenu = computed<DropdownMenuItem[][]>(() => [
+  mailboxLabels.value.map(label => ({
+    label: label.name,
+    type: 'checkbox' as const,
+    slot: 'label' as const,
+    labelColor: label.color,
+    checked: appliedLabelIds.value.has(label.id),
+    disabled: labelPending.value,
+    // Stays open so several labels can be ticked.
+    onSelect: (event: Event) => event.preventDefault(),
+    onUpdateChecked: (next: boolean) => void toggleLabel(label.id, next),
+  })),
+  [{ label: t('navigation.createFolder'), icon: 'i-lucide-plus', onSelect: () => { labelsOpen.value = true } }],
+].filter(group => group.length > 0))
+function onMenuOpen(open: boolean) {
+  if (open) labelsWanted.value = true
+}
 const listHref = computed(() => visibility.value.backHref)
 const autoAdvance = useAutoAdvance(() => props.messageId)
 
@@ -285,7 +326,7 @@ const inlineActions = computed<InlineAction[]>(() => {
     ? { id: 'unread', label: t('common.markUnread'), icon: 'i-lucide-mail', onSelect: () => void runAction('unread'), group: 'secondary' }
     : { id: 'read', label: t('common.markRead'), icon: 'i-lucide-mail-open', onSelect: () => void runAction('read'), group: 'secondary' })
   if (props.mailboxId) {
-    actions.push({ id: 'labels', label: t('navigation.folders'), icon: 'i-lucide-tag', onSelect: () => { labelsOpen.value = true }, group: 'secondary', menuEnd: true })
+    actions.push({ id: 'labels', label: t('navigation.folders'), icon: 'i-lucide-tag', onSelect: () => { labelsOpen.value = true }, menu: labelMenu.value, group: 'secondary', menuEnd: true })
   }
   if (notes) {
     const noteCount = notes.notes.value.length
@@ -380,7 +421,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
     <div ref="actionsRef" class="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
       <template v-for="(action, index) in shownActions" :key="action.id">
         <span v-if="index === dividerIndex" class="mx-2 h-5 w-px shrink-0 bg-accented/60" aria-hidden="true" />
-        <UDropdownMenu v-if="action.menu" :items="action.menu" :content="{ align: 'start', sideOffset: 6, collisionPadding: 8 }" :ui="{ content: 'w-56 max-h-96' }">
+        <UDropdownMenu v-if="action.menu" :items="action.menu" :content="{ align: 'start', sideOffset: 6, collisionPadding: 8 }" :ui="{ content: 'w-56 max-h-96' }" @update:open="open => action.id === 'labels' && onMenuOpen(open)">
+          <template #label-leading="{ item }">
+            <UIcon name="i-lucide-tag" class="size-4 shrink-0" :style="{ color: (item as { labelColor?: string }).labelColor }" />
+          </template>
           <UTooltip :text="action.label">
             <UButton
               color="neutral"
@@ -412,7 +456,10 @@ const menuItems = computed<DropdownMenuItem[][]>(() => {
           </UButton>
         </UTooltip>
       </template>
-      <UDropdownMenu :items="menuItems" :content="{ align: 'end', sideOffset: 6, collisionPadding: 8 }" :ui="{ content: 'w-56 max-h-96' }">
+      <UDropdownMenu :items="menuItems" :content="{ align: 'end', sideOffset: 6, collisionPadding: 8 }" :ui="{ content: 'w-56 max-h-96' }" @update:open="open => overflowActions.some(action => action.id === 'labels') && onMenuOpen(open)">
+        <template #label-leading="{ item }">
+          <UIcon name="i-lucide-tag" class="size-4 shrink-0" :style="{ color: (item as { labelColor?: string }).labelColor }" />
+        </template>
         <UButton
           color="neutral"
           variant="ghost"

@@ -754,8 +754,8 @@ Tick in the PR that lands it. Add rows for anything discovered.
 - Admin pages rework (`0e89308`): done. The update banner counts waiting database migrations (the fork's only
   updates; the Updates views themselves are not ported, see below) and opens the update card, now on System. Sticky
   page titles, primary actions beside the title and the admin menu order are done in `AppPage` and `NavAdmin`. Toolbar menus keeping items at the end (`a353866`) is done in the reader toolbar.
-- Email 1.0.3 and 1.0.4 (`7927f97`): the label menu (a checkbox submenu with coloured tag icons instead of the
-  Folders dialog). Done: the reading layout menu and the bulk bar in the reader toolbar's row (`MessagesReadingLayoutMenu`,
+- Email 1.0.3 and 1.0.4 (`7927f97`): done. The label menu (a checkbox menu with coloured tag icons, from the toolbar
+  button and as a submenu in the overflow menu; Create label opens the dialog), the reading layout menu and the bulk bar in the reader toolbar's row (`MessagesReadingLayoutMenu`,
   `MessagesEmptyPane`), Move to and Folders below Show original (`34d60d5`, also `a353866`), the open folder as an
   `in:` in the search box and no Trash count (`e745634`), and the tidier sender line (`275601e`). The normal left
   menu in the `mail.navigation` slot (`64a1b3c`) does not apply: the fork's unified inbox sidebar stays.
