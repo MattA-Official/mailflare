@@ -2,11 +2,12 @@
 // The reader for one message, its conversation around it, attachments and actions.
 // Ported from legacy/src/app/(dashboard)/inbox/[messageId]/page.tsx, which every folder's
 // [messageId] route reuses.
+import { isPreviewMode } from '~/composables/messages/usePreviewMode'
 import { confirmDialog } from '~/utils/confirm-dialog'
 import { getEmailAddress, splitEmailAddressList } from '#lib/email/address'
 import { formatUserDate } from '#lib/time/utils'
 import { formatScheduledSendTime } from '~/utils/compose/schedule-send-utils'
-import { useAssistantOpenState, useMessageDetailNavigationContext, useMessageListState } from '~/composables/messages/useMessageListContext'
+import { useReadingLayoutState } from '~/composables/messages/useMessageListContext'
 import { useLatestMessagesFirst } from '~/composables/messages/useLatestMessagesFirst'
 import { useMessageThread } from '~/composables/messages/useMessageThread'
 import { useRemoteContent } from '~/composables/messages/useRemoteContent'
@@ -46,9 +47,7 @@ const threadExpanded = ref(false)
 const detailsOpen = ref(false)
 const [latestMessagesFirst] = useLatestMessagesFirst()
 const { enabled: showFullRecipientAddresses } = useShowFullRecipientAddresses()
-const assistantVisible = useAssistantOpenState()
-const listState = useMessageListState()
-const navigationContext = useMessageDetailNavigationContext()
+const { stacked } = useReadingLayoutState()
 
 const message = computed(() => data.value?.message)
 const remote = useRemoteContent(() => (message.value ? getEmailAddress(message.value.fromAddr) : undefined), () => message.value?.status === 'spam')
@@ -95,7 +94,7 @@ watch(() => props.messageId, async (id, _previous, onCleanup) => {
   if (cached?.message) {
     data.value = cached
     loading.value = false
-    if (!cached.message.read) void markMessageRead(cached.message.id)
+    if (!cached.message.read && !isPreviewMode()) void markMessageRead(cached.message.id)
     if (cached.body) {
       bodyPending.value = false
       if (cached.attachments !== undefined) return
@@ -116,7 +115,7 @@ watch(() => props.messageId, async (id, _previous, onCleanup) => {
   if (!isCurrent()) return
   data.value = next
   loading.value = false
-  if (next.message && !next.message.read) void markMessageRead(next.message.id)
+  if (next.message && !next.message.read && !isPreviewMode()) void markMessageRead(next.message.id)
 }, { immediate: true })
 
 // A bulk read/unread action can include the message that is already open. Keep the reader in sync
@@ -218,11 +217,11 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
 
 <template>
   <MessagesConversationNotesProvider :message-id="messageId" :conversation-key="message ? message.threadId ?? message.id : messageId" :emails="noteEmails">
-  <UDashboardPanel id="message-reader" :ui="{ body: 'p-0 sm:p-0 gap-0' }">
+  <UDashboardPanel id="message-reader" :ui="{ body: 'p-0 sm:p-0 gap-0', root: stacked ? 'min-h-0' : undefined }">
     <template #header>
       <UDashboardNavbar :ui="{ left: 'min-w-0 flex-1 gap-3', root: 'gap-3 px-2 sm:px-2' }" :toggle="false">
         <template #left>
-          <MessagesReadingHeaderButton :assistant-visible="assistantVisible" />
+          <MessagesReadingHeaderButton />
           <template v-if="message && data">
             <MessagesMessageActions
               :message-id="message.id"
@@ -247,12 +246,6 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
           </template>
         </template>
       </UDashboardNavbar>
-      <MessagesBulkActionBar
-        v-if="listState && navigationContext?.showBulkBar.value"
-        :folder="navigationContext.bulkFolder.value"
-        :selected-messages="listState.selectedMessages.value"
-        @clear-selection="listState.selectedMessages.value = []"
-      />
     </template>
 
     <template #body>

@@ -16,7 +16,7 @@ import {
   supportsPermanentDelete,
 } from '#lib/messages/permanent-delete-utils'
 import { useConversationView } from '~/composables/messages/useConversationView'
-import { useMessageListState } from '~/composables/messages/useMessageListContext'
+import { useMessageListState, useReadingLayoutState } from '~/composables/messages/useMessageListContext'
 import {
   emptyMessageFolder,
   formatEmailPageTitle,
@@ -36,10 +36,13 @@ const pageSize = 25
 const props = withDefaults(defineProps<{
   config: MessageFolderConfig
   compact?: boolean
+  /** Above the reader instead of beside it. */
+  stacked?: boolean
   selectedMessageId?: string
-}>(), { compact: false, selectedMessageId: undefined })
+}>(), { compact: false, stacked: false, selectedMessageId: undefined })
 
 const { t } = useLanguage()
+const { menuInReader } = useReadingLayoutState()
 const settingsLink = useSettingsLink()
 const title = computed(() => (props.config.titleKey ? t(props.config.titleKey) : props.config.title))
 const { selectedMailbox, mailboxes: accessibleMailboxes, isLoading: mailboxesLoading } = useSelectedMailbox()
@@ -345,15 +348,15 @@ function dragIdsFor(messageId: string) {
        beside a message; the list's state lives in this component and survives the switch. -->
   <UDashboardPanel
     :id="compact ? 'message-list' : `folder-${config.folderId ?? config.folder}`"
-    :key="compact ? 'compact' : 'full'"
-    :resizable="compact"
-    :default-size="compact ? 24 : undefined"
+    :key="stacked ? 'stacked' : compact ? 'compact' : 'full'"
+    :resizable="compact && !stacked"
+    :default-size="compact && !stacked ? 24 : undefined"
     :min-size="compact ? 16 : undefined"
     :max-size="compact ? 60 : undefined"
-    :ui="{ body: 'p-0 sm:p-0 gap-0 overscroll-contain max-md:pb-20', root: compact ? 'max-lg:hidden' : undefined }"
+    :ui="{ body: 'p-0 sm:p-0 gap-0 overscroll-contain max-md:pb-20', root: stacked ? 'min-h-0 w-full flex-none lg:not-last:border-e-0' : compact ? 'max-lg:hidden' : undefined }"
   >
     <template #header>
-      <AppNavbar v-if="!compact" :title="title" search />
+      <AppNavbar v-if="!compact || stacked" :title="title" search />
       <!-- The search box keeps a desktop minimum width that does not fit the narrow list beside the reader. -->
       <AppNavbar v-else banner>
         <div class="flex min-w-0 flex-1 [&_.lg\:min-w-96]:min-w-0">
@@ -438,6 +441,7 @@ function dragIdsFor(messageId: string) {
             </UButton>
           </UTooltip>
         </div>
+        <MessagesReadingLayoutMenu v-if="isDesktop && !menuInReader" />
       </div>
       <UAlert v-if="actionError" role="alert" color="error" variant="subtle" :title="actionError" class="shrink-0 rounded-none px-6 py-2" />
     </template>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One row of a folder list, in the full-width or the compact (split view and phone) layout.
 // Ported from MessageListRow in message-folder-page.tsx.
+import { isPreviewMode } from '~/composables/messages/usePreviewMode'
 import { setMessageDragData } from '#lib/messages/drag-utils'
 import { moveTargetFor, showsPromotionChip } from '#lib/promotions/move-utils'
 import { negateUnreadDeltas, unreadDeltas } from '#lib/promotions/ui-utils'
@@ -136,8 +137,8 @@ function onMessageNavigate(event: MouseEvent) {
   const plainClick = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
   if (plainClick) emit('opening')
   const wasUnread = !read.value
-  if (wasUnread && plainClick) {
-    rememberOpenedUnreadMessage(props.message.id)
+  if (wasUnread && plainClick) rememberOpenedUnreadMessage(props.message.id)
+  if (wasUnread && plainClick && !isPreviewMode()) {
     const previousThreadUnread = threadUnread.value
     read.value = true
     if (previousThreadUnread !== undefined) threadUnread.value = Math.max(0, previousThreadUnread - 1)

@@ -750,18 +750,18 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 - Admin pages rework (`0e89308`): the update banner (the Updates views themselves are not ported, see below). Sticky
   page titles, primary actions beside the title and the admin menu order are done in `AppPage` and `NavAdmin`. Toolbar menus keeping items at the end (`a353866`).
-- Email 1.0.3 and 1.0.4 (`7927f97`, `64a1b3c`, `275601e`, `34d60d5`, `e745634`): reading layout menu with a stacked
-  list-above-reader split, label menu, folder items below Show original with icons, the open folder shown in the
-  search box, no Trash count, the tidier sender line, and the bulk bar sharing the reader toolbar's row (a selection
-  then replaces the open message). The server side (conversations listed as read only when nothing in them is
+- Email 1.0.3 and 1.0.4 (`7927f97`, `64a1b3c`, `275601e`, `34d60d5`, `e745634`): label menu, folder items below
+  Show original with icons, the open folder shown in the search box, no Trash count and the tidier sender line. The
+  reading layout menu (two columns, two rows, single view, preview mode) and the bulk bar in the reader toolbar's row
+  are done (`MessagesReadingLayoutMenu`, `MessagesEmptyPane`). The server side (conversations listed as read only when nothing in them is
   unread) is ported, and `mail-search-utils.ts` comes across for the search box work.
 - Drive's active menu item in semibold (`c83d8db`) and the Unified inbox menu's filled active icon, row dividers and
   settings menu outside the box (`916a712`, `6391595`).
 
 ### UI backlog from upstream 45e894a..9be9f9e (0.6.4)
 
-- Reading layouts, toolbar menus and the menu and dialog restyle (`c6aca83`, `ba1edaa`, `9be9f9e`, `4849878`):
-  two-column reading options, toolbar overflow menus, white dialogs and neutral menu hovers.
+- Toolbar menus and the menu and dialog restyle (`c6aca83`, `ba1edaa`, `9be9f9e`, `4849878`): toolbar overflow
+  menus, white dialogs and neutral menu hovers. The reading options are done.
 - Bulk account creation on the Accounts page (`6e00211`): the table-style create form. The server route and the MCP
   bulk tools are ported, and single accounts get the personal email and setup email options.
 - Plugin settings drawing their own boxes (`ba1edaa`).

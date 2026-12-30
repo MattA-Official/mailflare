@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Newer / older buttons above the reader, unread messages first. The list of neighbours comes from
 // MessagesSplitLayout. Ported from MessageDetailNavigation in message-detail-navigation.tsx.
-import { useMessageDetailNavigationContext } from '~/composables/messages/useMessageListContext'
+import { useMessageDetailNavigationContext, useReadingLayoutState } from '~/composables/messages/useMessageListContext'
 import { fetchCachedMessageDetail, getCachedMessageDetail } from '~/utils/messages/detail-cache'
 import { getMessageDetailNavigationState } from '~/utils/messages/detail-navigation-utils'
 import { warmMessageInvite } from '~/utils/calendar/invite-cache'
@@ -9,6 +9,7 @@ import { warmMessageInvite } from '~/utils/calendar/invite-cache'
 const props = defineProps<{ messageId: string, unread: boolean }>()
 const { t } = useLanguage()
 const context = useMessageDetailNavigationContext()
+const { menuInReader } = useReadingLayoutState()
 
 watch(() => [props.messageId, props.unread] as const, ([id, unread]) => {
   if (unread) context?.recordUnread(id)
@@ -88,5 +89,6 @@ function go(id: string | null) {
         @click="go(nextId)"
       />
     </UTooltip>
+    <MessagesReadingLayoutMenu v-if="menuInReader" />
   </div>
 </template>
