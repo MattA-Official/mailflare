@@ -6,7 +6,8 @@ import QRCode from 'qrcode'
 import { ClientRequestError } from '#lib/http/client-error'
 import { APPLE_PROFILE_FILE_NAME, buildAppleProfile } from '#lib/dav/apple-profile-utils'
 import type { TranslationKey } from '#lib/i18n/types'
-import { formatUserDate } from '#lib/time/utils'
+import { formatTableDate } from '#lib/time/utils'
+import type { TableColumn } from '@nuxt/ui'
 import type { AppPasswordList, AppPasswordSummary, CreatedAppPassword } from '~/types/settings/app-passwords'
 import { confirmDestructive } from '~/utils/confirm-dialog'
 import { appPasswordProtocolName, createAppPassword, groupAppPassword, loadAppPasswords, revokeAppPassword } from '~/utils/settings/account/app-passwords'
@@ -125,13 +126,13 @@ function toggle(current: string[], value: string, on: boolean) {
   return on ? [...current.filter(item => item !== value), value] : current.filter(item => item !== value)
 }
 
-function lastUsed(item: AppPasswordSummary) {
-  if (!item.lastUsedAt) return t('apiKeys.neverUsed')
-  const date = formatUserDate(item.lastUsedAt, { dateStyle: 'short' })
-  return item.lastUsedProtocol
-    ? t('appPasswords.lastUsedVia', { date, protocol: appPasswordProtocolName(item.lastUsedProtocol), ip: item.lastUsedIp ?? t('appPasswords.unknownIp') })
-    : t('apiKeys.lastUsed', { date })
-}
+const columns = computed<TableColumn<AppPasswordSummary>[]>(() => [
+  { id: 'name', header: t('common.name') },
+  { id: 'access', header: t('appPasswords.colAccess'), meta: { class: { td: 'text-muted' } } },
+  { id: 'created', header: t('appPasswords.colCreated'), meta: { class: { th: 'whitespace-nowrap', td: 'whitespace-nowrap text-muted' } } },
+  { id: 'lastUsed', header: t('appPasswords.colLastUsed'), meta: { class: { th: 'whitespace-nowrap', td: 'text-muted' } } },
+  { id: 'actions', header: () => h('span', { class: 'sr-only' }, t('common.actions')), meta: { class: { td: 'text-end whitespace-nowrap' } } },
+])
 
 function protocolLabel(protocol: string) {
   return t(`appPasswords.protocol.${protocol}` as TranslationKey)
@@ -234,23 +235,28 @@ function protocolLabel(protocol: string) {
       <p v-else-if="list.appPasswords.length === 0" class="text-sm text-muted">
         {{ t('appPasswords.empty') }}
       </p>
-      <ul v-else class="divide-y divide-default rounded-lg bg-elevated/50">
-        <li v-for="item in list.appPasswords" :key="item.id" class="flex items-center gap-3 p-4">
-          <UIcon name="i-lucide-key-round" class="size-5 shrink-0 text-muted" aria-hidden="true" />
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-medium text-highlighted">
-              {{ item.name }}
-            </p>
-            <p class="text-sm text-muted">
-              {{ item.legacy ? t('appPasswords.legacyJmap') : item.protocols.map(protocolLabel).join(', ') }}
-            </p>
-            <p class="text-sm text-muted">
-              {{ t('apiKeys.createdOn', { date: formatUserDate(item.createdAt, { dateStyle: 'short' }) }) }} · {{ lastUsed(item) }}
-            </p>
-          </div>
-          <UButton color="neutral" variant="outline" size="sm" :label="t('common.revoke')" :aria-label="`${t('common.revoke')}: ${item.name}`" @click="revoke(item)" />
-        </li>
-      </ul>
+      <UTable v-else :data="list.appPasswords" :columns="columns" :ui="{ td: 'text-default' }">
+        <template #name-cell="{ row }">
+          <span class="font-semibold text-highlighted">{{ row.original.name }}</span>
+        </template>
+        <template #access-cell="{ row }">
+          {{ row.original.legacy ? t('appPasswords.legacyJmap') : row.original.protocols.map(protocolLabel).join(', ') }}
+        </template>
+        <template #created-cell="{ row }">
+          {{ formatTableDate(row.original.createdAt) }}
+        </template>
+        <template #lastUsed-cell="{ row }">
+          <span class="block">{{ row.original.lastUsedAt ? formatTableDate(row.original.lastUsedAt) : t('apiKeys.neverUsed') }}</span>
+          <span v-if="row.original.lastUsedAt && row.original.lastUsedProtocol" class="block text-xs">
+            {{ t('appPasswords.usedVia', { protocol: appPasswordProtocolName(row.original.lastUsedProtocol), ip: row.original.lastUsedIp ?? t('appPasswords.unknownIp') }) }}
+          </span>
+        </template>
+        <template #actions-cell="{ row }">
+          <UTooltip :text="t('common.revoke')">
+            <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-trash-2" :aria-label="`${t('common.revoke')}: ${row.original.name}`" @click="revoke(row.original)" />
+          </UTooltip>
+        </template>
+      </UTable>
     </section>
 
     <SettingsAccountStepUpDialog
