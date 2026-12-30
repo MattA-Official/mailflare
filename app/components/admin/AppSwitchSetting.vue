@@ -42,9 +42,11 @@ async function change(checked: boolean) {
       <h2 class="font-semibold text-highlighted">{{ t('general.dav') }}</h2>
       <p class="mt-1 text-sm text-muted">{{ t('general.davHint') }}</p>
     </template>
-    <SettingsMailSettingRow :title="label">
-      <USkeleton v-if="enabled === null && !loadError" class="h-6 w-11" />
-      <USwitch v-else :model-value="!!enabled" :aria-label="label" :disabled="enabled === null || saving" @update:model-value="change" />
-    </SettingsMailSettingRow>
+    <div data-section-body>
+      <SettingsMailSettingRow :title="label">
+        <USkeleton v-if="enabled === null && !loadError" class="h-6 w-11" />
+        <USwitch v-else :model-value="!!enabled" :aria-label="label" :disabled="enabled === null || saving" @update:model-value="change" />
+      </SettingsMailSettingRow>
+    </div>
   </UCard>
 </template>

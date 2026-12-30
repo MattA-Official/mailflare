@@ -61,7 +61,7 @@ async function update(patch: Partial<SharedInboxSettings>) {
         {{ t('mailbox.inboxSettingsDescription') }}
       </p>
     </template>
-    <div class="space-y-4">
+    <div data-section-body>
       <SettingsMailSettingRow :title="t('settings.spam.title')" :description="t('settings.spam.description')">
         <USwitch
           :model-value="settings?.spamProtectionEnabled ?? true"

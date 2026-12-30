@@ -38,16 +38,16 @@ async function choose(next: RemoteContentMode) {
 </script>
 
 <template>
-  <div>
-    <URadioGroup
+  <SettingsMailSettingRow :title="t('settingsPage.inbox.remoteContent')" :description="t('settingsPage.inbox.remoteContentDescription')" :error="error">
+    <USkeleton v-if="loading" class="h-8 w-56" />
+    <USelect
+      v-else
+      id="remote-content-mode"
       :model-value="mode"
       :items="items"
-      :disabled="loading || saving"
+      :disabled="saving"
       :aria-label="t('settingsPage.inbox.remoteContent')"
-      variant="card"
-      :ui="{ fieldset: 'gap-3', item: 'w-full' }"
       @update:model-value="choose($event as RemoteContentMode)"
     />
-    <UAlert v-if="error" role="alert" color="error" variant="subtle" :title="error" class="mx-4 mt-2 w-auto" />
-  </div>
+  </SettingsMailSettingRow>
 </template>

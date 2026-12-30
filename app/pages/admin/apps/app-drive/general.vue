@@ -59,7 +59,7 @@ function onLimitBlur() {
         <h2 class="font-semibold text-highlighted">{{ t('general.drive') }}</h2>
         <p class="mt-1 text-sm text-muted">{{ t('general.driveHint') }}</p>
       </template>
-      <div class="space-y-3">
+      <div data-section-body>
         <SettingsMailSettingRow :title="t('general.driveUnlimited')">
           <USwitch :model-value="unlimited" :aria-label="t('general.driveUnlimited')" :disabled="!loaded" @update:model-value="onUnlimited" />
         </SettingsMailSettingRow>

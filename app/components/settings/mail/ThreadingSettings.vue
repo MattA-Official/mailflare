@@ -8,7 +8,7 @@ const latestMessagesFirst = useStoredToggle(LATEST_MESSAGES_FIRST)
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div>
     <SettingsMailSettingRow :title="t('settings.threading.groupTitle')" :description="t('settings.threading.groupDescription')">
       <USwitch v-model="conversationView" :aria-label="t('settings.threading.groupTitle')" />
     </SettingsMailSettingRow>

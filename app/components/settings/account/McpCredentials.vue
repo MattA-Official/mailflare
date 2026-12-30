@@ -140,7 +140,7 @@ const columns = computed<TableColumn<McpCredentialSummary>[]>(() => [
       </form>
     </UCard>
 
-    <div v-else class="space-y-6">
+    <div v-else data-section-body class="space-y-6">
       <UAlert v-if="list && !list.encryptionAvailable" color="warning" variant="subtle" :title="t('mcp.settings.unencrypted')" />
       <SettingsMailSettingRow :title="t('mcp.settings.alwaysSave')" :description="t('mcp.settings.alwaysSaveHint')">
         <USwitch v-model="alwaysSave" :aria-label="t('mcp.settings.alwaysSave')" />

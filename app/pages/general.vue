@@ -99,7 +99,7 @@ function onDavContacts(checked: boolean) {
           {{ t('general.driveHint') }}
         </p>
       </template>
-      <div class="space-y-3">
+      <div data-section-body>
         <SettingsMailSettingRow :title="t('general.driveUnlimited')">
           <USwitch :model-value="unlimited" :aria-label="t('general.driveUnlimited')" :disabled="!loaded" @update:model-value="onUnlimited" />
         </SettingsMailSettingRow>
@@ -117,7 +117,7 @@ function onDavContacts(checked: boolean) {
           {{ t('general.davHint') }}
         </p>
       </template>
-      <div class="space-y-3">
+      <div data-section-body>
         <SettingsMailSettingRow :title="t('general.davEnabled')">
           <USwitch :model-value="davEnabled" :aria-label="t('general.davEnabled')" :disabled="!loaded" @update:model-value="onDav" />
         </SettingsMailSettingRow>

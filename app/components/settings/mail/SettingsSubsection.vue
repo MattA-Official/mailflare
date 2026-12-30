@@ -8,6 +8,8 @@ defineProps<{ title: string, description?: string }>()
       <h3 class="text-base font-semibold text-highlighted">{{ title }}</h3>
       <p v-if="description" class="mt-1 text-sm text-muted">{{ description }}</p>
     </div>
-    <slot />
+    <div data-section-body>
+      <slot />
+    </div>
   </div>
 </template>

@@ -37,29 +37,17 @@ const chooseMailbox = (id: string | undefined) => openSettings(id ? `inbox/subsc
   </SettingsMailSettingsPage>
   <SettingsMailSettingsPage v-else id="settings-inbox" :title="t('settings.nav.inbox')">
     <SettingsMailSettingsSection>
-      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.addresses')" :description="t('settingsPage.inbox.addressesDescription')">
+      <div>
         <SettingsMailRecipientAddressSettings />
-      </SettingsMailSettingsSubsection>
-      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.shortcuts')" :description="t('settingsPage.inbox.shortcutsDescription')">
         <SettingsMailShortcutsSettings />
-      </SettingsMailSettingsSubsection>
-      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.remoteContent')" :description="t('settingsPage.inbox.remoteContentDescription')">
         <SettingsMailRemoteContentSettings />
-      </SettingsMailSettingsSubsection>
-      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.cleanup')" :description="t('settingsPage.inbox.cleanupDescription')">
         <SettingsMailTrashRetentionSettings />
-      </SettingsMailSettingsSubsection>
-      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.autoReply')" :description="t('settingsPage.inbox.autoReplyDescription')">
         <SettingsMailAutoReplyForm />
-      </SettingsMailSettingsSubsection>
-      <SettingsMailSettingsSubsection :title="t('settingsPage.inbox.readingLayout')" :description="t('settingsPage.inbox.readingLayoutDescription')">
         <SettingsMailReadingLayoutSettings />
-      </SettingsMailSettingsSubsection>
+      </div>
     </SettingsMailSettingsSection>
     <SettingsMailSettingsSection>
-      <SettingsMailSettingsSubsection :title="t('settings.account.signatureTitle')" :description="t('settings.account.signatureDescription')">
-        <SettingsAccountMailboxSignatureForm />
-      </SettingsMailSettingsSubsection>
+      <SettingsAccountMailboxSignatureForm />
     </SettingsMailSettingsSection>
     <SettingsMailSettingsSection :title="t('settingsPage.appearance.threading')" :description="t('settingsPage.appearance.threadingDescription')">
       <SettingsMailThreadingSettings />

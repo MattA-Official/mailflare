@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useIsPhone } from '~/utils/compose/media'
+
 const { appName, iconUrl } = useBranding()
 const { locale, dir } = useLanguage()
 const uiLocale = shallowRef<Awaited<ReturnType<typeof loadUiLocale>>>()
@@ -6,6 +8,9 @@ watch(locale, async (code) => {
   const next = await loadUiLocale(code).catch(() => undefined)
   if (code === locale.value) uiLocale.value = next
 }, { immediate: true })
+// Toasts show at the top on phones, clear of the Compose button and the keyboard (upstream c89ce3d8).
+const phone = useIsPhone()
+const toaster = computed(() => ({ position: phone.value ? 'top-center' as const : 'bottom-left' as const }))
 
 useHead({
   // The language plugin sets these before the first render; keeping them in the head stops Unhead
@@ -24,7 +29,7 @@ useHead({
 </script>
 
 <template>
-  <UApp :locale="uiLocale">
+  <UApp :locale="uiLocale" :toaster="toaster">
     <NuxtLoadingIndicator />
     <!-- Reads each new page title to screen readers after a client-side navigation. -->
     <NuxtRouteAnnouncer />

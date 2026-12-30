@@ -6,7 +6,7 @@ const { t } = useLanguage()
 <template>
   <SettingsMailSettingsPage id="settings-notifications" :title="t('settingsPage.inbox.notifications')" :description="t('settingsPage.inbox.notificationsDescription')">
     <UCard>
-      <div class="space-y-4">
+      <div data-section-body>
         <SettingsMailBrowserNotificationSettings />
         <SettingsMailPushNotificationSettings />
       </div>

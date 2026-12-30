@@ -95,3 +95,51 @@
 [data-search-hidden] {
   display: none !important;
 }
+
+/* Settings rows (SettingsMailSettingRow), as upstream's [data-settings-content] rules: every row has a
+   divider above it, except the first row of a section ([data-section-body], also when it sits inside a
+   component's wrapper), and the last row of a section has no space below it. */
+[data-setting-row] {
+  border-top: 1px solid var(--ui-border);
+  padding-block: 1rem;
+}
+
+[data-setting-row]:has(+ [data-setting-row]) {
+  margin-block-end: 0;
+}
+
+[data-section-body] > [data-setting-row]:first-child,
+[data-section-body] > :first-child > [data-setting-row]:first-child,
+[data-section-body] > :first-child > :first-child > [data-setting-row]:first-child,
+[data-section-body] > :first-child > :first-child > :first-child > [data-setting-row]:first-child {
+  border-top-width: 0;
+  padding-top: 0;
+}
+
+[data-section-body] > [data-setting-row]:last-child,
+[data-section-body] > :last-child > [data-setting-row]:last-child,
+[data-section-body] > :last-child > :last-child > [data-setting-row]:last-child {
+  padding-bottom: 0;
+}
+
+/* The control column: a switch keeps its size; other controls fill it, up to 16rem unless the row is wide. */
+.setting-control > :not([role="switch"], :has([role="switch"])),
+.setting-control-wide > :not([role="switch"], :has([role="switch"])) {
+  width: 100%;
+}
+
+.setting-control > :not([role="switch"], :has([role="switch"])) {
+  max-width: 16rem;
+}
+
+/* On phones a switch stays beside its label instead of dropping below it, and other fields are full width
+   (upstream c89ce3d8). */
+@media (max-width: 767px) {
+  .setting-control > :not([role="switch"], :has([role="switch"])) {
+    max-width: none;
+  }
+
+  [data-setting-row] > .grid:has(> .setting-control [role="switch"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}

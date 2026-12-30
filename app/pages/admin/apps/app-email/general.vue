@@ -106,7 +106,7 @@ function onLinkDaysBlur() {
           {{ t('general.attachmentsDescribe') }}
         </p>
       </template>
-      <div class="space-y-3">
+      <div data-section-body>
         <SettingsMailSettingRow :title="t('general.maxAttachments')" :description="t('general.appliesToMax')">
           <AdminSystemUnitInput id="attachment-limit" v-model="maxText" :unit="t('general.unitMb')" min="1" :max="ceilingMb" step="1" :disabled="!loaded" @blur="persist({ outboundAttachmentMaxMb: fillEmpty('maxText') })" />
         </SettingsMailSettingRow>

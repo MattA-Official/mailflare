@@ -8,7 +8,7 @@ const autoAdvance = useStoredToggle(AUTO_ADVANCE)
 </script>
 
 <template>
-  <div class="space-y-3">
+  <div>
     <SettingsMailSettingRow :title="t('settings.reading.autoAdvanceTitle')" :description="t('settings.reading.autoAdvanceDescription')">
       <USwitch v-model="autoAdvance" :aria-label="t('settings.reading.autoAdvanceTitle')" />
     </SettingsMailSettingRow>
