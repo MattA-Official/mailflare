@@ -743,13 +743,16 @@ Tick in the PR that lands it. Add rows for anything discovered.
   are done (`NavAdminApp`, listed by hand in `NavAdmin`), as is Email's General screen at upstream's address
   `/admin/apps/app-email/general`. The fork's apps keep their own screens (`AppScreen<App><Screen>`); `/api/apps`
   now also returns `on`, the apps the installation has on.
-- Settings navigation (`4277d1b`); the admin page layout is done. (The tidier domain setup page, `f30b545`, is done:
-  status sections with a service menu, the DNS records table with Automatic and Custom modes, and the tracking pixel
-  row with its Set up button for the Worker hostname. "Ignore check" on a domain is not in the fork's server yet.)
+- Settings navigation (`4277d1b`) is done in the settings modal's menu
+  (`app/utils/settings/modal-nav.ts`: Password on its own, Access with its sub pages, apps under Extensions), and the
+  tidier domain setup page (`f30b545`) on `/domains/<domain>`: status sections with a service menu, the DNS records
+  table with Automatic and Custom modes, and the tracking pixel row with its Set up button for the Worker hostname.
+  Upstream's "Ignore check" on a domain is not in the fork's server yet.
 
 ### UI backlog from upstream 9be9f9e..6bd59fe (0.6.5) and the 21 December app releases
 
-- Admin pages rework (`0e89308`): the update banner (the Updates views themselves are not ported, see below). Sticky
+- Admin pages rework (`0e89308`): done. The update banner counts waiting database migrations (the fork's only
+  updates; the Updates views themselves are not ported, see below) and opens the update card, now on System. Sticky
   page titles, primary actions beside the title and the admin menu order are done in `AppPage` and `NavAdmin`. Toolbar menus keeping items at the end (`a353866`) is done in the reader toolbar.
 - Email 1.0.3 and 1.0.4 (`7927f97`): the label menu (a checkbox submenu with coloured tag icons instead of the
   Folders dialog). Done: the reading layout menu and the bulk bar in the reader toolbar's row (`MessagesReadingLayoutMenu`,

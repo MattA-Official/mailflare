@@ -26,7 +26,7 @@ async function systemChecks(env: CloudflareEnv): Promise<CheckRow[]> {
 	}
 	add("migrations", "Migrations applied", "system", async () => {
 		const status = await getMigrationStatus(env.DB);
-		if (status.pending.length) return { status: "warning", message: `${status.pending.length} migration${status.pending.length === 1 ? "" : "s"} waiting`, fix: "Apply them from Admin -> Overview." };
+		if (status.pending.length) return { status: "warning", message: `${status.pending.length} migration${status.pending.length === 1 ? "" : "s"} waiting`, fix: "Apply them with Update database at the top of Admin -> System." };
 		return ok("Up to date");
 	});
 	add("system-mail", "System mail sender", "system", async () => {

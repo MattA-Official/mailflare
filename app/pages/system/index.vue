@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Admin -> System: whether the system and every app is ready, what is missing, versions and whether they work
 // together. Ported from upstream's src/app/(admin)/system/page.tsx (0.6.0) without "Check for updates" and
-// release choices (the fork deploys what is committed). An app with a settings screen links to /system/<app>.
+// release choices (the fork deploys what is committed); the database update card sits at the top instead. An app with a settings screen links to /system/<app>.
 import type { SystemItem } from '~/utils/admin/system/plugins'
 import { KIND_ORDER, STATUS_COLOR, fetchSystem } from '~/utils/admin/system/plugins'
 import { useAppScreens } from '~/utils/app-screens'
@@ -36,6 +36,8 @@ function checkText(check: SystemItem['checks'][number]) {
 
 <template>
   <AdminSystemPage id="system" :title="t('system.title')" :description="t('system.description')">
+    <!-- Fork: database updates, which upstream applies on its Updates page. -->
+    <AdminSystemUpdateCard id="update" class="scroll-mt-24" />
     <UAlert v-if="error" color="error" variant="subtle" :description="t('system.loadFailed')" role="alert" />
     <div v-if="status === 'pending' && !data" class="space-y-2">
       <USkeleton v-for="index in 4" :key="index" class="h-16 w-full" />
