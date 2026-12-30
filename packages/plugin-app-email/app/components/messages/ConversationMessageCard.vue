@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // One message of a conversation: a summary row that expands to the full message.
 // Ported from ConversationMessageCard in legacy/src/components/messages/conversation-thread.tsx.
+import { isPreviewMode } from '~/composables/messages/usePreviewMode'
 import { formatUserDate } from '#lib/time/utils'
 import type { ThreadMessage } from '~/types/messages'
 import { useRemoteContent } from '~/composables/messages/useRemoteContent'
@@ -55,7 +56,7 @@ const body = computed(() => {
 function toggle() {
   const shouldExpand = !expanded.value
   expanded.value = shouldExpand
-  if (!shouldExpand || locallyRead.value) return
+  if (!shouldExpand || locallyRead.value || isPreviewMode()) return
   locallyRead.value = true
   void runSingleMessageAction(props.message.id, 'read', { undo: false }).catch(() => {
     locallyRead.value = false
