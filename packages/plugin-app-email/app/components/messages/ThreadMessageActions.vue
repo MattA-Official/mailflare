@@ -10,16 +10,17 @@ import {
   canBlockSenderDomain,
   getBlockErrorKey,
   getSenderDomain,
-  createForwardDraft,
-  createReplyDraft,
   getMoveMessageActions,
   getReplyRecipients,
   getReplyThreading,
   hasAdditionalRecipients,
+  prepareForwardDraft,
+  prepareReplyDraft,
   runSingleMessageAction,
 } from '~/utils/messages/message-actions-utils'
 import { toggleMessageStar } from '~/utils/messages/row-actions-utils'
 import type { ReplyMode } from '~/utils/messages/types'
+import type { ComposePreparedDraft } from '~/types/compose/compose'
 import { useConversationNotes } from '~/composables/messages/useConversationNotes'
 
 const props = withDefaults(defineProps<{
@@ -33,7 +34,7 @@ const props = withDefaults(defineProps<{
 }>(), { ownAddress: null, ownAddresses: () => [], starOnly: false, detailsOpen: false, showDetailsToggle: false })
 const emit = defineEmits<{ toggleDetails: [] }>()
 const { t } = useLanguage()
-const { openDraftComposer } = useCompose()
+const { openPreparedDraft } = useCompose()
 const notes = useConversationNotes()
 const noteCount = computed(() => notes?.notes.value.filter(note => note.messageId === props.message.id).length ?? 0)
 const starred = ref(props.message.starred)
@@ -65,9 +66,26 @@ const onToggleStar = () => run(async () => {
   starred.value = (await toggleMessageStar(props.message.id, !starred.value)).starred
 }, 'message.error.star')
 
-const onReply = (mode: ReplyMode) => run(async () => {
+// Upstream 324ca78c: the composer opens at once while the draft saves; buttons stay off until it is saved.
+function openPrepared(prepare: () => ComposePreparedDraft, fallbackKey: 'message.error.reply' | 'message.error.forward') {
+  if (pending.value) return
+  error.value = null
+  try {
+    const prepared = prepare()
+    pending.value = true
+    void prepared.created.catch(() => {}).finally(() => {
+      pending.value = false
+    })
+    openPreparedDraft(prepared)
+  }
+  catch (nextError) {
+    error.value = nextError instanceof Error ? nextError.message : t(fallbackKey)
+  }
+}
+
+const onReply = (mode: ReplyMode) => openPrepared(() => {
   const message = props.message
-  const draftId = await createReplyDraft({
+  return prepareReplyDraft({
     mailboxId: props.mailboxId,
     senderAddress: message.fromAddr,
     ownAddress: replyFromAddress.value,
@@ -78,13 +96,11 @@ const onReply = (mode: ReplyMode) => run(async () => {
     recipients: getReplyRecipients(message, props.ownAddresses, mode),
     threading: getReplyThreading(message),
   })
-  openDraftComposer(draftId)
 }, 'message.error.reply')
 
-const onForward = () => run(async () => {
+const onForward = () => openPrepared(() => {
   const message = props.message
-  const draftId = await createForwardDraft({ mailboxId: props.mailboxId, ownAddress: replyFromAddress.value, message, bodyText: message.textBody, bodyHtml: message.htmlBody })
-  openDraftComposer(draftId)
+  return prepareForwardDraft({ mailboxId: props.mailboxId, ownAddress: replyFromAddress.value, message, bodyText: message.textBody, bodyHtml: message.htmlBody })
 }, 'message.error.forward')
 
 const onMessageAction = (action: Parameters<typeof runSingleMessageAction>[1]) => run(() => runSingleMessageAction(props.message.id, action), 'message.error.update')

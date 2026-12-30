@@ -24,6 +24,16 @@ export interface ComposeDraft {
   agent?: { revision: number, origin: 'chat' | 'auto' | 'mcp', scheduledAt: string | null } | null
 }
 
+/** A reply or forward the composer shows at once, while its draft is still being saved (upstream 324ca78c). */
+export interface ComposePreparedDraft {
+  key: string
+  draft: ComposeDraft
+  /** Resolves to the saved draft's id. */
+  created: Promise<string>
+  /** A forward's files are copied by the server, so it cannot be sent without the saved draft. */
+  needsServerDraft: boolean
+}
+
 /** Headers a reply draft carries so the sent message joins its conversation. */
 export interface ComposeThreading {
   inReplyTo: string | null

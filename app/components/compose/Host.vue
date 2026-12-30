@@ -3,7 +3,7 @@
 // on mail pages, the phone Compose button. Ported from legacy/src/components/compose/floating-composer.tsx.
 import { COMPOSE_NOTICE_TOAST_ID } from '~/utils/compose/notice-toast'
 
-const { open, draftId, initialTo, notice, openComposer, closeComposer } = useCompose()
+const { open, draftId, prepared, initialTo, notice, openComposer, closeComposer } = useCompose()
 const { t } = useLanguage()
 const route = useRoute()
 const router = useRouter()
@@ -34,5 +34,5 @@ function onClose() {
     {{ t('navigation.compose') }}
   </button>
   <ComposeNoticeToast v-if="notice" :key="notice.id" :notice="notice" />
-  <LazyComposeForm v-if="open" :key="draftId ?? 'new'" mode="popup" :draft-id-to-load="draftId" :initial-to="initialTo" @close="onClose" />
+  <LazyComposeForm v-if="open" :key="draftId ?? prepared?.key ?? 'new'" mode="popup" :draft-id-to-load="draftId" :prepared="prepared" :initial-to="initialTo" @close="onClose" />
 </template>

@@ -11,6 +11,7 @@ import { getLatestEmailContent } from "#lib/email/reply-content-utils";
 import { formatUserDate } from "#lib/time/utils";
 import { sanitizeEmailHtml } from "#lib/email/html";
 import { escapeHtml, htmlToPlainText, textToHtml, wrapQuotedHtml } from "~/utils/compose/rich-text-utils";
+import type { ComposePreparedDraft } from "~/types/compose/compose";
 import type {
   BlockMessageContactInput,
   ForwardDraftInput,
@@ -280,33 +281,74 @@ export function buildForwardHtml(
   return wrapQuotedHtml(`${header}${original ?? ""}`);
 }
 
+type NewDraftPayload = {
+  mailboxId?: string | null;
+  from: string;
+  to: string;
+  cc?: string;
+  subject: string;
+  html: string;
+  text: string;
+  inReplyTo?: string | null;
+  references?: string | null;
+  threadId?: string | null;
+  forwardOfMessageId?: string;
+};
+
+let preparedCount = 0;
+
+/** Starts saving a draft and returns what the composer needs to show it right away (upstream 324ca78c). */
+function prepareDraft(payload: NewDraftPayload, needsServerDraft: boolean, failure: string): ComposePreparedDraft {
+  const created = authFetch("/api/drafts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }).then(async (response) => {
+    const data = (await response.json()) as { draft?: { id: string }; error?: string };
+    if (!response.ok || !data.draft) throw new Error(data.error ?? failure);
+    return data.draft.id;
+  });
+  created.catch(() => {});
+  return {
+    key: `prepared-${++preparedCount}`,
+    draft: {
+      id: "",
+      mailboxId: payload.mailboxId ?? null,
+      fromAddr: payload.from,
+      toAddr: payload.to,
+      ccAddr: payload.cc,
+      subject: payload.subject,
+      textBody: payload.text,
+      htmlBody: payload.html,
+      inReplyTo: payload.inReplyTo,
+      references: payload.references,
+      threadId: payload.threadId,
+    },
+    created,
+    needsServerDraft,
+  };
+}
+
 /**
  * A forward keeps the original's attachments (copied onto the draft server-side)
  * and references its Message-ID so recipients who already have it see the link.
  */
-export async function createForwardDraft({ mailboxId, ownAddress, message, bodyText, bodyHtml }: ForwardDraftInput) {
+export function prepareForwardDraft({ mailboxId, ownAddress, message, bodyText, bodyHtml }: ForwardDraftInput) {
   const html = buildForwardHtml(message, bodyText, bodyHtml);
-  const response = await authFetch("/api/drafts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      mailboxId,
-      from: getEmailAddress(ownAddress ?? ""),
-      to: "",
-      subject: buildForwardSubject(message.subject),
-      html,
-      text: htmlToPlainText(html),
-      references: getReplyThreading(message).references,
-      threadId: message.threadId,
-      forwardOfMessageId: message.id,
-    }),
-  });
-  const data = (await response.json()) as { draft?: { id: string }; error?: string };
-  if (!response.ok || !data.draft) throw new Error(data.error ?? "Unable to start forward");
-  return data.draft.id;
+  return prepareDraft({
+    mailboxId,
+    from: getEmailAddress(ownAddress ?? ""),
+    to: "",
+    subject: buildForwardSubject(message.subject),
+    html,
+    text: htmlToPlainText(html),
+    references: getReplyThreading(message).references,
+    threadId: message.threadId,
+    forwardOfMessageId: message.id,
+  }, true, "Unable to start forward");
 }
 
-export async function createReplyDraft({
+export function prepareReplyDraft({
   mailboxId,
   senderAddress,
   ownAddress,
@@ -319,27 +361,15 @@ export async function createReplyDraft({
 }: ReplyDraftInput) {
   if (recipients.to.length === 0) throw new Error("Sender address is required");
   const html = buildReplyQuoteHtml(senderAddress, sentAt, bodyText, bodyHtml) ?? "";
-
-  const response = await authFetch("/api/drafts", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      mailboxId,
-      // The API rejects the draft unless `from` matches the mailbox address.
-      from: getEmailAddress(ownAddress ?? ""),
-      to: recipients.to.join(", "),
-      cc: recipients.cc.join(", "),
-      subject: buildReplySubject(subject),
-      html,
-      text: htmlToPlainText(html),
-      ...threading,
-    }),
-  });
-  const data = (await response.json()) as {
-    draft?: { id: string };
-    error?: string;
-  };
-  if (!response.ok || !data.draft)
-    throw new Error(data.error ?? "Unable to create reply draft");
-  return data.draft.id;
+  return prepareDraft({
+    mailboxId,
+    // The API rejects the draft unless `from` matches the mailbox address.
+    from: getEmailAddress(ownAddress ?? ""),
+    to: recipients.to.join(", "),
+    cc: recipients.cc.join(", "),
+    subject: buildReplySubject(subject),
+    html,
+    text: htmlToPlainText(html),
+    ...threading,
+  }, false, "Unable to create reply draft");
 }
