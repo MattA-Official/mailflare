@@ -56,12 +56,28 @@ const apps: { id: string, labelKey: TranslationKey, screens: AdminAppScreen[] }[
     ],
   },
   {
+    id: 'app-calendar',
+    labelKey: 'account.calendar',
+    screens: [{ href: '/admin/apps/app-calendar/general', labelKey: 'admin.nav.general', permission: 'primary' }],
+  },
+  {
+    id: 'app-booking',
+    labelKey: 'calendar.bookings',
+    screens: [{ href: '/admin/apps/app-booking/general', labelKey: 'admin.nav.general', permission: 'primary' }],
+  },
+  {
     id: 'app-drive',
     labelKey: 'account.drive',
     screens: [
+      { href: '/admin/apps/app-drive/general', labelKey: 'admin.nav.general', permission: 'primary' },
       // Fork-only: every shared drive, for admins who manage users.
       { href: '/shared-drives', labelKey: 'admin.nav.sharedDrives', permission: 'users' },
     ],
+  },
+  {
+    id: 'app-contacts',
+    labelKey: 'navigation.contacts',
+    screens: [{ href: '/admin/apps/app-contacts/general', labelKey: 'admin.nav.general', permission: 'primary' }],
   },
 ]
 

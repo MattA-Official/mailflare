@@ -732,15 +732,16 @@ Tick in the PR that lands it. Add rows for anything discovered.
 
 ### UI backlog from upstream 7da7304..f6cab0d (0.7.0 to 0.7.2) and the 29 December app releases
 
-- General admin pages of Booking, Calendar and Drive. (Email's hidden select box on empty Inbox sections, `c75ec9f`,
-  has nothing to change here: the fork's inbox has no Unread and Everything else sections.)
+- Nothing left from this range. (Email's hidden select box on empty Inbox sections, `c75ec9f`, has nothing to change
+  here: the fork's inbox has no Unread and Everything else sections.) The General admin pages of Booking, Calendar,
+  Contacts and Drive are done at upstream's addresses (`/admin/apps/app-<id>/general`).
 
 ### UI backlog from upstream 6bd59fe..7da7304 (0.6.6)
 
 - The tidier domain setup page (`f30b545`). The domains list with a page per domain is done (`app/pages/domains/[domain].vue`).
   The plugin hook that attaches a Worker hostname is ported.
 - Apps owning their settings screens (`8e53281`), the rest of it: the user settings menu built from each app's
-  `mailflare.app.settings`, and General screens for Booking, Calendar, Contacts and Drive. The admin menu's app rows
+  `mailflare.app.settings`. The General screens for Booking, Calendar, Contacts and Drive and the admin menu's app rows
   are done (`NavAdminApp`, listed by hand in `NavAdmin`), as is Email's General screen at upstream's address
   `/admin/apps/app-email/general`. The fork's apps keep their own screens (`AppScreen<App><Screen>`); `/api/apps`
   now also returns `on`, the apps the installation has on.
