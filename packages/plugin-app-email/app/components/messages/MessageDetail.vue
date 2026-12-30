@@ -305,11 +305,13 @@ useHead({ title: () => (message.value ? subject.value : t('common.loading')) })
                 />
                 <div class="min-w-0 flex-1">
                   <p class="mt-1.25 flex w-full flex-row items-center gap-1 overflow-hidden text-sm text-highlighted">
-                    <b class="whitespace-nowrap">
-                      <ContactsContactDetailsTrigger v-if="message.direction === 'inbound'" :mailbox-id="message.mailboxId" :address="message.fromAddr" :name="fromName" />
-                      <template v-else>{{ fromName }}</template>
-                    </b>
-                    <span class="hidden min-w-0 flex-1 overflow-hidden text-ellipsis text-xs text-muted sm:block">&lt;{{ fromAddress }}&gt;</span>
+                    <!-- Name and address keep their full width; one click area, as upstream's tidier sender line (275601e). -->
+                    <span class="max-w-full shrink-0 truncate">
+                      <ContactsContactDetailsTrigger v-if="message.direction === 'inbound'" :mailbox-id="message.mailboxId" :address="message.fromAddr" :name="fromName" class="max-w-full truncate align-bottom font-semibold">
+                        <template #suffix><span class="ml-1 hidden text-xs font-normal text-muted sm:inline">&lt;{{ fromAddress }}&gt;</span></template>
+                      </ContactsContactDetailsTrigger>
+                      <span v-else class="font-semibold">{{ fromName }}<span class="ml-1 hidden text-xs font-normal text-muted sm:inline">&lt;{{ fromAddress }}&gt;</span></span>
+                    </span>
                     <MessagesUnsubscribeButton
                       v-if="canUnsubscribe && unsubBannerDismissed"
                       :key="message.id"

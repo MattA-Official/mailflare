@@ -70,15 +70,18 @@ async function save() {
 </script>
 
 <template>
-  <span v-if="!mailboxId" v-bind="$attrs">{{ shownName }}</span>
+  <span v-if="!mailboxId" v-bind="$attrs">{{ shownName }}<slot name="suffix" /></span>
   <template v-else>
     <button
       type="button"
       v-bind="$attrs"
-      class="rounded-sm text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      class="rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      :class="!$slots.suffix && 'hover:underline'"
       @click="open = true"
     >
       {{ shownName }}
+      <!-- Shown after the name in the same click area, which then has no hover underline (275601e). -->
+      <slot name="suffix" />
     </button>
     <UModal v-model:open="open" :title="t('contact.title')" :description="t('contact.description')" :ui="{ content: 'max-h-[calc(100vh-4rem)] overflow-y-auto' }">
       <template #body>
