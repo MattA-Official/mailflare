@@ -8,6 +8,7 @@
 // other folders (Sent, Drafts, Archived, Spam, Trash), which upstream's menu has no way to reach; and rows take
 // dropped messages as the classic menu's do.
 import type { FolderColor } from '#lib/folders/types'
+import { DEFAULT_FOLDER_COLOR } from '#lib/folders/colors'
 import type { TranslationKey } from '#lib/i18n/types'
 import type { MailboxOption } from '~/composables/useSelectedMailbox'
 import { useEventListener } from '@vueuse/core'
@@ -122,6 +123,14 @@ function isOpen(mailbox: MailboxOption) {
   if (opened.value.includes(mailbox.id)) return true
   return isCurrent(mailbox.id) && INBOX_FOLDERS.some(folder => isAt(folder.href))
 }
+// Upstream 06ffa4a: a label's name and colour are edited from the menu. The dialog tells the menu to reload.
+const editing = shallowRef<{ mailboxId: string, folder: { id: string, name: string, color: FolderColor } } | null>(null)
+const editOpen = ref(false)
+function editFolder(mailboxId: string, folder: Folder) {
+  editing.value = { mailboxId, folder: { id: folder.id, name: folder.name, color: folder.color ?? DEFAULT_FOLDER_COLOR } }
+  editOpen.value = true
+}
+
 function toggle(mailbox: MailboxOption) {
   const open = isOpen(mailbox)
   opened.value = open ? opened.value.filter(item => item !== mailbox.id) : [...opened.value, mailbox.id]
@@ -191,9 +200,12 @@ function toggle(mailbox: MailboxOption) {
           icon="i-lucide-tag"
           :icon-color="folder.color ?? undefined"
           :count="counts.customFolders[folder.id]?.unread"
+          :on-edit="() => editFolder(mailbox.id, folder)"
+          :edit-label="t('navigation.editFolder')"
           @click="setSelectedMailbox(mailbox)"
         />
       </div>
     </div>
+    <NavCreateFolderModal v-if="editing" v-model:open="editOpen" :mailbox-id="editing.mailboxId" :folder="editing.folder" />
   </nav>
 </template>

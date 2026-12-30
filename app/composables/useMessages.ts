@@ -21,6 +21,7 @@ export function useMessages(
   const messages = ref<Message[]>(initialPage?.messages ?? [])
   const isLoading = ref(toValue(enabled) && !initialPage)
   const total = ref(initialPage?.total ?? 0)
+  const messageTotal = ref(initialPage?.messageTotal ?? initialPage?.total ?? 0)
   const limit = ref(initialPage?.limit ?? toValue(filters)?.limit ?? 25)
   const offset = ref(initialPage?.offset ?? toValue(filters)?.offset ?? 0)
   const unreadCount = computed(() => messages.value.filter(m => m.direction === 'inbound' && !m.read).length)
@@ -37,6 +38,7 @@ export function useMessages(
       const currentFilters = toValue(filters)
       messages.value = data.messages ?? []
       total.value = data.total ?? 0
+      messageTotal.value = data.messageTotal ?? data.total ?? 0
       limit.value = data.limit ?? currentFilters?.limit ?? 25
       offset.value = data.offset ?? currentFilters?.offset ?? 0
     } finally {
@@ -52,6 +54,7 @@ export function useMessages(
       if (cached) {
         messages.value = cached.messages ?? []
         total.value = cached.total ?? 0
+        messageTotal.value = cached.messageTotal ?? cached.total ?? 0
       }
       void load(false, !cached).catch(() => undefined)
     },
@@ -105,5 +108,5 @@ export function useMessages(
     if (refreshTimer) clearTimeout(refreshTimer)
   })
 
-  return { messages, unreadCount, isLoading, total, limit, offset, refresh: () => load(true) }
+  return { messages, unreadCount, isLoading, total, messageTotal, limit, offset, refresh: () => load(true) }
 }

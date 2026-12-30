@@ -21,7 +21,6 @@ import {
   emptyMessageFolder,
   formatEmailPageTitle,
   getMailboxAddress,
-  getPageRange,
   getUnreadFlipCount,
   runBulkMessageAction,
 } from '~/utils/messages/list-utils'
@@ -75,7 +74,7 @@ function markMessageOpening(messageId: string) {
 }
 
 const grouped = computed(() => conversationView.value && props.config.folder !== 'drafts')
-const { messages, isLoading, total, limit } = useMessages(
+const { messages, isLoading, total, messageTotal, limit } = useMessages(
   () => props.config.folder,
   () => selectedMailbox.value?.id,
   () => ({
@@ -110,7 +109,6 @@ const titleTotal = computed(() => folderCount.value?.total ?? total.value)
 const titleUnread = computed(() => folderCount.value?.unread ?? 0)
 const mailboxAddress = computed(() => getMailboxAddress(selectedMailbox.value))
 const currentAccountName = computed(() => selectedMailbox.value?.displayName ?? selectedMailbox.value?.localPart)
-const pageRange = computed(() => getPageRange(offset.value, messages.value.length, total.value))
 const selectedIds = computed(() => selectedMessages.value.map(message => message.id))
 const hasUnreadSelection = computed(() => selectedMessages.value.some(message => !message.read))
 const allVisibleSelected = computed(() => messages.value.length > 0 && messages.value.every(message => selectedIds.value.includes(message.id)))
@@ -385,10 +383,14 @@ function dragIdsFor(messageId: string) {
             @action="runSelectedActionReportingErrors"
             @clear-selection="selectedMessages = []"
           />
-          <p v-else-if="compact || isMobile" aria-hidden="true" class="truncate pl-1 font-semibold text-highlighted">{{ title }}</p>
+          <p v-else-if="compact || isMobile" aria-hidden="true" class="flex min-w-0 items-center gap-2 pl-1 font-semibold text-highlighted">
+            <span class="truncate">{{ title }}</span>
+            <span v-if="messageTotal > 0" class="text-xs font-normal text-muted">{{ messageTotal }}</span>
+          </p>
         </div>
         <div v-if="selectedIds.length === 0 || compact" class="flex items-center gap-1 text-muted">
-          <span class="whitespace-nowrap text-xs">{{ t('list.range', { from: pageRange.start, to: pageRange.end, total: pageRange.total }) }}</span>
+          <!-- Upstream 06ffa4a: the count of messages, not the page range. -->
+          <span v-if="!compact && !isMobile && !(isLoading && messageTotal === 0)" class="whitespace-nowrap text-xs">{{ messageTotal === 1 ? t('list.totalOne') : t('list.total', { total: messageTotal }) }}</span>
           <MessagesListRefreshButton v-if="compact" :disabled="mailboxesLoading" @error="actionError = t('list.refreshFailed')" />
           <UTooltip :text="t('list.previousPage')">
             <UButton

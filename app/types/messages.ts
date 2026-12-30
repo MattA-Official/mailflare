@@ -107,6 +107,8 @@ export type MessageFilterOptions = {
 export type MessageListResponse = {
   messages?: Message[]
   total?: number
+  /** Messages behind the rows; differs from `total` when rows are conversations. */
+  messageTotal?: number
   limit?: number
   offset?: number
 }
