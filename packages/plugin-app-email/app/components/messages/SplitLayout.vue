@@ -140,6 +140,8 @@ watch(() => [requestAnchor.value, mailboxesLoading.value, navigationKey.value] a
   })
   const params = new URLSearchParams({ folder: props.config.folder })
   if (props.config.folderId) params.set('folderId', props.config.folderId)
+  // Previous and next stay inside the open label (upstream 790bcb80).
+  if (props.config.labelId) params.set('labelId', props.config.labelId)
   const mailboxId = selectedMailbox.value?.id
   if (mailboxId) params.set('mailboxId', mailboxId)
   if (grouped.value) params.set('group', 'thread')
