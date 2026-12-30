@@ -8,7 +8,13 @@ import type {
   AgentConversation, AgentConversationsResponse, AgentErrorResponse, AgentEvent, AgentHistoryResponse, AgentJob, AgentJobsResponse,
   AgentMessage, AgentPanelView, AgentSettings, AgentSettingsResponse, QueuedAgentMessage,
 } from '~/types/agent/agent'
+import type { AgentChatFile } from '#lib/agent/types'
+import type { McpTemporaryServer } from '#lib/agent/mcp/types'
+import { hasMcpRequest, hideSecrets, looksLikeSecret, parseMcpText } from '#lib/agent/mcp/parse-utils'
 import { getUserTimeZone } from '#lib/time/utils'
+import { addChatFiles, CHAT_FILE_ACCEPT } from '~/utils/agent/chat-files'
+import { offerToSaveMcpServers } from '~/utils/agent/mcp-offer'
+import { saveMcpServer, writeAlwaysSaveMcp } from '~/utils/settings/mcp-credentials'
 import {
   activeAgentTool, agentActionProposal, activeAgentToolLabel, appendAgentReasoning, consumeAgentStream, editQueuedAgentMessage, enqueueAgentMessage, groupAgentMessages,
   isAgentScrollAtBottom, markAgentDraftSent, normalizeAgentHistory, readAgentConversationId, removeQueuedAgentMessage,
@@ -41,6 +47,13 @@ const queuedMessages = ref<QueuedAgentMessage[]>([])
 const busy = ref(false)
 const error = ref<string | null>(null)
 const approvingId = ref<string | null>(null)
+// Files picked for the next message, and MCP servers pasted into this chat but not saved (upstream 5d883f8).
+const files = ref<AgentChatFile[]>([])
+const temporaryMcp = ref<McpTemporaryServer[]>([])
+const savingMcp = ref(false)
+const fileInput = useTemplateRef<HTMLInputElement>('fileInput')
+// Set when an MCP approval arrives while the reply is still running: the reply carries on once it ends.
+let resumeAfterRun = false
 const draftReview = ref<{ approvalId: string, snapshot: ReviewSnapshot, draftId: string } | null>(null)
 const menuOpen = ref(false)
 const menuItems = computed(() => [
@@ -134,6 +147,9 @@ function resetRun() {
   queueGeneration += 1
   queuedMessages.value = []
   busy.value = false
+  files.value = []
+  temporaryMcp.value = []
+  resumeAfterRun = false
 }
 
 function startNewChat() {
@@ -262,11 +278,11 @@ function adoptConversation(mailbox: string, id: string) {
   conversationId.value = id
 }
 
-async function send(text: string, queued?: QueuedAgentMessage, branch?: { messageId: string, mode: 'edit' | 'regenerate' }) {
+async function send(text: string, queued?: QueuedAgentMessage, branch?: { messageId: string, mode: 'edit' | 'regenerate' }, resume = false) {
   const mailbox = mailboxId.value
   const replay = branch?.mode === 'regenerate'
-  if (!mailbox || (!replay && !text.trim()) || running || loadingConversation.value) return
-  if (branch && !selectedConversation) return
+  if (!mailbox || (!replay && !resume && !text.trim()) || running || loadingConversation.value) return
+  if ((branch || resume) && !selectedConversation) return
   // Edit and regenerate drop everything after the message they start from (upstream e62f37e).
   const branchIndex = branch ? messages.value.findIndex(item => item.id === branch.messageId) : -1
   if (branch && branchIndex < 0) return
@@ -282,14 +298,17 @@ async function send(text: string, queued?: QueuedAgentMessage, branch?: { messag
   running = true
   busy.value = true
   error.value = null
+  // New files go with this message only: the server keeps them with the chat, and the chips go away.
+  const sentFiles = branch || resume ? [] : files.value
+  if (sentFiles.length) files.value = []
   const base = branch ? messages.value.slice(0, branchIndex + (replay ? 1 : 0)) : messages.value
-  messages.value = [...base, ...(replay ? [] : [{ id: userMessageId, role: 'user' as const, content: text, createdAt: new Date(startedAt).toISOString() }]), { id: assistantMessageId, role: 'assistant', content: '', pending: true }]
+  messages.value = [...base, ...(replay || resume ? [] : [{ id: userMessageId, role: 'user' as const, content: text, createdAt: new Date(startedAt).toISOString() }]), { id: assistantMessageId, role: 'assistant', content: '', pending: true }]
   const finish = () => patchMessage(assistantMessageId, item => ({ ...item, pending: false, durationMs: Date.now() - startedAt, createdAt: new Date().toISOString() }))
   try {
     const response = await authFetch('/api/agent/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mailboxId: mailbox, ...(selectedConversation ? { conversationId: selectedConversation } : {}), ...(openEmailId.value ? { currentMessageId: openEmailId.value } : {}), ...(replay ? { branchFrom: branch.messageId, branchMode: 'regenerate' } : { text, ...(branch ? { branchFrom: branch.messageId, branchMode: branch.mode } : {}) }), timeZone: getUserTimeZone() }),
+      body: JSON.stringify({ mailboxId: mailbox, ...(selectedConversation ? { conversationId: selectedConversation } : {}), ...(openEmailId.value ? { currentMessageId: openEmailId.value } : {}), ...(resume ? { resume: true } : replay ? { branchFrom: branch.messageId, branchMode: 'regenerate' } : { text, ...(branch ? { branchFrom: branch.messageId, branchMode: branch.mode } : {}) }), timeZone: getUserTimeZone(), ...(temporaryMcp.value.length ? { mcpServers: temporaryMcp.value } : {}), ...(sentFiles.length ? { files: sentFiles } : {}) }),
       signal: current.signal,
     })
     if (!response.ok) throw new Error(await readError(response, t('agent.panel.unavailable')))
@@ -322,6 +341,8 @@ async function send(text: string, queued?: QueuedAgentMessage, branch?: { messag
     }
   } catch (cause) {
     if (generation !== queueGeneration) return
+    // Files the server never took stay attached for the next try.
+    if (!accepted && sentFiles.length) files.value = [...sentFiles, ...files.value]
     if (!accepted && beforeBranch) {
       // Edit and regenerate change the thread only after the server accepts them.
       messages.value = beforeBranch
@@ -341,7 +362,14 @@ async function send(text: string, queued?: QueuedAgentMessage, branch?: { messag
       controller = null
       running = false
       busy.value = false
-      if (generation === queueGeneration && !streamErrored) sendNextQueued()
+      if (generation === queueGeneration && !streamErrored && queuedMessages.value.length) {
+        // The queued message carries the approval's outcome with it.
+        resumeAfterRun = false
+        sendNextQueued()
+      } else if (generation === queueGeneration && !streamErrored && resumeAfterRun) {
+        resumeAfterRun = false
+        void send('', undefined, undefined, true)
+      }
     }
   }
 }
@@ -353,8 +381,39 @@ function sendNextQueued() {
   void send(next.text, next)
 }
 
-function submitMessage(text: string) {
-  if (!mailboxId.value || !text.trim() || !settings.value || !providerConfigured.value || loadingConversation.value) return
+async function submitMessage(raw: string) {
+  if (!mailboxId.value || !settings.value || !providerConfigured.value || loadingConversation.value) return
+  // Files alone are a message too.
+  if (!raw.trim()) {
+    if (!files.value.length) return
+    raw = t('agent.files.look')
+  }
+  let text = raw
+  const pasted = parseMcpText(raw)
+  if (pasted.servers.length) {
+    // The token is taken out of the message before anything is sent.
+    input.value = ''
+    text = hideSecrets(pasted.redacted)
+    const generation = queueGeneration
+    const offered = await offerToSaveMcpServers(pasted.servers, t)
+    if (generation !== queueGeneration) return
+    if (offered.error) error.value = offered.error
+    const replaced = new Set(pasted.servers.map(server => server.url))
+    temporaryMcp.value = [...temporaryMcp.value.filter(server => !replaced.has(server.url)), ...offered.temporary].slice(-5)
+    const added = [...offered.saved, ...offered.temporary]
+    // Details with no request are answered here, without the AI provider.
+    if (!offered.known.length && !hasMcpRequest(pasted.rest)) {
+      if (!added.length) return
+      const reply = t(offered.temporary.length ? 'agent.mcp.added' : 'agent.mcp.addedSaved', { servers: added.map(server => server.name).join(', ') })
+      stickToBottom = true
+      messages.value = [...messages.value, { id: crypto.randomUUID(), role: 'user', content: text, createdAt: new Date().toISOString() }, { id: crypto.randomUUID(), role: 'assistant', content: reply, createdAt: new Date().toISOString() }]
+      return
+    }
+  } else if (looksLikeSecret(raw)) {
+    // A token with no address to go with it is neither saved nor sent.
+    error.value = t('agent.mcp.unreadable')
+    return
+  }
   input.value = ''
   if (running || queuedMessages.value.length) {
     queuedMessages.value = enqueueAgentMessage(queuedMessages.value, text)
@@ -362,6 +421,42 @@ function submitMessage(text: string) {
     return
   }
   void send(text.trim())
+}
+
+async function attachFiles(picked: File[]) {
+  const added = await addChatFiles(files.value, picked, t)
+  files.value = added.files
+  error.value = added.error
+}
+
+function onFilesPicked(event: Event) {
+  const target = event.target as HTMLInputElement
+  const picked = Array.from(target.files ?? [])
+  target.value = ''
+  if (picked.length) void attachFiles(picked)
+}
+
+const draggingFiles = ref(false)
+const hasDraggedFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes('Files')
+function onDrop(event: DragEvent) {
+  draggingFiles.value = false
+  if (!hasDraggedFiles(event) || inputDisabled.value) return
+  const dropped = Array.from(event.dataTransfer?.files ?? [])
+  if (dropped.length) void attachFiles(dropped)
+}
+
+async function saveTemporaryMcp(server: McpTemporaryServer, always: boolean) {
+  savingMcp.value = true
+  error.value = null
+  if (always) writeAlwaysSaveMcp(true)
+  try {
+    const { id: _id, ...details } = server
+    if (await saveMcpServer(details, t)) temporaryMcp.value = temporaryMcp.value.filter(item => item.id !== server.id)
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : t('mcp.saveFailed')
+  } finally {
+    savingMcp.value = false
+  }
 }
 
 function steer(id: string) {
@@ -412,11 +507,22 @@ async function startDraftReview(draftId: string, revision: number) {
   }
 }
 
-async function confirmAction(item: AgentMessage) {
+async function confirmAction(item: AgentMessage, choice?: 'always' | 'deny') {
   if (!item.recordId) return
   approvingId.value = item.id
   error.value = null
+  const generation = queueGeneration
   try {
+    if (item.toolName === 'mcp_call_tool') {
+      const result = await api<Record<string, unknown>>('/api/agent/actions/confirm', { method: 'POST', body: { toolMessageId: item.recordId, always: choice === 'always', deny: choice === 'deny', ...(temporaryMcp.value.length ? { mcpServers: temporaryMcp.value } : {}) } })
+      if (generation !== queueGeneration) return
+      patchMessage(item.id, message => ({ ...message, content: JSON.stringify(result) }))
+      // Carry on with the reply once every call it asked about has an answer.
+      if (messages.value.some(message => message.id !== item.id && message.toolName === 'mcp_call_tool' && agentActionProposal(message.content)?.status === 'pending_approval')) return
+      if (running) resumeAfterRun = true
+      else void send('', undefined, undefined, true)
+      return
+    }
     // An unsubscribe runs in the browser first, as the reader's button does; a page to finish comes back as a link.
     const proposal = agentActionProposal(item.content)
     let link: string | undefined
@@ -556,11 +662,24 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
         @edit="(id, text) => queuedMessages = editQueuedAgentMessage(queuedMessages, id, text)"
         @steer="steer"
       />
+      <AgentMcpPendingServers
+        :servers="temporaryMcp"
+        :busy="savingMcp || busy"
+        @save="saveTemporaryMcp"
+        @remove="(server) => temporaryMcp = temporaryMcp.filter(item => item.id !== server.id)"
+      />
       <div v-if="busy" role="status" aria-live="polite" class="mx-auto w-full max-w-3xl space-y-1 px-5 py-2 text-sm text-muted">
         <UChatShimmer v-if="activeTool" as="p" :text="activeAgentToolLabel(activeTool.toolName, t)" />
         <UChatShimmer as="p" :text="t('agent.panel.working')" />
       </div>
-      <div class="mx-auto w-full max-w-3xl pb-2">
+      <AgentChatFileChips :files="files" @remove="(name) => files = files.filter(file => file.name !== name)" />
+      <div
+        class="mx-auto w-full max-w-3xl pb-2"
+        @dragover="(event: DragEvent) => { if (hasDraggedFiles(event)) { event.preventDefault(); draggingFiles = true } }"
+        @dragleave="draggingFiles = false"
+        @drop.prevent="onDrop"
+      >
+        <input ref="fileInput" type="file" multiple :accept="CHAT_FILE_ACCEPT" class="hidden" @change="onFilesPicked">
         <UChatPrompt
           v-model="input"
           name="message"
@@ -568,10 +687,16 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
           :maxrows="4"
           :placeholder="t('agent.panel.promptPlaceholder')"
           :disabled="inputDisabled"
-          class="rounded-3xl bg-primary/5 ps-4"
-          :ui="{ trailing: 'items-end' }"
+          class="rounded-3xl bg-primary/5 ps-2"
+          :class="{ 'ring-2 ring-primary': draggingFiles }"
+          :ui="{ leading: 'items-end', trailing: 'items-end' }"
           @submit="submitMessage(input)"
         >
+          <template #leading>
+            <UTooltip :text="t('agent.files.attach')">
+              <UButton icon="i-lucide-plus" color="neutral" variant="ghost" size="sm" class="rounded-full" :aria-label="t('agent.files.attach')" :disabled="inputDisabled" @click="fileInput?.click()" />
+            </UTooltip>
+          </template>
           <template #trailing>
             <UChatPromptSubmit
               :status="busy ? 'streaming' : 'ready'"
@@ -581,7 +706,7 @@ const modelItems = computed(() => availableModels.value.map(model => ({ label: m
               variant="ghost"
               size="sm"
               class="rounded-full"
-              :disabled="!busy && (!input.trim() || inputDisabled)"
+              :disabled="!busy && ((!input.trim() && !files.length) || inputDisabled)"
               :aria-label="busy ? t('agent.panel.stop') : t('agent.panel.send')"
               :title="busy ? t('agent.panel.stop') : t('agent.panel.send')"
               @stop="controller?.abort()"

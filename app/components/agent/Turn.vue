@@ -6,7 +6,7 @@ import type { TranslationKey } from '#lib/i18n/types'
 import { agentActionProposal, agentEmailLinkHref, draftFromToolContent, formatAgentDuration, isAgentChangeAction, stripMarkdownTables } from '~/utils/agent/agent-utils'
 
 const props = defineProps<{ turn: AgentTurn, draftActions: AgentDraftAction[], approvingId: string | null, busy?: boolean }>()
-const emit = defineEmits<{ openDraft: [draftId: string], approveDraft: [draftId: string, revision: number], approveAction: [item: AgentMessage], updateItem: [id: string, content: string], rewrite: [message: AgentMessage, mode: 'edit' | 'regenerate', text?: string] }>()
+const emit = defineEmits<{ openDraft: [draftId: string], approveDraft: [draftId: string, revision: number], approveAction: [item: AgentMessage, choice?: 'always' | 'deny'], updateItem: [id: string, content: string], rewrite: [message: AgentMessage, mode: 'edit' | 'regenerate', text?: string] }>()
 const { t } = useLanguage()
 const workOpen = ref(props.turn.running)
 const editing = ref(false)
@@ -47,8 +47,7 @@ const turnDraftActions = computed(() => props.draftActions.filter(action => prop
 const pendingActions = computed(() => props.turn.activity
   .filter(item => item.role === 'tool')
   .map(item => ({ item, proposal: agentActionProposal(item.content) }))
-  // MCP calls need servers saved in settings, which this fork does not offer yet, so they never wait here.
-  .filter(({ item, proposal }) => proposal?.status === 'pending_approval' && proposal.action !== 'mcp_call_tool' && !draftFromToolContent(item.content)))
+  .filter(({ item, proposal }) => proposal?.status === 'pending_approval' && !draftFromToolContent(item.content)))
 // An unsubscribe the sender's page must finish comes back as a link.
 const unsubscribeLinks = computed(() => props.turn.activity
   .filter(item => item.role === 'tool')
@@ -138,6 +137,18 @@ function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposa
         <a :href="link" target="_blank" rel="noopener noreferrer" class="break-all font-medium underline">{{ t('agent.action.finishUnsubscribe') }}</a>
       </p>
       <div v-for="{ item, proposal } in pendingActions" :key="`${item.id}:actions`" class="space-y-2 text-xs">
+        <template v-if="proposal!.action === 'mcp_call_tool'">
+          <p class="break-words font-medium">
+            {{ t('agent.mcp.approvalTitle', { server: proposal!.server ?? '', tool: proposal!.tool ?? '' }) }}
+          </p>
+          <pre class="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded bg-muted p-3">{{ JSON.stringify(proposal!.changes, null, 2) }}</pre>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <UButton color="neutral" variant="ghost" size="sm" :disabled="!item.recordId || approvingId === item.id" :label="t('agent.mcp.deny')" @click="emit('approveAction', item, 'deny')" />
+            <UButton v-if="proposal!.saved" color="neutral" variant="outline" size="sm" :disabled="!item.recordId || approvingId === item.id" :label="t('agent.mcp.alwaysAllow')" @click="emit('approveAction', item, 'always')" />
+            <UButton size="sm" :disabled="!item.recordId || approvingId === item.id" :label="approvingId === item.id ? t('agent.activity.approving') : t('agent.mcp.run')" @click="emit('approveAction', item)" />
+          </div>
+        </template>
+        <template v-else>
         <p v-if="isAgentChangeAction(proposal!.action)" class="font-medium">
           {{ t(`agent.action.${proposal!.action}` as TranslationKey) }}
         </p>
@@ -150,6 +161,7 @@ function approveLabel(proposal: NonNullable<ReturnType<typeof agentActionProposa
         <div class="flex flex-wrap items-center justify-end gap-3">
           <UButton size="sm" :disabled="!item.recordId || approvingId === item.id" :label="approveLabel(proposal!, item)" @click="emit('approveAction', item)" />
         </div>
+        </template>
       </div>
     </div>
   </div>

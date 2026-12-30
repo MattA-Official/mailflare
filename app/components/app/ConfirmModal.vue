@@ -8,6 +8,7 @@ const props = defineProps<{
   /** Shown as a list below the message, e.g. MX records about to be replaced. */
   details?: string[]
   confirmLabel?: string
+  cancelLabel?: string
   color?: 'primary' | 'error' | 'warning'
   requireText?: string
   /** An alert has one button and nothing to cancel. */
@@ -41,7 +42,7 @@ const canConfirm = computed(() => !props.requireText || typed.value.trim().toLow
       </form>
     </template>
     <template #footer>
-      <UButton v-if="!alert" color="neutral" variant="outline" :label="t('common.cancel')" @click="emit('close', false)" />
+      <UButton v-if="!alert" color="neutral" variant="outline" :label="cancelLabel ?? t('common.cancel')" @click="emit('close', false)" />
       <UButton
         :color="color ?? 'primary'"
         :label="confirmLabel ?? (alert ? t('navigation.close') : t('common.continue'))"
