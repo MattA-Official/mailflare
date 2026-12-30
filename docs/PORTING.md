@@ -811,10 +811,11 @@ endpoints work without them. Util modules already ported are listed so the scree
 - Settings > Import, Google Takeout for Calendar, Contacts and Drive (a8f6cab, 5a1466a, 546c8ae): done.
   `SettingsMailTakeoutDataImport` scans the files and shows `SettingsMailTakeout{Calendar,Contacts}Card`; the Drive
   card is Drive's screen `AppScreenAppDriveTakeoutDrive`, so a build without Drive has none.
-- Message list and details revamp with folder editing (06ffa4a): folder editing in the nav (a pencil on hover
-  opens the label dialog, in the mail menu and the unified inbox menu), the invitation marker on rows and the
-  message total in the list header are done; the empty pane, skeleton and reading header button were already
-  ported. Left: the windowed list pages and the redesigned details panel and invitation card.
+- Message list and details revamp with folder editing (06ffa4a): done except the windowed list pages. Folder
+  editing in the nav (a pencil on hover opens the label dialog, in the mail menu and the unified inbox menu), the
+  invitation marker on rows, the message total in the list header, the details popup beside the recipients
+  (`MessagesMessageDetailsPanel`) and the redesigned invitation card. The empty pane, skeleton and reading header
+  button were already ported. The fork keeps its paged list rather than upstream's windowed one.
 
 ## Apps and plugins (upstream 0.6.0)
 

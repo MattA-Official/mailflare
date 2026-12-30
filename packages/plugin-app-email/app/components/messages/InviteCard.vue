@@ -99,7 +99,12 @@ const when = computed(() => {
   if (!value) return ''
   const start = new Date(value.startsAt)
   const end = new Date(value.endsAt)
-  if (!value.allDay) return `${formatUserDate(start, { dateStyle: 'full', timeStyle: 'short' })} - ${formatUserDate(end, { timeStyle: 'short' })}`
+  if (!value.allDay) {
+    // An end on another day carries its date, so the range is not misread (upstream 06ffa4a).
+    const day = formatUserDate(start, { dateStyle: 'full' })
+    const endSameDay = day === formatUserDate(end, { dateStyle: 'full' })
+    return `${day} • ${formatUserDate(start, { timeStyle: 'short' })} – ${formatUserDate(end, endSameDay ? { timeStyle: 'short' } : { dateStyle: 'medium', timeStyle: 'short' })}`
+  }
   // All-day dates arrive as local midnights in the user's zone with an exclusive end, so the last day is the one before it.
   const first = formatUserDate(start, { dateStyle: 'full' })
   const last = formatUserDate(new Date(end.getTime() - 1), { dateStyle: 'full' })
@@ -107,26 +112,16 @@ const when = computed(() => {
 })
 
 const OPTIONS: InviteResponse[] = ['accepted', 'tentative', 'declined']
-const SELECTED_COLOUR: Record<InviteResponse, string> = { accepted: 'text-success', tentative: 'text-warning', declined: 'text-error' }
 function optionLabel(option: InviteResponse) {
   const selected = answered.value === option
   if (option === 'accepted') return selected ? t('invite.acceptedLabel') : t('invite.accept')
   if (option === 'declined') return selected ? t('invite.declinedLabel') : t('invite.decline')
   return t('invite.maybe')
 }
-function optionIcon(option: InviteResponse) {
-  if (answered.value !== option) return undefined
-  return option === 'accepted' ? 'i-lucide-check' : option === 'declined' ? 'i-lucide-x' : undefined
-}
-// Before an answer, Accept is the primary action; after one, the chosen answer stands out and the others fade.
-function optionPrimary(option: InviteResponse) {
-  return answered.value === null && option === 'accepted'
-}
 
 function actionLabel(response: InviteResponse) {
   return response === 'accepted' ? t('invite.acceptedLabel') : response === 'declined' ? t('invite.declinedLabel') : t('invite.maybe')
 }
-const formatTime = (value: Date) => formatUserDate(value, { dateStyle: 'medium', timeStyle: 'short' })
 
 function intentBody(intent: SendIntent) {
   return intent.counter
@@ -308,31 +303,28 @@ const proposalRsvpItems = computed(() => [
   { label: t('invite.decline'), value: 'declined' },
 ])
 const sendLabel = computed(() => dialogNotify.value ? t('invite.sendChoice', { choice: t(`invite.choice.${dialogChoice.value}` as TranslationKey) }) : t('invite.saveQuietly'))
-const attendeeLine = computed(() => {
-  const list = invite.value?.attendees ?? []
-  if (!list.length) return ''
-  const shown = list.slice(0, 5).map((attendee) => {
-    const status = attendee.status || 'NEEDS-ACTION'
-    return `${attendee.email} (${status.charAt(0)}${status.slice(1).toLowerCase()})`
-  }).join(', ')
-  return list.length > 5 ? `${shown} +${list.length - 5} more` : shown
+// Organiser first, then each guest with their answer, as upstream 06ffa4a's card lists them.
+const people = computed(() => {
+  const value = invite.value
+  if (!value) return []
+  const organizer = value.organizer?.toLowerCase() ?? null
+  const statusLabel = (status: string) => status === 'ACCEPTED' ? t('invite.acceptedLabel') : status === 'DECLINED' ? t('invite.declinedLabel') : status === 'TENTATIVE' ? t('invite.maybe') : t('invite.needsConfirmation')
+  return [
+    ...(value.organizer ? [{ email: value.organizer, role: t('invite.organizerRole') }] : []),
+    ...(value.attendees ?? []).filter(attendee => attendee.email.toLowerCase() !== organizer).map(attendee => ({ email: attendee.email, role: statusLabel(attendee.status) })),
+  ]
 })
+const RESPONSE_ICONS: Record<InviteResponse, string> = { accepted: 'i-lucide-check', tentative: 'i-lucide-clock', declined: 'i-lucide-x' }
+// Once answered, the answer is one button whose menu changes it.
+const responseMenuItems = computed(() => OPTIONS.map(option => ({
+  label: answered.value === option ? actionLabel(option) : optionLabel(option),
+  icon: RESPONSE_ICONS[option],
+  class: answered.value === option ? 'font-semibold text-primary' : undefined,
+  onSelect: () => {
+    if (answered.value !== option) respond(option)
+  },
+})))
 const singleInstance = computed(() => invite.value?.recurrenceId ? t('invite.singleInstance', { date: formatUserDate(new Date(invite.value.recurrenceId), { dateStyle: 'full' }) }) : '')
-const receiptLine = computed(() => {
-  const value = receipt.value
-  if (value) {
-    return value.kind === 'proposal'
-      ? `${t('invite.proposed', { time: formatTime(value.proposedStart) })} · ${t('invite.awaitingOrganizer')}`
-      : `${actionLabel(value.action)} · ${value.notified ? t('invite.notified') : t('invite.calendarOnly')} · ${formatTime(value.at)}`
-  }
-  if (answered.value === null) return null
-  return answeredAt.value ? `${actionLabel(answered.value)} · ${formatTime(new Date(answeredAt.value))}` : actionLabel(answered.value)
-})
-const receiptNote = computed(() => {
-  const note = receipt.value?.note
-  return note ? (note.length > 80 ? `${note.slice(0, 80)}…` : note) : null
-})
-const receiptPrev = computed(() => receipt.value?.prev ?? null)
 </script>
 
 <template>
@@ -351,10 +343,10 @@ const receiptPrev = computed(() => receipt.value?.prev ?? null)
       </div>
     </div>
   </section>
-  <section v-else-if="invite" class="rounded-xl bg-elevated p-4">
-    <div class="flex items-start gap-3">
+  <section v-else-if="invite" class="relative rounded-xl bg-elevated p-4">
+    <div v-if="reply" class="flex items-start gap-3">
       <UIcon name="i-lucide-calendar-days" class="mt-0.5 size-5 shrink-0 text-primary" />
-      <div v-if="reply" class="min-w-0 flex-1">
+      <div class="min-w-0 flex-1">
         <p class="text-[11px] font-medium text-muted uppercase">
           {{ t('invite.reply.heading') }}
         </p>
@@ -365,88 +357,78 @@ const receiptPrev = computed(() => receipt.value?.prev ?? null)
           {{ reply.text }}
         </p>
       </div>
-      <div v-else class="min-w-0 flex-1">
-        <p class="text-[11px] font-medium text-muted uppercase">
-          {{ cancelled ? t('invite.cancelled') : t('invite.heading') }}
-        </p>
-        <h2 class="mt-0.5 text-sm font-semibold break-words text-highlighted">
-          {{ invite.title }}
-        </h2>
-        <p class="mt-1 text-xs text-default">
-          {{ when }}
-        </p>
-        <p v-if="singleInstance" class="mt-1 text-xs text-muted">
-          {{ singleInstance }}
-        </p>
-        <p v-if="invite.location" class="mt-0.5 text-xs break-words text-muted">
-          {{ invite.location }}
-        </p>
-        <p v-if="invite.organizer" class="mt-0.5 text-xs text-muted">
-          {{ t('invite.organizer', { organizer: invite.organizer }) }}
-        </p>
-        <p v-if="attendeeLine" class="mt-0.5 text-xs break-words text-muted">
-          {{ attendeeLine }}
-        </p>
-        <div class="mt-3 flex flex-wrap items-center gap-2">
+    </div>
+    <div v-else class="min-w-0">
+      <UDropdownMenu v-if="!cancelled" :items="overflowItems" :content="{ align: 'end' }">
+        <UButton
+          size="sm"
+          icon="i-lucide-ellipsis-vertical"
+          color="neutral"
+          variant="ghost"
+          class="absolute end-2 top-2 rounded-full"
+          :aria-label="t('invite.moreOptions')"
+          :title="t('invite.moreOptions')"
+          :disabled="pending !== null"
+        />
+      </UDropdownMenu>
+      <p v-if="cancelled" class="text-[11px] font-medium text-muted uppercase">
+        {{ t('invite.cancelled') }}
+      </p>
+      <p class="pe-10 text-xs font-semibold text-highlighted">
+        {{ when }}
+      </p>
+      <h2 class="mt-0.5 pe-10 text-xl break-words text-highlighted">
+        {{ invite.title }}
+      </h2>
+      <p v-if="singleInstance" class="mt-1 text-xs text-muted">
+        {{ singleInstance }}
+      </p>
+      <p v-if="invite.location" class="mt-0.5 text-xs break-words text-muted">
+        {{ invite.location }}
+      </p>
+      <div v-if="people.length > 0" class="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-3 text-sm">
+        <UIcon name="i-lucide-users" class="mt-0.5 size-4" aria-hidden="true" />
+        <ul class="space-y-1">
+          <li v-for="person in people.slice(0, 5)" :key="person.email" class="break-words text-highlighted">
+            {{ person.email }} <span class="text-muted lowercase">({{ person.role }})</span>
+          </li>
+          <li v-if="people.length > 5" class="text-muted">
+            {{ t('invite.moreGuests', { count: people.length - 5 }) }}
+          </li>
+        </ul>
+      </div>
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <UButton
+          v-if="cancelled"
+          size="sm"
+          :label="t('invite.removeFromCalendar')"
+          color="neutral"
+          variant="solid"
+          class="rounded-full bg-default px-4 text-default hover:bg-muted"
+          :disabled="pending !== null || !eventId"
+          @click="respond('declined')"
+        />
+        <UDropdownMenu v-else-if="answered" :items="responseMenuItems" :content="{ align: 'start' }" :ui="{ content: 'w-40' }">
+          <UButton size="sm" :label="actionLabel(answered)" trailing-icon="i-lucide-chevron-down" class="rounded-full ps-4" :loading="pending !== null" :disabled="pending !== null" :aria-label="t('invite.changeResponse')" />
+        </UDropdownMenu>
+        <template v-else>
           <UButton
-            v-if="cancelled"
+            v-for="option in OPTIONS"
+            :key="option"
             size="sm"
-            :label="t('invite.removeFromCalendar')"
-            color="neutral"
+            :label="optionLabel(option)"
+            :color="option === 'accepted' ? 'primary' : 'neutral'"
             variant="solid"
-            class="rounded-full bg-default text-default hover:bg-muted"
-            :disabled="pending !== null || !eventId"
-            @click="respond('declined')"
+            class="rounded-full px-4"
+            :class="option !== 'accepted' && 'bg-default text-default hover:bg-muted'"
+            :loading="pending === option"
+            :disabled="pending !== null"
+            @click="respond(option)"
           />
-          <template v-else>
-            <UButton
-              v-for="option in OPTIONS"
-              :key="option"
-              size="sm"
-              :label="optionLabel(option)"
-              :leading-icon="optionIcon(option)"
-              :color="optionPrimary(option) ? 'primary' : 'neutral'"
-              variant="solid"
-              class="rounded-full"
-              :class="[
-                !optionPrimary(option) && 'bg-default hover:bg-muted',
-                answered === option ? ['font-semibold', SELECTED_COLOUR[option]] : !optionPrimary(option) && 'text-default',
-                answered !== null && answered !== option && 'opacity-50',
-              ]"
-              :aria-pressed="answered === option"
-              :loading="pending === option"
-              :disabled="pending !== null"
-              @click="respond(option)"
-            />
-            <UDropdownMenu :items="overflowItems">
-              <UButton
-                size="sm"
-                icon="i-lucide-ellipsis"
-                color="neutral"
-                variant="solid"
-                class="rounded-full bg-default text-default hover:bg-muted"
-                :aria-label="t('invite.moreOptions')"
-                :title="t('invite.moreOptions')"
-                :disabled="pending !== null"
-              />
-            </UDropdownMenu>
-          </template>
-          <ULink v-if="eventId && answered !== 'declined'" :to="`/calendar?event=${eventId}`" class="ms-auto text-xs font-medium text-primary hover:underline">
-            {{ t('invite.viewOnCalendar') }}
-          </ULink>
-        </div>
-        <div v-if="!cancelled && receiptLine" class="mt-2 space-y-1">
-          <p class="text-xs text-muted">
-            {{ receiptLine }}<template v-if="receiptNote">
-              · <span>“{{ receiptNote }}”</span>
-            </template><template v-if="receiptPrev">
-              {{ ' ' }}{{ t('invite.wasPrev', { action: actionLabel(receiptPrev) }) }}
-            </template>
-          </p>
-          <p class="text-[11px] text-dimmed">
-            {{ t('invite.changeHint') }}
-          </p>
-        </div>
+        </template>
+        <ULink v-if="eventId && answered !== 'declined'" :to="`/calendar?event=${eventId}`" class="ms-auto text-xs font-medium text-primary hover:underline">
+          {{ t('invite.viewOnCalendar') }}
+        </ULink>
       </div>
     </div>
     <UModal v-model:open="noteOpen" :title="t('invite.respondWithNote')" :description="invite.title">
