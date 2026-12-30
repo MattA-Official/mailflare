@@ -1,9 +1,10 @@
 // Reply, reply all and forward for the open message, shared by the reader's reply bar and its `r` shortcut.
 // Ported from upstream's app-email src/system/components/message-actions/use-reply-actions.ts; the fork still
-// creates the draft before opening the composer (upstream's prepareReplyDraft is in the UI backlog).
+// Upstream 324ca78c: the composer opens at once, filled from the open message, while the draft saves behind it.
 import type { MaybeRefOrGetter } from 'vue'
 import type { Message, MessageDirection } from '~/types/messages'
-import { createForwardDraft, createReplyDraft, getReplyRecipients, getReplyThreading, hasAdditionalRecipients } from '~/utils/messages/message-actions-utils'
+import { prepareForwardDraft, prepareReplyDraft, getReplyRecipients, getReplyThreading, hasAdditionalRecipients } from '~/utils/messages/message-actions-utils'
+import type { ComposePreparedDraft } from '~/types/compose/compose'
 import type { ReplyableMessage, ReplyMode } from '~/utils/messages/types'
 
 export type ReplyActionsInput = {
@@ -21,7 +22,7 @@ export type ReplyActionsInput = {
 
 export function useReplyActions(input: MaybeRefOrGetter<ReplyActionsInput>) {
   const { t } = useLanguage()
-  const { openDraftComposer } = useCompose()
+  const { openPreparedDraft } = useCompose()
   const pending = ref(false)
   const error = ref<string | null>(null)
   const current = computed(() => toValue(input))
@@ -39,24 +40,26 @@ export function useReplyActions(input: MaybeRefOrGetter<ReplyActionsInput>) {
   const canReplyAll = computed(() => hasAdditionalRecipients(replyable.value, current.value.ownAddresses ?? []))
   const canForward = computed(() => !!current.value.message && !!current.value.messageMeta)
 
-  async function run(create: () => Promise<string>, fallbackKey: 'message.error.reply' | 'message.error.forward') {
+  function run(prepare: () => ComposePreparedDraft, fallbackKey: 'message.error.reply' | 'message.error.forward') {
     if (pending.value) return
-    pending.value = true
     error.value = null
     try {
-      openDraftComposer(await create())
+      const prepared = prepare()
+      // Buttons stay off until the save ends, so a double click makes one draft.
+      pending.value = true
+      void prepared.created.catch(() => {}).finally(() => {
+        pending.value = false
+      })
+      openPreparedDraft(prepared)
     }
     catch (cause) {
       error.value = cause instanceof Error ? cause.message : t(fallbackKey)
-    }
-    finally {
-      pending.value = false
     }
   }
 
   function handleReply(mode: ReplyMode) {
     const value = current.value
-    return run(() => createReplyDraft({
+    return run(() => prepareReplyDraft({
       mailboxId: value.mailboxId,
       senderAddress: value.senderAddress,
       ownAddress: value.ownAddress,
@@ -71,8 +74,8 @@ export function useReplyActions(input: MaybeRefOrGetter<ReplyActionsInput>) {
 
   function handleForward() {
     const value = current.value
-    if (!value.message || !value.messageMeta) return Promise.resolve()
-    return run(() => createForwardDraft({
+    if (!value.message || !value.messageMeta) return
+    return run(() => prepareForwardDraft({
       mailboxId: value.mailboxId,
       ownAddress: value.ownAddress,
       message: { ...value.message!, ...value.messageMeta! },

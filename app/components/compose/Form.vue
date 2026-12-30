@@ -6,7 +6,7 @@
 import { useEventListener } from '@vueuse/core'
 import { formatEmailAddress, getEmailAddress } from '#lib/email/address'
 import type { ReviewSnapshot } from '~/types/agent/send-review'
-import type { ComposeAttachment, ComposeAttachmentPolicy, ComposeStoredAttachment, ComposeThreading } from '~/types/compose/compose'
+import type { ComposeAttachment, ComposeAttachmentPolicy, ComposeDraft, ComposePreparedDraft, ComposeStoredAttachment, ComposeThreading } from '~/types/compose/compose'
 import type { SendNoticeParts } from '~/types/compose/notice'
 import { buildSendFormData, fetchDraft } from '~/utils/compose/compose-utils'
 import { followUpOptionKey } from '~/utils/compose/follow-up-utils'
@@ -26,9 +26,11 @@ import { planAttachmentDelivery } from '#lib/email/attachment-limits'
 const props = withDefaults(defineProps<{
   mode?: 'page' | 'popup'
   draftIdToLoad?: string | null
+  /** A reply or forward whose draft is still being saved. */
+  prepared?: ComposePreparedDraft | null
   /** Recipients a fresh composer starts with, e.g. from the Contacts page. */
   initialTo?: readonly string[] | null
-}>(), { mode: 'page', draftIdToLoad: null, initialTo: null })
+}>(), { mode: 'page', draftIdToLoad: null, prepared: null, initialTo: null })
 const emit = defineEmits<{ close: [] }>()
 const isPopup = computed(() => props.mode === 'popup')
 
@@ -51,7 +53,7 @@ const saveFailed = ref(false)
 const agentRevision = ref<number | null>(null)
 const agentReview = shallowRef<{ approvalId: string, snapshot: ReviewSnapshot } | null>(null)
 // Recipients handed in by the caller (Contacts "Send email", etc.) seed a fresh composer.
-const to = ref<string[]>(props.draftIdToLoad ? [] : mergeRecipients([], [...(props.initialTo ?? [])]))
+const to = ref<string[]>(props.draftIdToLoad || props.prepared ? [] : mergeRecipients([], [...(props.initialTo ?? [])]))
 const cc = ref<string[]>([])
 const bcc = ref<string[]>([])
 const showCc = ref(false)
@@ -194,29 +196,34 @@ watch([loadingDraft, () => selectedMailbox.value?.id, () => selectedMailbox.valu
   previousSignature = nextSignature
 }, { immediate: true })
 
+/** Fills the form from a draft, saved or about to be. */
+function applyDraft(draft: ComposeDraft) {
+  agentRevision.value = draft.agent?.revision ?? null
+  scheduledAt.value = draft.agent?.scheduledAt ? new Date(draft.agent.scheduledAt) : null
+  to.value = headerToRecipients(draft.toAddr)
+  cc.value = headerToRecipients(draft.ccAddr)
+  bcc.value = headerToRecipients(draft.bccAddr)
+  showCc.value = cc.value.length > 0
+  showBcc.value = bcc.value.length > 0
+  threading.value = draft.inReplyTo || draft.threadId
+    ? { inReplyTo: draft.inReplyTo ?? null, references: draft.references ?? null, threadId: draft.threadId ?? null }
+    : null
+  subject.value = draft.subject ?? ''
+  const stored = splitQuotedHtml(draft.htmlBody || textToHtml(draft.textBody))
+  html.value = stored.body
+  quotedHtml.value = stored.quoted
+  storedAttachments.value = draft.attachments?.filter(item => item.disposition === 'attachment') ?? []
+  loadedDraftMailboxId.value = draft.mailboxId
+  loadedDraftFrom.value = getEmailAddress(draft.fromAddr).toLowerCase()
+}
+
 async function loadDraft(id: string) {
   loadingDraft.value = true
   try {
     const draft = await fetchDraft(id)
     draftIdCurrent = draft.id
     draftId.value = draft.id
-    agentRevision.value = draft.agent?.revision ?? null
-    scheduledAt.value = draft.agent?.scheduledAt ? new Date(draft.agent.scheduledAt) : null
-    to.value = headerToRecipients(draft.toAddr)
-    cc.value = headerToRecipients(draft.ccAddr)
-    bcc.value = headerToRecipients(draft.bccAddr)
-    showCc.value = cc.value.length > 0
-    showBcc.value = bcc.value.length > 0
-    threading.value = draft.inReplyTo || draft.threadId
-      ? { inReplyTo: draft.inReplyTo ?? null, references: draft.references ?? null, threadId: draft.threadId ?? null }
-      : null
-    subject.value = draft.subject ?? ''
-    const stored = splitQuotedHtml(draft.htmlBody || textToHtml(draft.textBody))
-    html.value = stored.body
-    quotedHtml.value = stored.quoted
-    storedAttachments.value = draft.attachments?.filter(item => item.disposition === 'attachment') ?? []
-    loadedDraftMailboxId.value = draft.mailboxId
-    loadedDraftFrom.value = getEmailAddress(draft.fromAddr).toLowerCase()
+    applyDraft(draft)
   } catch (error) {
     showError(error instanceof Error ? error.message : t('compose.error.loadDraft'))
   } finally {
@@ -226,6 +233,28 @@ async function loadDraft(id: string) {
   editor.value?.focus()
 }
 
+// Upstream 324ca78c: the reply or forward shows at once; the draft it saves becomes this form's draft.
+async function usePreparedDraft(prepared: ComposePreparedDraft) {
+  applyDraft(prepared.draft)
+  void nextTick(() => editor.value?.focus())
+  try {
+    const id = await prepared.created
+    // Set even after unmount: the last save on close must update this draft, not make another.
+    draftIdCurrent = id
+    if (unmounted) return
+    draftId.value = id
+    if (!prepared.needsServerDraft) return
+    const saved = await fetchDraft(id)
+    if (unmounted) return
+    const copied = saved.attachments?.filter(item => item.disposition === 'attachment') ?? []
+    storedAttachments.value = [...copied, ...storedAttachments.value.filter(item => !copied.some(other => other.id === item.id))]
+  } catch (error) {
+    if (!unmounted) showError(error instanceof Error ? error.message : t('compose.error.loadDraft'))
+  }
+}
+
+let unmounted = false
+
 onMounted(() => {
   void authFetch('/api/attachment-policy', { cache: 'no-store' })
     .then(async (response) => {
@@ -233,6 +262,7 @@ onMounted(() => {
     })
     .catch(() => {})
   if (props.draftIdToLoad) void loadDraft(props.draftIdToLoad)
+  else if (props.prepared) void usePreparedDraft(props.prepared)
   const viewport = window.visualViewport
   if (isPopup.value && viewport) {
     updateSheetViewport()
@@ -249,6 +279,7 @@ useEventListener(window, AUTH_SESSION_CHANGED_EVENT, () => {
 })
 
 onBeforeUnmount(() => {
+  unmounted = true
   window.visualViewport?.removeEventListener('resize', updateSheetViewport)
   window.visualViewport?.removeEventListener('scroll', updateSheetViewport)
   if (saveTimer) clearTimeout(saveTimer)
@@ -286,6 +317,8 @@ watch([attachments, bcc, cc, fromAddr, html, loadingDraft, quotedHtml, () => sel
   const save = () => {
     const run = saveQueue.then(async () => {
       if (generation !== draftGeneration || reviewInProgress) return
+      // A save made before the prepared draft exists would create a second one.
+      await props.prepared?.created.catch(() => {})
       const existingId = draftIdCurrent
       const res = await authFetch(existingId ? `/api/drafts/${existingId}` : '/api/drafts', {
         method: existingId ? 'PATCH' : 'POST',
@@ -358,6 +391,16 @@ async function onSubmit() {
   if (saveTimer) clearTimeout(saveTimer)
   pendingSave = null
   loading.value = true
+  if (props.prepared) {
+    try {
+      await props.prepared.created
+    } catch (error) {
+      if (props.prepared.needsServerDraft) {
+        loading.value = false
+        return showError(error instanceof Error ? error.message : t('compose.error.sendFailed'))
+      }
+    }
+  }
   await saveQueue
   // A debounced save still waiting on its timer would leave this send's files behind.
   if (flush && !reviewInProgress) await flush()
@@ -582,6 +625,7 @@ async function deleteDraftAndClose() {
   pendingSave = null
   draftGeneration += 1
   deletingDraft.value = true
+  await props.prepared?.created.catch(() => {})
   await saveQueue
   if (draftIdCurrent) {
     let deleted = false
@@ -839,7 +883,7 @@ const iconButton = 'rounded-md p-1.5 hover:bg-elevated disabled:pointer-events-n
         :placeholder="t('compose.toPlaceholder')"
         :mailbox-id="selectedMailbox?.id"
         required
-        :autofocus="!draftIdToLoad"
+        :autofocus="!draftIdToLoad && !prepared"
         :disabled="loadingDraft"
       >
         <template #trailing>

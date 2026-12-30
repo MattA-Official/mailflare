@@ -780,8 +780,10 @@ Tick in the PR that lands it. Add rows for anything discovered.
   pickers are only on its Appearance page, where the fork keeps menus. The phone part (c89ce3d8) is done too: toasts
   at the top on phones (bottom left otherwise), no Compose button while the assistant is open, switches beside
   their labels and full-width fields; the settings modal was already full screen there.
-- Opening messages and replies without waiting (324ca78c: `prepareReplyDraft`/`prepareForwardDraft`, the
-  composer shows the draft before the server answers) and prefetching menu pages and rows (6eb6f08e).
+- Opening messages and replies without waiting (324ca78c) and prefetching menu pages and rows (6eb6f08e): done.
+  `prepareReplyDraft`/`prepareForwardDraft` and `useCompose().openPreparedDraft` open the composer filled at once;
+  autosave, send and delete wait for the draft's save. The split layout already drew the reader from the URL, and
+  6eb6f08e is Next's router cache: Nuxt already prefetches the code of visible links and the mail lists keep their cache.
 
 ### UI backlog from upstream 0955fb28..8ff3d2b
 

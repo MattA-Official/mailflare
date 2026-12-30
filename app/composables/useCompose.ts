@@ -2,6 +2,7 @@
 // legacy/src/components/compose/compose-context.tsx. One composer and one notice exist per tab; any
 // page or component opens them through useCompose(). <ComposeHost /> in the dashboard layout renders both.
 import type { ShallowRef } from 'vue'
+import type { ComposePreparedDraft } from '~/types/compose/compose'
 import type { ComposeNotice, ComposeNoticeOptions } from '~/types/compose/notice'
 import { AUTH_SESSION_CHANGED_EVENT } from '~/utils/auth-client'
 
@@ -13,6 +14,8 @@ function useComposeState() {
     draftId: useState<string | null>('compose-draft-id', () => null),
     /** Recipients the next fresh composer starts with, e.g. "Send email" from the Contacts page. */
     initialTo: useState<string[] | null>('compose-initial-to', () => null),
+    /** The reply or forward being shown before its draft is saved. Holds a promise, so it is not made reactive. */
+    prepared: useState('compose-prepared', () => shallowRef<ComposePreparedDraft | null>(null)) as ShallowRef<ComposePreparedDraft | null>,
     // A notice carries callbacks, so it is held as it is rather than made deeply reactive.
     notice: useState('compose-notice', () => shallowRef<ComposeNotice | null>(null)) as ShallowRef<ComposeNotice | null>,
   }
@@ -32,10 +35,11 @@ function resetOnAccountSwitch() {
   const state = local()
   if (state.listening) return
   state.listening = true
-  const { open, draftId, initialTo } = useComposeState()
+  const { open, draftId, initialTo, prepared } = useComposeState()
   window.addEventListener(AUTH_SESSION_CHANGED_EVENT, () => {
     open.value = false
     draftId.value = null
+    prepared.value = null
     initialTo.value = null
     setNotice(null)
     local().opener = null
@@ -62,26 +66,39 @@ function setNotice(next: ComposeNotice | null) {
 }
 
 function openComposer(options?: { to?: string[] }) {
-  const { open, draftId, initialTo } = useComposeState()
+  const { open, draftId, initialTo, prepared } = useComposeState()
   rememberOpener()
   draftId.value = null
+  prepared.value = null
   initialTo.value = options?.to?.length ? options.to : null
   open.value = true
 }
 
 function openDraftComposer(nextDraftId: string) {
-  const { open, draftId, initialTo } = useComposeState()
+  const { open, draftId, initialTo, prepared } = useComposeState()
   if (!open.value) rememberOpener()
   draftId.value = nextDraftId
+  prepared.value = null
   initialTo.value = null
   open.value = true
 }
 
+/** Opens a reply or forward at once, filled from the open message, while its draft saves behind it. */
+function openPreparedDraft(next: ComposePreparedDraft) {
+  const { open, draftId, initialTo, prepared } = useComposeState()
+  if (!open.value) rememberOpener()
+  draftId.value = null
+  initialTo.value = null
+  prepared.value = next
+  open.value = true
+}
+
 function closeComposer() {
-  const { open, draftId, initialTo } = useComposeState()
+  const { open, draftId, initialTo, prepared } = useComposeState()
   const state = local()
   open.value = false
   draftId.value = null
+  prepared.value = null
   initialTo.value = null
   const previous = state.opener
   state.opener = null
@@ -114,14 +131,16 @@ function isCurrentNotice(id: number) {
 
 export function useCompose() {
   resetOnAccountSwitch()
-  const { open, draftId, initialTo, notice } = useComposeState()
+  const { open, draftId, initialTo, prepared, notice } = useComposeState()
   return {
     open: readonly(open),
     draftId: readonly(draftId),
+    prepared: computed(() => prepared.value),
     initialTo: readonly(initialTo),
     notice: computed(() => notice.value),
     openComposer,
     openDraftComposer,
+    openPreparedDraft,
     closeComposer,
     showNotice,
     isCurrentNotice,
