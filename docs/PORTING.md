@@ -807,9 +807,9 @@ The server side of every commit in this range is ported; these screens are not y
 endpoints work without them. Util modules already ported are listed so the screen can use them.
 
 - The domains page changes from dd11cbe: done (MTA-STS and TLS tabs on Deliverability, `MtaStsModal`).
-- Settings > Import, Google Takeout cards for Calendar, Contacts and Drive (a8f6cab, 5a1466a,
-  546c8ae) and the shared `takeout-data-import`. Utils: `app/utils/settings/mail/takeout-*-card.ts`,
-  types in `app/types/settings/takeout-cards.ts`; `uploadDriveSource` in `packages/plugin-app-drive/app/utils/drive/drive-upload.ts`.
+- Settings > Import, Google Takeout for Calendar, Contacts and Drive (a8f6cab, 5a1466a, 546c8ae): done.
+  `SettingsMailTakeoutDataImport` scans the files and shows `SettingsMailTakeout{Calendar,Contacts}Card`; the Drive
+  card is Drive's screen `AppScreenAppDriveTakeoutDrive`, so a build without Drive has none.
 - Message list and details revamp with folder editing (06ffa4a): list pages, skeleton, windowed list,
   details panel, empty pane, reading header button, folder editing in the nav.
 
