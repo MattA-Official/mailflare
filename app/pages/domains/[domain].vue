@@ -89,9 +89,9 @@ async function changeReceivingProvider(provider: ReceivingProvider) {
   }
 }
 
-async function setupDns(record: DnsAuthRecord) {
+async function setupDns(record: DnsAuthRecord): Promise<boolean> {
   const id = domain.value?.id
-  if (!id) return
+  if (!id) return false
   setupRecord.value = record
   setupMessage.value = null
   try {
@@ -102,8 +102,10 @@ async function setupDns(record: DnsAuthRecord) {
     if (json?.domain && json.dns) view.value = { domain: json.domain, dns: json.dns }
     else if (json) await loadDns()
     void refresh()
+    return !!json
   } catch (error) {
     setupMessage.value = errorMessage(error, t('domains.dnsSetupFailed'))
+    return false
   } finally {
     setupRecord.value = null
   }
@@ -156,7 +158,9 @@ async function recheckDns() {
         :receiving-message="receivingMessage"
         :setup-record="setupRecord"
         :setup-message="setupMessage"
-        @setup="setupDns"
+        :setup="setupDns"
+        :rechecking="rechecking"
+        @recheck="recheckDns"
         @sending-change="changeSendingProvider"
         @receiving-change="changeReceivingProvider"
         @dns-changed="refreshDns"

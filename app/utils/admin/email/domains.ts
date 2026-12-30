@@ -1,29 +1,14 @@
 // Ported from legacy/src/app/(admin)/domains/{utils,api,tracking-host-utils}.ts.
-import type { TranslationKey } from '#lib/i18n/types'
 import type { Translator } from '#lib/i18n/utils'
 import { ApiError, api } from '~/utils/auth-client'
 import type { CreateDomainInput, DnsAuthRecord, DnsAuthStatus, DomainPreflightResponse, MxConflictRecord, SetupResponse } from '~/types/admin/email/domains'
 
 export const dnsAuthRecords: DnsAuthRecord[] = ['mx', 'spf', 'dkim', 'dmarc']
 
-export const dnsAuthDescriptions = {
-  mx: 'dns.mx',
-  spf: 'dns.spf',
-  dkim: 'dns.dkim',
-  dmarc: 'dns.dmarc',
-} satisfies Record<DnsAuthRecord, TranslationKey>
-
 export function getDnsAuthStatusLabel(status: DnsAuthStatus, t: Translator): string {
   if (status === 'ok') return t('dns.found')
   if (status === 'missing') return t('dns.missing')
   return t('dns.notVerified')
-}
-
-/** Row tint for a DNS check, in Nuxt UI's semantic colours so it follows the theme. */
-export function getDnsAuthItemClass(status: DnsAuthStatus): string {
-  if (status === 'ok') return 'bg-success/10'
-  if (status === 'missing') return 'bg-error/10'
-  return 'bg-elevated'
 }
 
 export async function checkDomain(hostname: string): Promise<DomainPreflightResponse> {

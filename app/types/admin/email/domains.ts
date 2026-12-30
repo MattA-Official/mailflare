@@ -103,4 +103,18 @@ export interface CreateDomainInput {
   receivingProvider?: ReceivingProvider
 }
 
-export interface TrackingHostResponse { hostname: string | null, available: boolean }
+export interface TrackingHostResponse { hostname: string | null, available: boolean, canAttach?: boolean }
+
+/** One row of a domain's DNS records table. Ported from upstream's domains/types.d.ts. */
+export interface DnsTableRecord {
+  type: string
+  name: string
+  value: string
+  priority?: number | null
+  status?: string
+  /** Creates the record, offered while it is missing. */
+  setup?: { label: string, title: string, busy: boolean, run: () => void }
+}
+
+/** Whether Mailflare writes the records (automatic) or the table lists them to copy (custom). */
+export type DnsMode = 'automatic' | 'custom'

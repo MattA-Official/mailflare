@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// Sending providers for a domain. Ported from legacy/src/app/(admin)/domains/SendingSetupSection.tsx;
-// the fork sends through Cloudflare Email Sending only, so Resend and SES are gone.
+// Sending for a domain: a status header with the service menu. Ported from upstream's
+// src/app/(admin)/domains/SendingSetupSection.tsx; the fork sends through Cloudflare Email Sending only, so
+// Resend, SES, SMTP and plugin providers are gone.
 import type { Domain, SendingProvider } from '~/types/admin/email/domains'
 import { errorMessage } from '~/utils/admin/email/domains'
 import { useAdminConfirm } from '~/utils/admin/email/confirm'
@@ -18,11 +19,12 @@ const { data: presence, refresh: loadPresence } = useAsyncData(
   () => api<{ cloudflare?: boolean | null }>(`/api/domains/${props.domain.id}/sending`).then(json => json.cloudflare ?? null).catch(() => null),
   { watch: [() => props.domain.sendingProvider] },
 )
-const present = computed(() => presence.value ?? null)
+
+const title = computed(() => t('domains.opt.cfEmail'))
+const selected = computed(() => props.domain.sendingProvider === 'cloudflare')
 
 async function cleanUp() {
-  const title = t('domains.opt.cfEmail')
-  if (!(await confirm({ title: t('domains.cleanUp'), description: t('domains.removeSendingConfirm', { title, host: props.domain.hostname }), color: 'error', confirmLabel: t('domains.cleanUp') }))) return
+  if (!(await confirm({ title: t('domains.cleanUp'), description: t('domains.removeSendingConfirm', { title: title.value, host: props.domain.hostname }), color: 'error', confirmLabel: t('domains.cleanUp') }))) return
   removing.value = true
   error.value = ''
   try {
@@ -35,36 +37,25 @@ async function cleanUp() {
   }
 }
 
-const selected = computed(() => props.domain.sendingProvider === 'cloudflare')
+const cleanups = computed(() => (!selected.value && presence.value
+  ? [{ title: title.value, busy: removing.value, disabled: removing.value, run: () => void cleanUp() }]
+  : []))
 </script>
 
 <template>
-  <section class="mt-6">
-    <h2 class="text-base font-semibold text-highlighted">
-      {{ t('domains.sendingEmail') }}
-    </h2>
-    <p class="mt-0.5 text-sm text-muted">
-      {{ domain.sendingProvider === 'none' ? t('domains.sendingNoneSelected') : t('domains.sendingChoose') }}
-    </p>
-    <ul class="mt-3 space-y-2">
-      <AdminEmailDomainProviderCard
-        :title="t('domains.opt.cfEmail')"
-        :description="t('domains.opt.cfSendDesc')"
-        :ok="selected || present ? cloudflareOk : null"
-        :selected="selected"
-        :disabled="busy"
-        :cleanup="{ present: !!present, busy: removing, disabled: removing }"
-        @toggle="on => emit('change', on ? 'cloudflare' : 'none')"
-        @cleanup="cleanUp"
-      >
-        <slot />
-      </AdminEmailDomainProviderCard>
-    </ul>
-    <p v-if="message" role="alert" class="mt-2 text-xs text-error">
-      {{ message }}
-    </p>
-    <p v-if="error" role="alert" class="mt-2 text-xs text-error">
-      {{ error }}
-    </p>
-  </section>
+  <AdminEmailDomainSection
+    :title="t('domains.sendingEmail')"
+    :ok="selected ? cloudflareOk : null"
+    :value="domain.sendingProvider"
+    :options="[{ id: 'cloudflare', title }]"
+    :disabled="busy"
+    :cleanups="cleanups"
+    :error="message || error"
+    :storage-key="`${domain.id}:sending`"
+    @change="provider => emit('change', provider as SendingProvider)"
+  >
+    <template v-if="selected" #inline>
+      <slot />
+    </template>
+  </AdminEmailDomainSection>
 </template>
