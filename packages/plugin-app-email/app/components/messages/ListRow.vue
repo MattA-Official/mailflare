@@ -222,6 +222,7 @@ const swipeEnd = computed(() => ({
           <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
             <UIcon v-if="starred" name="i-lucide-star" role="img" :aria-label="t('list.starred')" class="me-1 inline-block size-3 align-[-1px] text-warning [&]:fill-current" />
             <MessagesOpenedIndicator :count="message.openCount" />
+            <UIcon v-if="message.hasInvite" name="i-lucide-calendar-days" role="img" :aria-label="t('list.hasInvite')" class="me-1 inline-block size-3.5 align-text-bottom" />
             {{ timestamp }}
           </span>
         </span>
@@ -283,6 +284,7 @@ const swipeEnd = computed(() => ({
         <span class="shrink-0 text-[11px]" :class="unread ? 'font-medium' : 'text-muted'">
           <UIcon v-if="starred" name="i-lucide-star" role="img" :aria-label="t('list.starred')" class="me-1 inline-block size-3 align-[-1px] text-warning [&]:fill-current" />
           <MessagesOpenedIndicator :count="message.openCount" />
+          <UIcon v-if="message.hasInvite" name="i-lucide-calendar-days" role="img" :aria-label="t('list.hasInvite')" class="me-1 inline-block size-3.5 align-text-bottom" />
           {{ timestamp }}
         </span>
       </span>
@@ -374,6 +376,7 @@ const swipeEnd = computed(() => ({
       :class="unread ? 'font-semibold text-highlighted' : 'text-muted'"
     >
       <MessagesOpenedIndicator :count="message.openCount" />
+      <UIcon v-if="message.hasInvite" name="i-lucide-calendar-days" role="img" :aria-label="t('list.hasInvite')" class="me-1 inline-block size-3.5 align-text-bottom" />
       {{ timestamp }}
     </time>
     <MessagesRowActions

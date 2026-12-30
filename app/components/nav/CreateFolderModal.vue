@@ -1,12 +1,14 @@
 <script setup lang="ts">
-// "Create folder" dialog from the mail sidebar (upstream dashboard-nav).
+// "Create folder" dialog from the mail sidebar (upstream dashboard-nav). Given a folder, it edits that folder's
+// name and colour instead (upstream 06ffa4a).
 import { folderColorKeys } from '#lib/folders/color-keys'
 import { DEFAULT_FOLDER_COLOR, FOLDER_COLOR_OPTIONS } from '#lib/folders/colors'
 import type { FolderColor } from '#lib/folders/types'
 import { FOLDERS_CHANGED_EVENT, invalidateFolderCache } from '~/utils/folders/client'
 
-const props = defineProps<{ mailboxId: string }>()
-const emit = defineEmits<{ created: [folder: { id: string, name: string, color: FolderColor }] }>()
+type Folder = { id: string, name: string, color: FolderColor }
+const props = defineProps<{ mailboxId: string, folder?: Folder | null }>()
+const emit = defineEmits<{ saved: [folder: Folder] }>()
 const open = defineModel<boolean>('open', { default: false })
 
 const { t } = useLanguage()
@@ -15,26 +17,30 @@ const name = ref('')
 const color = ref<FolderColor>(DEFAULT_FOLDER_COLOR)
 const saving = ref(false)
 
-watch(open, (value) => {
+const editing = computed(() => Boolean(props.folder))
+
+// The folder can arrive in the same tick as `open`, so both are watched, and a dialog mounted open fills at once.
+watch([open, () => props.folder], ([value]) => {
   if (!value) return
-  name.value = ''
-  color.value = DEFAULT_FOLDER_COLOR
-})
+  name.value = props.folder?.name ?? ''
+  color.value = FOLDER_COLOR_OPTIONS.find(option => option.value === props.folder?.color)?.value ?? DEFAULT_FOLDER_COLOR
+}, { immediate: true })
 
 async function submit() {
   if (!name.value.trim()) return
   saving.value = true
   try {
-    const folder = await api<{ id: string, name: string, color: FolderColor }>('/api/folders', {
-      method: 'POST',
-      body: { mailboxId: props.mailboxId, name: name.value, color: color.value },
+    const folder = await api<Folder>('/api/folders', {
+      method: props.folder ? 'PATCH' : 'POST',
+      body: { id: props.folder?.id, mailboxId: props.mailboxId, name: name.value, color: color.value },
     })
     invalidateFolderCache()
     window.dispatchEvent(new Event(FOLDERS_CHANGED_EVENT))
-    emit('created', folder)
+    emit('saved', folder)
     open.value = false
   } catch (error) {
-    toast.add({ color: 'error', title: error instanceof Error ? error.message : String(error) })
+    const fallback = t(props.folder ? 'navigation.updateFolderFailed' : 'navigation.createFolderFailed')
+    toast.add({ color: 'error', title: error instanceof Error && error.message ? error.message : fallback })
   } finally {
     saving.value = false
   }
@@ -42,7 +48,7 @@ async function submit() {
 </script>
 
 <template>
-  <UModal v-model:open="open" :title="t('navigation.createFolder')" :description="t('navigation.folderDescription')">
+  <UModal v-model:open="open" :title="t(editing ? 'navigation.editFolder' : 'navigation.createFolder')" :description="t(editing ? 'navigation.editFolderDescription' : 'navigation.folderDescription')">
     <template #body>
       <form id="create-folder" class="space-y-4" @submit.prevent="submit">
         <UFormField :label="t('navigation.folderName')" name="name">
@@ -68,7 +74,7 @@ async function submit() {
       </form>
     </template>
     <template #footer>
-      <UButton type="submit" form="create-folder" :loading="saving" :disabled="!name.trim()" :label="saving ? t('navigation.creating') : t('navigation.createFolder')" />
+      <UButton type="submit" form="create-folder" :loading="saving" :disabled="!name.trim()" :label="editing ? t(saving ? 'common.saving' : 'common.save') : t(saving ? 'navigation.creating' : 'navigation.createFolder')" />
     </template>
   </UModal>
 </template>
