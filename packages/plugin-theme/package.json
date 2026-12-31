@@ -1,0 +1,23 @@
+{
+	"name": "@mailflare/plugin-theme",
+	"version": "0.1.1",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts"
+	},
+	"mailflare": {
+		"id": "theme",
+		"name": "Theme colors",
+		"description": "Each user picks the colors of the app.",
+		"kind": "feature",
+		"mailflare": ">=0.7.4",
+		"sdk": "^1.5.0",
+		"capabilities": [],
+		"repository": "coworkinc/plugin-theme"
+	},
+	"dependencies": {
+		"@mailflare/plugin-sdk": "workspace:*"
+	},
+	"license": "AGPL-3.0-only"
+}

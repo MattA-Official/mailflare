@@ -6,13 +6,14 @@
 		"app-calls": "1.0.2",
 		"app-contacts": "1.1.0",
 		"app-drive": "1.1.0",
-		"app-email": "1.1.1",
+		"app-email": "1.2.0",
 		"app-launcher": "1.0.2",
 		"calls-cloudflare": "1.0.2",
 		"email-notes": "1.0.0",
 		"email-unified-inbox": "1.0.2",
 		"email-tracking": "1.1.0",
 		"email-spamlite": "0.1.0",
-		"email-spamml": "0.2.1"
+		"email-spamml": "0.2.1",
+		"theme": "0.1.1"
 	}
 }
