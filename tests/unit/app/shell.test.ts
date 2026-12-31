@@ -130,6 +130,8 @@ describe('settings modal', () => {
     expect(parseSettingsParam('security')).toEqual({ section: 'credentials', sub: 'password', id: undefined })
     expect(parseSettingsParam('credentials%2Fapi-keys')).toEqual({ section: 'credentials', sub: 'api-keys', id: undefined })
     expect(parseSettingsParam('mailboxes/abc')).toEqual({ section: 'mailboxes', sub: undefined, id: 'abc' })
+    // Upstream 24e2568: a plugin picked in the menu opens that plugin's page, not the first one.
+    expect(parseSettingsParam('plugins/spam-lite')).toEqual({ section: 'plugins', sub: undefined, id: 'spam-lite' })
     expect(parseSettingsParam('nonsense').section).toBe('appearance')
     expect(parseSettingsParam('inbox/subscriptions/all/mbx_1')).toEqual({ section: 'inbox', sub: 'subscriptions', id: undefined, detail: 'all/mbx_1' })
     expect(legacySettingsValue('/settings/rules')).toBe('inbox/rules')
