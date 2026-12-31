@@ -1319,8 +1319,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `a4c853c` Release 0.7.3 (2026-12-29)
-<!-- upstream-ported: a4c853c240389f9d01507cc4311b26c4dc45d2f3 -->
+Last ported upstream commit: `7552904` Show toasts for domain DNS setup and recheck, and find records public DNS has not seen yet (2026-12-31)
+<!-- upstream-ported: 755290457f6169b5f494d5c959933360d1fbe41a -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
