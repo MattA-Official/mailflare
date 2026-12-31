@@ -15,8 +15,8 @@ globalThis.sessionStorage = globalThis.localStorage;
 
 const mocks = new Map([
 	["~/composables/messages/useConversationView", "import { ref } from 'vue'; export function useConversationView() { return [ref(true), () => {}]; }"],
-	["~/composables/messages/useTwoColumnReading", "import { ref } from 'vue'; export function useTwoColumnReading() { return [ref(globalThis.__testTwoColumn !== false), () => {}]; }"],
-	["@vueuse/core", "import { ref } from 'vue'; export function useMediaQuery() { return ref(globalThis.__testIsDesktop !== false); }"],
+	["~/composables/messages/useReadingLayout", "import { ref } from 'vue'; export function useReadingLayout() { return [ref(globalThis.__testTwoColumn === false ? 'rows' : 'columns'), () => {}]; }"],
+	["@vueuse/core", "import { ref } from 'vue'; export function useMediaQuery() { return ref(globalThis.__testIsDesktop !== false); } export function useElementSize() { return { width: ref(1200), height: ref(800) }; } export function useLocalStorage(_key, initial) { return ref(initial); }"],
 ]);
 const url = await bundleAppModule({
 	name: "message-selection",
@@ -28,7 +28,7 @@ const url = await bundleAppModule({
 	plugins: [{
 		name: "message-selection-mocks",
 		setup(builder) {
-			builder.onResolve({ filter: /^(~\/composables\/messages\/use(ConversationView|TwoColumnReading)|@vueuse\/core)$/ }, args => ({ path: args.path, namespace: "selection-mock" }));
+			builder.onResolve({ filter: /^(~\/composables\/messages\/use(ConversationView|ReadingLayout)|@vueuse\/core)$/ }, args => ({ path: args.path, namespace: "selection-mock" }));
 			builder.onLoad({ filter: /.*/, namespace: "selection-mock" }, args => ({ contents: mocks.get(args.path), loader: "js", resolveDir: process.cwd() }));
 		},
 	}, vuePlugin],
@@ -84,25 +84,28 @@ const FolderPage = defineComponent({
 	},
 });
 
-// The routed page: the inbox list, or the reader with the split view's bulk bar above it.
+// The routed page: the folder's index renders nothing (the layout owns the list), a message renders the reader.
 const NuxtPage = defineComponent({
 	setup() {
-		const state = useMessageListState();
-		const navigation = useMessageDetailNavigationContext();
 		return () => {
 			const messageId = route.params.messageId;
-			// The folder's index page renders nothing: the layout owns the list.
 			if (!messageId) return h("span", { hidden: true });
-			return h("div", [
-				navigation.showBulkBar.value
-					? h("div", { role: "region" }, [
-						`common.selectedCount:${state.selectedMessages.value.length}`,
-						h("button", { type: "button", "aria-label": "common.clearSelection", onClick: () => { state.selectedMessages.value = []; } }),
-					])
-					: null,
-				h("div", { "data-testid": "message-detail", "data-message-id": messageId }, "Message detail"),
-			]);
+			return h("div", { "data-testid": "message-detail", "data-message-id": messageId }, "Message detail");
 		};
+	},
+});
+
+// The split view's empty pane: with a selection it is the bulk action bar, which takes the reader's place.
+const EmptyPane = defineComponent({
+	props: { selectedMessages: { type: Array, default: undefined }, folder: String, bulkFolder: String },
+	emits: ["clear-selection"],
+	setup(props, { emit }) {
+		return () => props.selectedMessages
+			? h("div", { role: "region" }, [
+				`common.selectedCount:${props.selectedMessages.length}`,
+				h("button", { type: "button", "aria-label": "common.clearSelection", onClick: () => emit("clear-selection") }),
+			])
+			: h("div", { "data-testid": "empty-pane" });
 	},
 });
 
@@ -115,6 +118,7 @@ async function renderInbox({ desktop = true, twoColumnReading = true } = {}) {
 	const app = createApp({ render: () => h(SplitLayout, { config: { folder: "inbox", hrefPrefix: "/inbox", title: "Inbox" } }) });
 	app.component("MessagesFolderPage", FolderPage);
 	app.component("NuxtPage", NuxtPage);
+	app.component("MessagesEmptyPane", EmptyPane);
 	app.mount(container);
 	onTestFinished(() => {
 		app.unmount();
@@ -140,13 +144,16 @@ test("opening a message keeps the selection made while no message was open", asy
 
 	await act(() => navigate("/inbox/m1"));
 	assert.equal(checkedBoxes(container).length, 1, "the sidebar list keeps the selected row");
-	assert.ok(container.querySelector('[data-testid="message-detail"]'), "the focused message stays visible");
+	const detail = () => container.querySelector('[data-testid="message-detail"]');
+	assert.ok(detail(), "the focused message stays mounted");
+	assert.equal(detail().parentElement.style.display, "none", "the selection takes the reader's place");
 	assert.match(container.textContent, /common\.selectedCount:1/, "the bulk action bar reports one selected message");
 
 	const clearSelection = container.querySelector('button[aria-label="common.clearSelection"]');
 	assert.ok(clearSelection, "the bulk action bar offers a way to clear the selection");
 	await act(() => clearSelection.click());
-	assert.ok(container.querySelector('[data-testid="message-detail"]'), "clearing the selection keeps the message visible");
+	assert.ok(detail(), "clearing the selection keeps the message");
+	assert.notEqual(detail().parentElement.style.display, "none", "the message is shown again once the selection is cleared");
 	assert.equal(checkedBoxes(container).length, 0, "clearing the selection unchecks the sidebar row");
 	assert.doesNotMatch(container.textContent, /common\.selectedCount:1/, "the bulk action bar disappears");
 });
@@ -171,7 +178,7 @@ test("the focused-message bulk bar stays in the split view", async () => {
 
 	await act(() => navigate("/inbox/m1"));
 	assert.ok(container.querySelector('[data-testid="message-detail"]'), "single-column reading still opens the message");
-	assert.equal(container.querySelector('[data-testid="message-list"]').style.display, "none", "single-column reading hides the list");
+	assert.equal(container.querySelector('[data-testid="message-list"]').parentElement.style.display, "none", "single-column reading hides the list");
 	assert.equal(container.querySelector('[role="region"]'), null, "the bulk bar is hidden without a visible split list");
 
 	await act(() => navigate("/inbox"));
