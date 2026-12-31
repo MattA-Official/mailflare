@@ -74,7 +74,7 @@ function toggle() {
       </template>
       <div v-else-if="automatic" class="flex flex-wrap items-center justify-between gap-3">
         <p class="text-muted">
-          {{ automatic.missing > 0 ? t('domains.recordsMissing', { count: automatic.missing }) : t(ok ? 'domains.dnsAllSet' : 'domains.dnsNothingToSetUp') }}
+          {{ automatic.missing > 0 ? t('domains.recordsMissing', { count: automatic.missing }) : t(ok ? 'domains.dnsAllSet' : records.some(record => record.status === 'pending') ? 'domains.dnsWaiting' : 'domains.dnsNothingToSetUp') }}
         </p>
         <div class="ml-auto flex flex-wrap gap-2">
           <UButton size="sm" color="neutral" variant="outline" icon="i-lucide-refresh-cw" :loading="recheck.busy" :label="recheck.busy ? t('domains.checking') : t('domains.recheckDns')" @click="recheck.run" />

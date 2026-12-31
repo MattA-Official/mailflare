@@ -54,7 +54,7 @@ const needsDkim = computed(() => props.domain.sendingProvider === 'cloudflare' &
 const audited = computed<DnsAuthRecord[]>(() => (needsDkim.value ? [...setupRecords.value, 'dkim'] : setupRecords.value))
 const missing = computed(() => {
   const audit = props.dns.audit
-  return audit ? audited.value.filter(record => audit[record].status !== 'ok') : []
+  return audit ? audited.value.filter(record => audit[record].status !== 'ok' && !audit[record].inZone) : []
 })
 
 const settingUpAll = ref(false)
@@ -75,7 +75,7 @@ const tableRecords = computed<DnsTableRecord[]>(() => {
   const auditRows = audit
     ? audited.value.flatMap((record) => {
         const item = audit[record]
-        const setup = item.status === 'ok' || byHand.value
+        const setup = item.status === 'ok' || item.inZone || byHand.value
           ? undefined
           : {
               label: props.setupRecord === record ? t('domains.settingUp') : t('domains.setup'),

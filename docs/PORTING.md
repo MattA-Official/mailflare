@@ -1149,12 +1149,13 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
 Ported:
 
 - A DNS record public resolvers do not show yet is also looked up in the Cloudflare zone and marked `inZone`
-  (`7552904`), so the domain page can say it is pending rather than missing. The domain page's new toasts belong to
-  the UI catch-up work, which owns the domain screens.
+  (`7552904`), so the domain page can say it is pending rather than missing. The domain page shows it as pending (no Setup
+  button), and Setup and Recheck DNS end with upstream's toasts (ready, waiting for public DNS, or not in the zone).
 - Plugins can style every page (`24e2568`, plugin SDK 1.5.0): upstream's `app.root` slot is the `app-root` screen,
   shown for each switched-on plugin by `AppPluginRoot`, and stylesheets a plugin saves under `mailflare-boot-css:<id>`
   apply before the app renders and are removed when the plugin is off. Hotkeys ignore autofill key presses. The
-  settings modal fix in the same commit belongs to the UI catch-up work, which owns the modal.
+  same commit's settings modal fix (a plugin picked in the menu opened the first plugin's page) needs nothing here:
+  the fork's modal reads the plugin id from `?settings=plugins/<id>` and keys the page by it.
 - **Theme colors** (`packages/plugin-theme`, upstream's new `plugin-theme` 0.1.1): each user picks a ready-made theme
   or their own colors and a background picture under Settings -> Plugins -> Theme colors, kept in the browser. Ported
   to Vue; fork change: the stylesheet sets Nuxt UI's `--ui-*` tokens (the fork's screens do not draw with upstream's
