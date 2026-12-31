@@ -31,9 +31,9 @@ test("every app package is a Nuxt layer with a manifest", () => {
 
 test("the committed list builds the seven apps the fork has today, the Cloudflare calls provider, conversation notes, read receipts and the spam filter", () => {
 	const result = resolvePlugins({ root, env: {}, warn: () => undefined });
-	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-notes", "email-spamlite", "email-spamml", "email-tracking", "email-unified-inbox"]);
-	// SpamLite brings its admin page as a Nuxt layer; SpamML has no screens or routes, so it brings none.
-	assert.equal(result.layers.length, 12);
+	assert.deepEqual([...result.ids].sort(), ["app-booking", "app-calendar", "app-calls", "app-contacts", "app-drive", "app-email", "app-launcher", "calls-cloudflare", "email-notes", "email-spamlite", "email-spamml", "email-tracking", "email-unified-inbox", "theme"]);
+	// SpamML has no screens or routes, so it brings no Nuxt layer; every other package does.
+	assert.equal(result.layers.length, 13);
 	assert.equal(result.entry, "app-email");
 });
 
@@ -42,7 +42,7 @@ test("an app left out of the list brings no layer; no list builds everything", (
 	const without = resolvePlugins({ root: sandbox({ plugins: { "app-email": versionOf("plugin-app-email"), "app-drive": versionOf("plugin-app-drive") } }), env: {}, warn: (text) => warnings.push(text) });
 	assert.deepEqual([...without.ids].sort(), ["app-drive", "app-email"]);
 	assert.deepEqual(without.layers.map((path) => path.split(/[\\/]/).at(-1)).sort(), ["plugin-app-drive", "plugin-app-email"]);
-	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 13);
+	assert.equal(resolvePlugins({ root: sandbox(), env: {}, warn: () => undefined }).ids.length, 14);
 	resolvePlugins({ root: sandbox("{ not json"), env: {}, warn: (text) => warnings.push(text) });
 	assert.match(warnings.join("\n"), /unreadable, building every plugin/);
 });

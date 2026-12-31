@@ -977,6 +977,9 @@ are not ported. Setup for an installation: [calls-cloudflare.md](calls-cloudflar
   shows it and `useAppScreens().has()` asks for it (`app/utils/app-screens.ts`). Admin → System links an app with a
   `settings` screen to `/system/<app id>` (switch and settings), which is where Calls' provider choice and the
   Cloudflare app choice live.
+  Upstream's `app.root` slot (SDK 1.5.0, on every page) is the `app-root` screen here (`AppScreen<Plugin>AppRoot`),
+  shown for each switched-on plugin by `AppPluginRoot` in `app/app.vue`; stylesheets a plugin saves under
+  `mailflare-boot-css:<id>` are applied before the app renders (`app/plugins/boot-css.client.ts`).
 - **Headers.** `/calls/*` gets upstream's guest-call security headers (camera, microphone and screen sharing allowed,
   Cloudflare's hosts reachable); `/calls` keeps the usual ones.
 
@@ -1140,6 +1143,28 @@ translations. The fork's version follows upstream's release: 0.7.0. Left out on 
 - README, CLAUDE.md, docs, Docker, Vercel and upstream's move notes (`f9f2a70`, `b60bb38` apart from the footer
   link, `8664c2a`, `db412e1`, `44ad051`, `45e894a`), and test-only fixes for code the fork does not have (`f95c2e6`,
   `af54acf`).
+
+### Upstream a4c853c..234d85e (0.7.4), Email 1.2.0 and Theme colors
+
+Ported:
+
+- A DNS record public resolvers do not show yet is also looked up in the Cloudflare zone and marked `inZone`
+  (`7552904`), so the domain page can say it is pending rather than missing. The domain page's new toasts belong to
+  the UI catch-up work, which owns the domain screens.
+- Plugins can style every page (`24e2568`, plugin SDK 1.5.0): upstream's `app.root` slot is the `app-root` screen,
+  shown for each switched-on plugin by `AppPluginRoot`, and stylesheets a plugin saves under `mailflare-boot-css:<id>`
+  apply before the app renders and are removed when the plugin is off. Hotkeys ignore autofill key presses. The
+  settings modal fix in the same commit belongs to the UI catch-up work, which owns the modal.
+- **Theme colors** (`packages/plugin-theme`, upstream's new `plugin-theme` 0.1.1): each user picks a ready-made theme
+  or their own colors and a background picture under Settings -> Plugins -> Theme colors, kept in the browser. Ported
+  to Vue; fork change: the stylesheet sets Nuxt UI's `--ui-*` tokens (the fork's screens do not draw with upstream's
+  Tailwind palettes), and the pickers show the Flytower colors as the defaults. Strings in its `src/strings.json`.
+- Email 1.2.0 (version only; its shift-click range selection is with the UI catch-up work). Root version 0.7.4.
+
+Left out:
+
+- Licence activation changes (`21e714b`, `a6b00ef`): the fork has no licence gate.
+- Upstream's docs and skills refresh (`f066ef4`): the fork's docs describe its own menus.
 
 ### SpamML (`email-spamml` 0.2.1)
 
@@ -1319,8 +1344,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `a4c853c` Release 0.7.3 (2026-12-29)
-<!-- upstream-ported: a4c853c240389f9d01507cc4311b26c4dc45d2f3 -->
+Last ported upstream commit: `234d85e` Release 0.7.4 (2026-12-31)
+<!-- upstream-ported: 234d85e349be68e584e1e3eee949793f90c3c695 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
@@ -1335,11 +1360,12 @@ is the package as it was in core at `a6148c7`, with its tests moved in from core
 <!-- plugin-ported: app-calls f5087db3e9ff6975592c470a5e85e2e64ed1880c -->
 <!-- plugin-ported: app-contacts cde8586c86ec4cc2d25ede0f73e39d60cc9313b3 -->
 <!-- plugin-ported: app-drive 6c1b9eacb050ff0dc8b37ebd9bc11d284f1ed017 -->
-<!-- plugin-ported: app-email f2f50e159852849c9beb190097f23028f7991db3 -->
+<!-- plugin-ported: app-email 0ca9fd12464c06bcd034225cb9840c3d3a711094 -->
 <!-- plugin-ported: app-launcher cf37e8b0963ab702f5103d8ef2b9882ad164951b -->
 <!-- plugin-ported: calls-cloudflare ef3d2badd7028c2388c5232c9f91d1b08a3260cf -->
 <!-- plugin-ported: email-spamlite 7ca58292d5c6d6566ba9adcd259c12128abde89d -->
 <!-- plugin-ported: email-spamml 89cb8ec843eb13922b5ef49f9f42e86c3cef0983 -->
+<!-- plugin-ported: theme 1ac3372ed9dd7d9fd4b8aa8f77ef5beabb2b668b -->
 <!-- plugin-ported: email-notes 8c23062d778c4c6f16359bc3590790b4aa2704cd -->
 <!-- plugin-ported: email-tracking 9b6be3ea2dfdb7595ce71b5a67e2c32e411f4649 -->
 <!-- plugin-ported: email-unified-inbox 1b0b3286567a3b7b02508634d0487a8995b2d037 -->

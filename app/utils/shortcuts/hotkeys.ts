@@ -93,6 +93,8 @@ export function createHotkeyHandler(getShortcuts: () => ShortcutDefinition[], st
 
   function handle(e: KeyboardEvent) {
     if (state.consumed.has(e)) return
+    // Password autofill sends key presses with no key name (upstream 24e2568).
+    if (!e.key) return
     const shortcuts = getShortcuts()
     const key = e.key.toLowerCase()
 

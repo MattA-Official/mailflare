@@ -8,7 +8,7 @@ import { incomingMail } from "./system/lib/incoming";
  */
 export default definePlugin({
 	id: "app-email",
-	version: "1.1.1",
+	version: "1.2.0",
 	mailflare: ">=0.7.0",
 	name: "Email",
 	description: "Mailboxes, sending and receiving, the inbox, composer and mail settings.",
