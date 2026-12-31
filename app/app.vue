@@ -36,5 +36,6 @@ useHead({
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <AppPluginRoot />
   </UApp>
 </template>

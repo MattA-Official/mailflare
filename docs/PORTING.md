@@ -977,6 +977,9 @@ are not ported. Setup for an installation: [calls-cloudflare.md](calls-cloudflar
   shows it and `useAppScreens().has()` asks for it (`app/utils/app-screens.ts`). Admin → System links an app with a
   `settings` screen to `/system/<app id>` (switch and settings), which is where Calls' provider choice and the
   Cloudflare app choice live.
+  Upstream's `app.root` slot (SDK 1.5.0, on every page) is the `app-root` screen here (`AppScreen<Plugin>AppRoot`),
+  shown for each switched-on plugin by `AppPluginRoot` in `app/app.vue`; stylesheets a plugin saves under
+  `mailflare-boot-css:<id>` are applied before the app renders (`app/plugins/boot-css.client.ts`).
 - **Headers.** `/calls/*` gets upstream's guest-call security headers (camera, microphone and screen sharing allowed,
   Cloudflare's hosts reachable); `/calls` keeps the usual ones.
 
@@ -1319,8 +1322,8 @@ Drive lives in `packages/plugin-app-drive`, laid out as upstream's package:
 
 ## Following upstream
 
-Last ported upstream commit: `7552904` Show toasts for domain DNS setup and recheck, and find records public DNS has not seen yet (2026-12-31)
-<!-- upstream-ported: 755290457f6169b5f494d5c959933360d1fbe41a -->
+Last ported upstream commit: `24e2568` Let plugins style every page and fix opening plugin settings from the menu (2026-12-31)
+<!-- upstream-ported: 24e2568473318f838e91a9bfc54622b71bf76c19 -->
 
 The marker above is the last commit of upstream's core repository (`main` of coworkinc/mailflare, which was
 hieunc229/mailflare until 0.7.0) whose changes are in `nuxt`.
