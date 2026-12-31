@@ -20,6 +20,7 @@ const domain = computed<Domain | undefined>(() => data.value?.domains.find(item 
 const view = ref<{ domain: Domain, dns: DomainDnsView } | null>(null)
 const dnsError = ref<string | null>(null)
 const rechecking = ref(false)
+const toasts = useToast()
 const setupRecord = ref<DnsAuthRecord | null>(null)
 const setupMessage = ref<string | null>(null)
 const sendingBusy = ref(false)
@@ -34,6 +35,7 @@ async function loadDns() {
   if (!json.domain || !json.dns) throw new Error(t('domains.dnsLoadFailed'))
   view.value = { domain: json.domain, dns: json.dns }
   setupMessage.value = null
+  return json.dns
 }
 
 watch(() => domain.value?.id, async (id) => {
@@ -99,12 +101,24 @@ async function setupDns(record: DnsAuthRecord): Promise<boolean> {
       replaceMx => api<SetupResponse>(`/api/domains/${id}/dns/setup`, { method: 'POST', body: { record, replaceMx } }),
       confirmMxReplacement,
     )
+    let checked = json?.dns
     if (json?.domain && json.dns) view.value = { domain: json.domain, dns: json.dns }
-    else if (json) await loadDns()
+    else if (json) checked = await loadDns()
+    // Upstream 7552904: say whether the record is live, waiting for public DNS, or still not in the zone.
+    const result = checked?.audit?.[record]
+    if (result) {
+      const toast = { id: `dns-setup-${record}`, duration: 8000 }
+      const values = { label: result.label }
+      if (result.status === 'ok') toasts.add({ ...toast, title: t('domains.recordReady', values), color: 'success' })
+      else if (result.inZone === false) toasts.add({ ...toast, title: t('domains.recordNotAdded', values), color: 'error' })
+      else toasts.add({ ...toast, title: t('domains.recordPending', values), color: 'neutral' })
+    }
     void refresh()
     return !!json
   } catch (error) {
-    setupMessage.value = errorMessage(error, t('domains.dnsSetupFailed'))
+    const message = errorMessage(error, t('domains.dnsSetupFailed'))
+    setupMessage.value = message
+    toasts.add({ id: `dns-setup-${record}`, title: message, color: 'error', duration: 8000 })
     return false
   } finally {
     setupRecord.value = null
@@ -118,11 +132,22 @@ async function recheckDns() {
   rechecking.value = true
   dnsError.value = null
   try {
-    await api(`/api/domains/${id}/dns?recheck=true`)
-    await loadDns()
+    // The recheck answers with the fresh view, so its audit is the one the toast reports.
+    const json = await api<{ domain?: Domain, dns?: DomainDnsView }>(`/api/domains/${id}/dns?recheck=true`)
+    let dns = json.dns
+    if (json.domain && json.dns) view.value = { domain: json.domain, dns: json.dns }
+    else dns = await loadDns()
+    const records = Object.values(dns?.audit ?? {})
+    const waiting = records.filter(item => item.inZone).map(item => item.label)
+    const absent = records.filter(item => item.inZone === false).map(item => item.label)
+    if (absent.length) toasts.add({ id: 'dns-recheck', title: t('domains.recordsNotInZone', { list: absent.join(', ') }), color: 'error', duration: 8000 })
+    else if (waiting.length) toasts.add({ id: 'dns-recheck', title: t('domains.recordsPending', { list: waiting.join(', ') }), color: 'neutral', duration: 8000 })
+    else toasts.add({ id: 'dns-recheck', title: t('domains.dnsChecked'), color: 'success' })
     void refresh()
   } catch (error) {
-    dnsError.value = errorMessage(error, t('domains.dnsLoadFailed'))
+    const message = errorMessage(error, t('domains.dnsLoadFailed'))
+    dnsError.value = message
+    toasts.add({ id: 'dns-recheck', title: message, color: 'error' })
   } finally {
     rechecking.value = false
   }
